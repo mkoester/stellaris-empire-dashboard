@@ -178,12 +178,7 @@ export const PAGES: readonly PageDef[] = [
 	{
 		name: 'ethics',
 		path: '/ethics',
-		panels: [
-			"Our pops' ethics",
-			'Where they live',
-			'Factions',
-			'What draws pops to each ethic'
-		]
+		panels: ["Our pops' ethics", 'Where they live', 'Factions', 'What draws pops to each ethic']
 	},
 	{
 		name: 'frontier',

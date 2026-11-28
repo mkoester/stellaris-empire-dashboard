@@ -24,9 +24,7 @@
 	// Tabs keep the branch being looked at (`?node=`); which pages there are: `#lib/sitemap.ts`.
 	const node = $derived(page.url.searchParams.get('node'));
 	const path = $derived(page.url.pathname);
-	const pages = $derived(
-		pagesShown({ slaveMarket: data.slaveMarket, tradeoffs: data.tradeoffs })
-	);
+	const pages = $derived(pagesShown({ slaveMarket: data.slaveMarket, tradeoffs: data.tradeoffs }));
 	// a nomad's expansion is roaming: its waylines, and settling down one day — tab and window title
 	const roaming = (name: string) => name === 'expansion' && data.settle.nomad;
 	const label = (name: string) => (roaming(name) ? 'roaming' : name);
