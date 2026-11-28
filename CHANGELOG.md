@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Saves in Steam Cloud: `/setup` finds Steam's cloud save folder and offers it for the saves,
+  while the user folder (Documents\Paradox Interactive\Stellaris) stays where the game keeps its
+  settings, logs, mods and the launcher's data. Picking the cloud folder as the user folder is
+  refused with where to put it instead.
+
+### Fixed
+
+- A save with an empty value in it (a key with nothing after its `=`) is read instead of skipped;
+  the log names the keys it filled.
+- A missing or unreadable launcher database is said once, in one line, instead of a stack trace
+  at every reading.
+
 ## [0.1.33] - 2026-11-28
 
 A maintenance release for players who stay on Stellaris 4.5. For 4.6, use 0.2.3 or newer. From
