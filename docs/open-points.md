@@ -2,6 +2,15 @@
 
 What is open, assumed, or confirmed in game, with dates and screenshots. Read before an in-game check and before calling a number verified; the numbered checks are in `open-checks.md`. _Moved verbatim from `AGENTS.md` on 2026-11-14._
 
+## Open (waiting on a player)
+
+- **Which key a 4.5 save leaves empty** (2026-11-28, a Windows player on 0.1.32, Steam Cloud saves):
+  jomini refused some of their saves, "encountered '}' for object value" deep in the gamestate
+  (byte 39–60 M, also at 2200.10.01), so a key has nothing after its `=`. 0.1.34 / 0.2.4 read such
+  saves with `""` there and log `<save>: N empty values read as "" (keys: …)`. Asked for that line
+  and one save (`zamonianunion_-985039211/autosave_2201.01.01.sav`) on Discord: find what writes it
+  (likely a mod), then decide whether the stopgap (`server/save/emptyValues.ts`) is enough.
+
 ## Open (needs a running game on Linux)
 
 - **Specimens (2026-11-21, the archive tab and the trade tab's specimens)**: (1) where the save
