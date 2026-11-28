@@ -136,7 +136,11 @@ Check a change end to end against a copy of the dashboard DB, never the real one
 ingests saves and moves the head. Where the DB in use lives differs per machine (`docs/testing.md`):
 on mkTuxedoCachy the dev dashboard's (`sdash`, `scripts/dashboard.sh`'s default `--db-dir test`),
 `~/.local/share/stellaris-empire-dashboard-test/` — the current 4.6 campaign; the released zip's own
-(`~/.local/share/stellaris-empire-dashboard/`) stopped at 2026-11-22. The open-beta campaign runs
+(`~/.local/share/stellaris-empire-dashboard/`) stopped at 2026-11-22 — 4.5.4 campaigns with their 4.5.4
+data DBs in `data/`, the DB to check `maint/4.5` against (`check-pages.mjs` from a clone of it, the
+0.1.33 backport, 2026-11-28). **Copy that DB's files with `cp`, not `sqlite3 .backup`**: it is in WAL
+mode, opening it needs a `-shm` beside it, the sandbox cannot write there, and `.backup` then leaves
+an empty file without an error. The open-beta campaign runs
 on `~/.local/share/stellaris-empire-dashboard-beta-live/` (`sdash --beta --db-dir beta-live`,
 roamingcybergang, 4.6.1 beta, 2026-11-27). When unsure, `sdb <campaign>
 --db <file>` on each: the one with the newest "recorded" is in use. **A dev run with `STELLARIS_DATA_DB` is unmodded**, so a mod's techs or buildings show as raw
