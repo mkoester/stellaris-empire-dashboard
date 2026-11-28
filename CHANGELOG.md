@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Open pages follow the game again after the dashboard restarts. Since 0.1.19 a tab open across a
+  restart stopped reloading on new saves, and refreshing it did not help until every dashboard tab
+  was closed; now the pages reconnect by themselves and reload once they are back.
+
 ## [0.1.32] - 2026-11-28
 
 A maintenance release for players who stay on Stellaris 4.5. For 4.6, use 0.2.2 or newer.
