@@ -83,12 +83,14 @@ const country = (id: number, c: Partial<ModeCountry> = {}): ModeCountry => ({
 	readings: true,
 	links: [],
 	oldest: null,
+	government: null,
 	...c
 });
 const data = (countries: ModeCountry[], d: Partial<ModeData> = {}): ModeData => ({
 	us: 0,
 	date: '2210.01.01',
 	federation: null,
+	government: null,
 	countries,
 	...d
 });

@@ -51,8 +51,12 @@
 	const firstUnpinned = $derived(
 		pinned && sorted.some(pinned) ? sorted.find((r) => !pinned(r)) : undefined
 	);
+	// a column sorts ascending at its first click, or descending where bigger is better (`desc`)
 	const onSort = (id: string) =>
-		(sort = { column: id, desc: sort.column === id ? !sort.desc : false });
+		(sort = {
+			column: id,
+			desc: sort.column === id ? !sort.desc : !!columns.find((c) => c.id === id)?.desc
+		});
 
 	const selectable = $derived(link !== undefined && selected !== undefined);
 	let body: HTMLTableSectionElement | undefined = $state();
