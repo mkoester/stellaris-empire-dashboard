@@ -84,6 +84,22 @@ Skull Clan — 10 colonies, 9 claims, 2 communications; with the spoiler 80 and 
 guardian was first discovered (the user's ask) is not read — its system is not tied to the flag;
 arkship colonies (nomads') are not in the reading, which reads planets.
 
+**Maps tab** (`/maps`, the user's ask 2026-11-28; `#lib/maps/modes.ts` pure): several map
+modes on one map, toggled, the simple map (`empire`) by default; the profile's `mapsView` keeps
+the modes on, **in the order switched on**. Each mode has a channel: `territory` (the map tab's
+country modes), `system` (claims, storms) or `overlay` (marks and lines: what was found, with its
+layer checkboxes). Two modes in one channel share it — **the first fills, the second outlines**
+(`Territory.outline`: the border in its colour; `GalaxyMap`'s `ring`: a ring round the star) — a
+third is refused with the reason (`blocked()`), ⇄ swaps them (`swap()`). The server reads only
+the switched-on modes' data. **`wide + table`** is offered only when a mode on has a table: beside
+the map, a tab per table (`tablesOf()`: the territory modes share "empires"; claims, storms, found),
+the one switched on last shown unless the viewer picked another (`localStorage` `maps-table`).
+**A source tab's map is extracted, not copied**: its server part into `server/maps/`, its marks
+and table into `src/lib/maps/` (the map tab: `galaxy.ts`, `FoundMarks`, `FoundTable`), and the
+source tab renders the same pieces. **A new map mode goes into `MAPS_MODES`**, its data into the
+maps route's loader. Still to come (phase 2, in this order): migration, diplomacy, contracts,
+highway, waylines, ethics, systems, megastructures, frontier.
+
 **Map rings and quadrants** (`#lib/quadrants.ts` pure, `server/quadrants.ts`; the user's ask
 2026-11-01, after the mod Quadrant Fixed): every `GalaxyMap` draws them from the layout's
 `quadrants` (`page.data`, so no page passes them) — the profile's `quadrants` setting (⚙: on by
