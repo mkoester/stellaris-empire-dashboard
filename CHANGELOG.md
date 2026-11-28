@@ -15,6 +15,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Research due dates: a field's speed bonus and its stored research count for a tech just started
+  (it took the bare output: 83 months where the game said 25), stored research that has run out
+  no longer counts, and each tech's own speed comes first (a bonus can hold for one tech alone).
+  Stored research is added unboosted, as the game does; the game's own months remaining count it
+  boosted and come out too soon while research is stored.
+- The tech tab shows what a tech costs this empire (empire size, difficulty, the technology
+  slider), as the game does, instead of its base cost.
 - A save with an empty value in it (a key with nothing after its `=`) is read instead of skipped;
   the log names the keys it filled.
 - A missing or unreadable launcher database is said once, in one line, instead of a stack trace

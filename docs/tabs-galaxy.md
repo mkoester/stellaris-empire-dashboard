@@ -277,7 +277,8 @@ holds a pact.
   `#lib/researchSpeed.ts`): progress gained between two consecutive month-start saves ÷ the earlier
   one's research output — Planetforgers ×1.48 in every area and month (2213–2214), Roaming Korinth
   1.19 then 1.24, UNE 1.07, Yorphia 0.94. **Stored research comes on top, unboosted** (2214.02:
-  2.48 = 1.48 + 1 while points were stored), so such months are skipped. Partners' own speed is
+  2.48 = 1.48 + 1 while points were stored), so the draw — the base output, or what is left — is
+  taken off first (2026-11-28; before, such months were skipped). Partners' own speed is
   unknown: their gain is read at ×1, an upper bound. Two partners with the same tech count once (seen in game: ×1.51 with both, one tooltip line)
   (open check 30). Plain: this month's extra research (where the tech in progress is one the
   partner has — the game shows the bonus on the tech) and our measured speed. `pactIntel`: the
