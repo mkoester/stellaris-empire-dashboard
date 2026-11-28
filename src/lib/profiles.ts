@@ -23,6 +23,13 @@ import { DEFAULT_POP_WINDOW, parsePopWindow, type PopWindow } from './popWindow.
 import { DEFAULT_INCOME_WINDOW, parseIncomeWindow } from './planner/eta.ts';
 import { DEFAULT_QUADRANT_VIEW, parseQuadrantView, type QuadrantView } from './quadrants.ts';
 import { parseChartEvents, parseTabs, type ChartEvents, type CustomTab } from './settings.ts';
+import {
+	copyGameGroups,
+	parseMenuGroups,
+	parseMenuMode,
+	type MenuGroup,
+	type MenuMode
+} from './menu.ts';
 
 // Profiles: named sets of viewer settings — one per playstyle or play-through. Everything but the
 // theme (that is about the screen) belongs to a profile. The server keeps them (`setting` rows
@@ -132,6 +139,8 @@ export const DEFAULT_DISPLAY: Display = {
 
 export type ProfileSettings = {
 	tabs: CustomTab[];
+	menuMode: MenuMode; // the tab bar: flat, the game's groups, or one's own (#lib/menu.ts)
+	menuGroups: MenuGroup[]; // one's own groups
 	chartEvents: ChartEvents;
 	colonyView: ColonyView;
 	expansionView: ExpansionView;
@@ -154,6 +163,8 @@ export type ProfileInfo = { id: string; name: string };
 
 export const DEFAULT_SETTINGS: ProfileSettings = {
 	tabs: [],
+	menuMode: 'flat',
+	menuGroups: copyGameGroups(),
 	chartEvents: {},
 	colonyView: DEFAULT_VIEW,
 	expansionView: DEFAULT_EXPANSION_VIEW,
@@ -240,6 +251,8 @@ export const SETTING_PARSERS: {
 	[K in keyof ProfileSettings]: (v: unknown) => ProfileSettings[K] | null;
 } = {
 	tabs: parseTabs,
+	menuMode: parseMenuMode,
+	menuGroups: parseMenuGroups,
 	chartEvents: parseChartEvents,
 	colonyView: parseView,
 	expansionView: parseExpansionView,

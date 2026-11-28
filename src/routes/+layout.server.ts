@@ -48,6 +48,7 @@ import type { MapOwn } from '#lib/mapLayers.ts';
 import type { MapFit, MapWidth } from '#lib/mapView.ts';
 import type { QuadrantView } from '#lib/quadrants.ts';
 import type { ChartEvents, CustomTab } from '#lib/settings.ts';
+import type { MenuGroup, MenuMode } from '#lib/menu.ts';
 
 export function load({ url }) {
 	// /setup runs before there is a DB: the layout then shows no tab bar
@@ -56,6 +57,7 @@ export function load({ url }) {
 			setup: true,
 			theme: 'system' as const,
 			tabs: [] as CustomTab[],
+			menu: { mode: 'flat' as MenuMode, groups: [] as MenuGroup[] },
 			chartEvents: {} as ChartEvents,
 			profile: { id: '', name: '' },
 			campaigns: [],
@@ -103,6 +105,8 @@ export function load({ url }) {
 		setup: false,
 		theme: theme(),
 		tabs: tabs(),
+		// the tab bar's shape (⚙ Menu) and one's own groups
+		menu: { mode: setting('menuMode'), groups: setting('menuGroups') },
 		chartEvents: chartEvents(),
 		profile: { id, name },
 		campaigns,

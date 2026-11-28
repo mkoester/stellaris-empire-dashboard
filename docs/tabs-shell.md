@@ -157,6 +157,22 @@ what the budget does not explain (`unbooked()` in `#lib/series.ts`, see "One-off
 `traditions`, `tech`, `leaders`, `species`, `contacts`, `galcom`, `diplomacy`, `subjects`, `megastructures` (all below), `galaxy` (the galaxy setup, below), `mods`,
 `dlc` (see "DLCs and mods" below) and `about` (last: thanks to the mods, projects and libraries the
 dashboard learned from — **a feature inspired by a mod gets its line there**); tabs keep `?node=`.
+**One registry of pages, three menus, a search** (the user's ask 2026-11-28): `#lib/sitemap.ts`
+lists every tab in the bar's order with the `h2` titles of its panels (static titles only — a
+panel named after a species is not indexed; the `all` tab's come from `ALL_PANEL_TITLES` by
+`LAYOUT` id). **A new tab goes into `PAGES`, a new panel's title into its page's `panels`**:
+`sitemap.test.ts` reads each route and the components it imports and fails on a literal heading
+that is missing (or listed but gone). ⚙ **Menu** (profile settings `menuMode`, `menuGroups`;
+`#lib/menu.ts`, `MenuBar.svelte`, `MenuSettings.svelte`) shows the tabs `flat` (as ever), grouped
+as the game's sidebar (`game`, `GAME_GROUPS`: F1–F10 as 4.6 numbers them, then Discoveries,
+Claims, Market and our own `dashboard`), or in groups of one's own (`custom`, started from a copy
+of the game's). An entry is a page, a panel of a page (`/government#sec-council`), or a custom tab,
+and may stand in any number of groups; a group of one page is a plain tab, a page not shown now
+(the slave market) drops out, and custom tabs no group names go into a last "own tabs" group. The
+**search box** (`SearchBox.svelte`, `#lib/search.ts`; `/` or Ctrl+K) finds pages by name, then
+panels by title, custom tabs and ⚙'s sections included. A panel link lands through `PageNav`,
+which gives the headings their ids after the browser looked for the fragment (`landOnHash()`; a
+link's id may be the start of a longer title's).
 **Getting around a long page** (`BackToTop.svelte`, the user's ask 2026-11-18; `PageNav.svelte`,
 2026-11-26): "↑ top" in the lower right once scrolled half a screen; and, on every page taller than
 the window with two section headings or more, a one-line bar of them sticky under the tabs — every

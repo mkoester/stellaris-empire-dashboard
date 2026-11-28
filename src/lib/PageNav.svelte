@@ -35,6 +35,20 @@
 		if (JSON.stringify(next) !== JSON.stringify(heads)) heads = next;
 		fits = document.documentElement.scrollHeight <= window.innerHeight + 4;
 		spy();
+		landOnHash(next);
+	}
+
+	// A link to a panel (the menus', the search's: `#sec-<title>`, `#lib/sitemap.ts`) lands on its
+	// heading once the page has it: the ids are given here, after the browser looked for one. The
+	// link's id may be the start of a longer title's ("Recommendations (spoiler)").
+	let landed: string | null = null;
+	function landOnHash(heads: { id: string }[]) {
+		const hash = decodeURIComponent(location.hash.slice(1));
+		if (!hash.startsWith('sec-') || landed === hash) return;
+		const h = heads.find((x) => x.id === hash) ?? heads.find((x) => x.id.startsWith(`${hash}-`));
+		if (!h) return;
+		landed = hash;
+		document.getElementById(h.id)?.scrollIntoView({ block: 'start' });
 	}
 
 	// the last heading above the bar's lower edge is the section being read
@@ -64,13 +78,22 @@
 			cancelAnimationFrame(frame);
 		};
 	});
-	afterNavigate(later);
+	afterNavigate(() => {
+		landed = null;
+		later();
+	});
 
 	const jump = (id: string) =>
 		document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 </script>
 
-<svelte:window onscroll={spy} />
+<svelte:window
+	onscroll={spy}
+	onhashchange={() => {
+		landed = null;
+		later();
+	}}
+/>
 
 {#if heads.length > 1 && !fits}
 	<nav
