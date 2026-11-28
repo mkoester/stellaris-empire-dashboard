@@ -17,6 +17,7 @@ export type Column<R> = {
 	color?: string; // the header's
 	title?: string;
 	right?: boolean; // numbers: right-aligned
+	desc?: boolean; // its first click sorts the biggest first (where bigger is better)
 	faded?: boolean; // shown but out of reach (e.g. what a nomad cannot give)
 };
 
