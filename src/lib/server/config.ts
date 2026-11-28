@@ -1,15 +1,20 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 // Where the dashboard keeps its own files, and which game folders it reads. Environment variables
 // win (the dev setup in AGENTS.md), then `config.json` in the app data folder, written by /setup.
 
-/** The two folders a player picks; everything else follows from them. */
+/** The folders a player picks; everything else follows from them. */
 export type Config = {
 	/** the game's install folder (holds `launcher-settings.json`), read by the extraction */
 	gameDir?: string;
-	/** the game's user folder (holds `save games/`, `logs/`, `mod/`) */
+	/** the game's user folder (holds `save games/`, `logs/`, `mod/`, the launcher's DB) */
 	userDir?: string;
+	/**
+	 * the saves, where not `<userDir>/save games`: Steam Cloud keeps a cloud save in
+	 * `Steam/userdata/<id>/281990/remote/save games`, everything else stays in the user folder
+	 */
+	saveDir?: string;
 	/** the companion mod's `game.log`; default `<userDir>/logs/game.log` */
 	gameLog?: string;
 };
@@ -17,6 +22,8 @@ export type Config = {
 export type Paths = {
 	dashboardDb: string;
 	saveDir: string;
+	/** the user folder: mods, the launcher's DB and `dlc_load.json` (a dev run: the saves' parent) */
+	userDir: string;
 	/** the extraction's SQLite; unset = extract from `gameDir` */
 	dataDb?: string;
 	gameDir?: string;
@@ -41,13 +48,15 @@ export const saveDirOf = (userDir: string) => join(userDir, 'save games');
 
 /** The paths to run with, or null while a folder is still missing (→ /setup). */
 export function resolvePaths(env: Env, config: Config, appDir: string): Paths | null {
-	const saveDir = env.STELLARIS_SAVE_DIR || (config.userDir && saveDirOf(config.userDir));
+	const saveDir =
+		env.STELLARIS_SAVE_DIR || config.saveDir || (config.userDir && saveDirOf(config.userDir));
 	const dataDb = env.STELLARIS_DATA_DB || undefined;
 	const gameDir = env.STELLARIS_GAME_DIR || config.gameDir;
 	if (!saveDir || (!dataDb && !gameDir)) return null;
 	return {
 		dashboardDb: env.DASHBOARD_DB || join(appDir, 'dashboard.sqlite'),
 		saveDir,
+		userDir: (!env.STELLARIS_SAVE_DIR && config.userDir) || dirname(saveDir),
 		dataDb,
 		gameDir,
 		// The companion mod writes to the user folder's game.log: read it whenever the saves come

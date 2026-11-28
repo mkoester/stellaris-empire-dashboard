@@ -1,5 +1,6 @@
 import { bypassList, historyReading } from './world.ts';
 import { readZipEntry } from './zip.ts';
+import { fillEmptyValues, isEmptyValueError } from './save/emptyValues.ts';
 import { bypassLinks, distances, graph, type Graph } from '#lib/galaxyGraph.ts';
 import { readSetup } from '#lib/galaxySetup.ts';
 import { START_YEAR } from '#lib/series.ts';
@@ -185,15 +186,32 @@ let parser: Promise<Jomini> | undefined;
  * The save file as plain objects. Countries are named while the file is read, so the prescripted
  * names are needed here already — the same `data` `toSnapshot` is handed.
  */
-export async function readSave(zip: Uint8Array, data: ReadingData): Promise<RawSave> {
+export async function readSave(
+	zip: Uint8Array,
+	data: ReadingData,
+	name = 'a save'
+): Promise<RawSave> {
 	const jomini = await (parser ??= Jomini.initialize());
-	return withNames(data.prescriptedNames, () => query(jomini, zip));
+	const meta = readZipEntry(zip, 'meta');
+	const gamestate = readZipEntry(zip, 'gamestate');
+	try {
+		return withNames(data.prescriptedNames, () => query(jomini, meta, gamestate));
+	} catch (e) {
+		// a key with nothing after its `=`: read again with `""` there (`save/emptyValues.ts`)
+		if (!isEmptyValueError(e)) throw e;
+		const m = fillEmptyValues(meta);
+		const g = fillEmptyValues(gamestate);
+		console.warn(
+			`${name}: ${m.count + g.count} empty values read as "" (keys: ${[...new Set([...m.keys, ...g.keys])].join(', ')})`
+		);
+		return withNames(data.prescriptedNames, () => query(jomini, m.text, g.text));
+	}
 }
 
-function query(jomini: Jomini, zip: Uint8Array): RawSave {
+function query(jomini: Jomini, metaText: Uint8Array, gamestate: Uint8Array): RawSave {
 	const opts = { typeNarrowing: 'unquoted' as const };
-	const meta = jomini.parseText(readZipEntry(zip, 'meta'), opts);
-	return jomini.parseText(readZipEntry(zip, 'gamestate'), opts, (q) => {
+	const meta = jomini.parseText(metaText, opts);
+	return jomini.parseText(gamestate, opts, (q) => {
 		const countryId = Number(first(q.at('/player'))?.country ?? 0);
 		const allCountries: Record<string, Raw> = q.at('/country') ?? {};
 		const fleetOwner: Record<string, number> = {};
