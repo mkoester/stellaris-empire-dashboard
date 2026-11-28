@@ -381,3 +381,50 @@ export function claimFill(claims: Claim[]): {
 	return { fill, titles };
 }
 export const CLAIM = { ours: '#0e8fd0', theirs: '#dc2626', both: '#d97706' };
+
+/**
+ * One empire's reading in a country mode, for a table: the number a scale sorts by (opinion,
+ * intel, trust, threat; freshness in months) shown without the mode's name ("+40", "30"), else
+ * the mode's text ("defensive pact"); `since`: unverified since then. Null for the empire mode.
+ */
+export function modeReading(
+	mode: MapMode,
+	key: string,
+	d: ModeData | null,
+	attitudes: Record<string, { name: string }> = {}
+): { value: number | string | null; text: string; since?: string } | null {
+	if (mode === 'empire' || MODE_INFO[mode].kind === 'system') return null;
+	const id = countryOf(key);
+	if (d && id === d.us) return { value: null, text: 'us' };
+	const c = id === null ? undefined : d?.countries.find((x) => x.id === id);
+	if (!c || !d) return { value: null, text: 'unknown' };
+	const num = (v: number | null | undefined, text: (v: number) => string, why: string) =>
+		v === null || v === undefined ? { value: null, text: why } : { value: v, text: text(v) };
+	const none = c.communications ? 'unknown' : 'no communications';
+	switch (mode) {
+		case 'opinion': {
+			const o = c.communications ? c.opinion : null;
+			return o
+				? { value: o.value, text: signed(o.value), ...(o.stale ? { since: o.asOf } : {}) }
+				: { value: null, text: none };
+		}
+		case 'intel':
+			return num(c.intel, (v) => String(Math.round(v)), 'unknown');
+		case 'trust':
+			return num(c.trust, (v) => String(Math.round(v)), none);
+		case 'threat':
+			return num(c.threat, (v) => String(Math.round(v)), none);
+		case 'freshness':
+			if (!c.readings) return { value: null, text: 'nothing known' };
+			if (c.oldest === null) return { value: 0, text: 'all current' };
+			return {
+				value: monthStarts(c.oldest, d.date),
+				text: `${monthStarts(c.oldest, d.date)} months`,
+				since: c.oldest
+			};
+		default: {
+			const l = look(mode, c, d, attitudes, unions(d));
+			return l ? { value: l.why, text: l.why } : null;
+		}
+	}
+}
