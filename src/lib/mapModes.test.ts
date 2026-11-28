@@ -5,6 +5,7 @@ import {
 	claimFill,
 	hsv,
 	modeData,
+	modeReading,
 	parseMapMode,
 	recolor,
 	type ModeCountry,
@@ -277,5 +278,31 @@ describe('claimFill', () => {
 		expect(fill).toEqual({ 1: CLAIM.ours, 2: CLAIM.theirs, 3: CLAIM.both });
 		expect(titles[1]).toBe('we claim it (2×, held by Them)');
 		expect(titles[2]).toBe('claimed by Them (2×)');
+	});
+});
+
+describe('modeReading', () => {
+	const d = data([
+		country(1, { opinion: known(40, '2209.01.01', true), intel: 30, communications: true }),
+		country(2, { communications: false, intel: null })
+	]);
+	it('gives a scale its number and the bare value', () => {
+		expect(modeReading('opinion', 'country:1', d)).toEqual({
+			value: 40,
+			text: '+40',
+			since: '2209.01.01'
+		});
+		expect(modeReading('intel', 'country:1', d)).toEqual({ value: 30, text: '30' });
+	});
+	it('says why a value is missing, and names us', () => {
+		expect(modeReading('opinion', 'country:2', d)).toEqual({
+			value: null,
+			text: 'no communications'
+		});
+		expect(modeReading('intel', `country:${d.us}`, d)).toEqual({ value: null, text: 'us' });
+	});
+	it('has nothing for the empire and system modes', () => {
+		expect(modeReading('empire', 'country:1', d)).toBeNull();
+		expect(modeReading('claims', 'country:1', d)).toBeNull();
 	});
 });

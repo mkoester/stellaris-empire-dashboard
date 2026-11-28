@@ -5,7 +5,7 @@
 	import { followGame } from '#lib/live.ts';
 	import { keep, recall } from '#lib/browserStore.ts';
 	import { LAYER_INFO, MAP_LAYERS, type MapLayer } from '#lib/mapLayers.ts';
-	import { claimFill, recolor, type MapMode } from '#lib/mapModes.ts';
+	import { claimFill, modeReading, recolor, type MapMode } from '#lib/mapModes.ts';
 	import type { MapWidth } from '#lib/mapView.ts';
 	import {
 		blocked,
@@ -141,24 +141,30 @@
 			outline: second?.get(t.key)
 		}));
 	});
-	const whyOf = (t: Territory | undefined, name: string) =>
-		t ? (t.label.startsWith(`${name} — `) ? t.label.slice(name.length + 3) : '') : '';
+	// each territory mode's reading of the empire: a number where the mode is a scale, so the
+	// column sorts by it, shown without the mode's name
+	const reading = (m: ModeId | undefined, r: EmpireRow) =>
+		m
+			? modeReading(m as MapMode, r.key, data.country?.modes ?? null, data.country?.attitudes)
+			: null;
+	const modeColumn = (m: ModeId, id: string, label: string): Column<EmpireRow> => ({
+		id,
+		label,
+		value: (r) => reading(m, r)?.value ?? null,
+		cell: readingCell,
+		right: ['opinion', 'intel', 'trust', 'threat', 'freshness'].includes(m)
+	});
 	const empireColumns: Column<EmpireRow>[] = $derived([
 		{ id: 'name', label: 'Empire', value: (r) => r.name, cell: empireCell },
-		{
-			id: 'fill',
-			label: territoryModes[0] ? MAPS_MODES[territoryModes[0]].label : 'fill',
-			value: (r) => whyOf(r.fill, r.name)
-		},
-		...(territoryModes[1]
-			? [
-					{
-						id: 'outline',
-						label: `${MAPS_MODES[territoryModes[1]].label} (outline)`,
-						value: (r: EmpireRow) => whyOf(r.outline, r.name)
-					}
-				]
-			: [])
+		...territoryModes
+			.filter((m) => m !== 'empire')
+			.map((m) =>
+				modeColumn(
+					m,
+					m,
+					`${MAPS_MODES[m].label}${territoryModes.length > 1 ? ` (${role(view.on, m)})` : ''}`
+				)
+			)
 	]);
 
 	type ClaimRow = Claim & { id: number };
@@ -196,6 +202,16 @@
 		style:border-color={r.outline?.color}
 		style:border-width={r.outline ? '2px' : undefined}
 	></span>{r.name}
+{/snippet}
+
+{#snippet readingCell(r: EmpireRow, id: string)}
+	{@const x = reading(id as ModeId, r)}
+	{#if x?.since}<span
+			class="cursor-help underline decoration-dotted"
+			title="unverified since {x.since}"
+		>
+			{x.text}
+		</span>{:else}{x?.text ?? '–'}{/if}
 {/snippet}
 
 {#snippet tableOf(t: string)}
