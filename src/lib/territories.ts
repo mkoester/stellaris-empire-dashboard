@@ -16,6 +16,7 @@ export type Territory = {
 	systems: number[];
 	parts?: Territory[]; // our own territory by sector, for the maps' sectors switch
 	stripes?: string[]; // filled in diagonal bands of these colours instead (the ethics map)
+	outline?: string; // the border in this colour, wider: a second map mode's (the maps tab)
 };
 
 /** A station seen over the branch: the latest sighting per system, and when we first saw it. */

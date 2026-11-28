@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- A new `maps` tab shows several map modes on one map: switch them on and off, starting from the
+  simple map. Two modes that colour the same thing share it — the first fills, the second draws
+  the outline (a territory's border, a ring around a star) — and "wide + table" puts a tab per
+  mode's table beside the map. For now it has the map tab's modes and what was found; the other
+  tabs' maps follow.
 - The tab bar can group the tabs (⚙ Menu): as the game's sidebar groups its windows (F1 Situation
   Log … F10 Contacts, then Discoveries, Claims and Market), or in groups of your own. A group opens
   a menu of pages and of single panels on them, so a page or panel can sit in several groups — the
