@@ -181,8 +181,7 @@ export const PAGES: readonly PageDef[] = [
 			"Our pops' ethics",
 			'Where they live',
 			'Factions',
-			'What draws pops to each ethic',
-			'Governing ethics in the galaxy'
+			'What draws pops to each ethic'
 		]
 	},
 	{
