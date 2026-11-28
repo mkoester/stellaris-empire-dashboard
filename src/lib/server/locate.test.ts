@@ -4,7 +4,9 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
 	buildOf,
+	cloudSaveGuesses,
 	discover,
+	isCloudDir,
 	expandEnv,
 	folderKey,
 	gameDirGuesses,
@@ -210,6 +212,10 @@ describe('discover (Linux)', () => {
 	);
 	mk(join(native, 'save games', 'old'), { 'autosave.sav': '' });
 	mk(join(proton, 'save games', 'new'), { 'a.sav': '', 'b.sav': '' });
+	// Steam Cloud: one account with cloud saves, one without any
+	const cloud = join(steam, 'userdata', '29375300', '281990', 'remote', 'save games');
+	mk(join(cloud, 'aurora'), { 'c.sav': '' });
+	mk(join(steam, 'userdata', '111', '281990', 'remote', 'save games'));
 	utimesSync(join(native, 'save games', 'old', 'autosave.sav'), 1000, 1000);
 	// a folder without the game's files is not offered
 	mk(join(steam, 'steamapps', 'common', 'Stellaris'));
@@ -222,6 +228,36 @@ describe('discover (Linux)', () => {
 		expect(users.map((u) => [u.dir, u.source, u.saves])).toEqual([
 			[proton, 'Proton', 2],
 			[native, 'Linux native', 1]
+		]);
+	});
+	it("offers Steam Cloud's save folders that hold saves, never as a user folder", () => {
+		const { users, clouds } = discover({ platform: 'linux', home, env: {}, reg: () => null });
+		expect(clouds.map((c) => [c.dir, c.source, c.saves])).toEqual([[cloud, 'Steam Cloud', 1]]);
+		expect(users.map((u) => u.dir)).not.toContain(join(cloud, '..'));
+	});
+});
+
+describe('Steam Cloud', () => {
+	it('knows its folder, on Windows and elsewhere, and nothing else', () => {
+		expect(isCloudDir('C:\\Program Files (x86)\\Steam\\userdata\\1044712669\\281990\\remote')).toBe(
+			true
+		);
+		expect(
+			isCloudDir('/home/a/.local/share/Steam/userdata/29375300/281990/remote/save games')
+		).toBe(true);
+		expect(isCloudDir('C:\\Users\\a\\Documents\\Paradox Interactive\\Stellaris')).toBe(false);
+		expect(isCloudDir('/home/a/.local/share/Steam/userdata/1/394360/remote')).toBe(false);
+	});
+	it('guesses one folder per Steam account', () => {
+		const { m, list } = win(
+			{
+				'HKCU\\Software\\Valve\\Steam': '    SteamPath    REG_SZ    c:/program files (x86)/steam\n'
+			},
+			{ 'c:\\program files (x86)\\steam\\userdata': ['1044712669'] }
+		);
+		expect(cloudSaveGuesses(m, list)[0]).toEqual([
+			'c:\\program files (x86)\\steam\\userdata\\1044712669\\281990\\remote',
+			'Steam Cloud'
 		]);
 	});
 });

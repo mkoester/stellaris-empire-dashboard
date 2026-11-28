@@ -36,6 +36,8 @@ export type UserCandidate = {
 	saves: number;
 	newestSave: number | null;
 };
+/** A save folder outside the user folder (Steam Cloud's), the folder holding the campaigns. */
+export type SaveCandidate = UserCandidate;
 
 /**
  * Valve's KeyValues text format (`libraryfolders.vdf`, `appmanifest_*.acf`): quoted keys and
@@ -211,6 +213,25 @@ export function userDirGuesses(
 export const isGameDir = (dir: string) =>
 	existsSync(join(dir, 'launcher-settings.json')) && isDir(join(dir, 'common'));
 
+/**
+ * Steam Cloud's folder for the game, `<Steam>/userdata/<account>/281990/remote`, or one inside
+ * it: the game keeps a cloud save's file there and nothing else (settings, logs, mods and the
+ * launcher's DB stay in the user folder). A player took it for the user folder (2026-11-28).
+ */
+export const isCloudDir = (dir: string) =>
+	/[\\/]userdata[\\/][^\\/]+[\\/]281990[\\/]remote([\\/]|$)/i.test(dir);
+
+/** Steam Cloud's save folders on this machine, one per Steam account that has any. */
+export function cloudSaveGuesses(m: Machine, list = listDir): [string, string][] {
+	const p = m.platform === 'win32' ? win32 : posix;
+	return steamRoots(m).flatMap((root) =>
+		list(p.join(root, 'userdata')).map(
+			(account) =>
+				[p.join(root, 'userdata', account, STEAM_APP, 'remote'), 'Steam Cloud'] as [string, string]
+		)
+	);
+}
+
 export const isUserDir = (dir: string) =>
 	isDir(join(dir, 'save games')) || existsSync(join(dir, 'settings.txt'));
 
@@ -277,6 +298,7 @@ export function saveStats(dir: string): { saves: number; newestSave: number | nu
 export function discover(m: Machine = thisMachine()): {
 	games: GameCandidate[];
 	users: UserCandidate[];
+	clouds: SaveCandidate[];
 } {
 	const libraries = uniqueBy(
 		m.platform,
@@ -292,7 +314,15 @@ export function discover(m: Machine = thisMachine()): {
 	)
 		.map(([dir, source]) => ({ dir, source, ...saveStats(dir) }))
 		.sort((a, b) => (b.newestSave ?? -1) - (a.newestSave ?? -1));
-	return { games, users };
+	// Steam Cloud's saves: the folder of campaigns, where any save is
+	const clouds = uniqueBy(
+		m.platform,
+		cloudSaveGuesses(m).filter(([d]) => isDir(join(d, 'save games')))
+	)
+		.map(([dir, source]) => ({ dir: join(dir, 'save games'), source, ...saveStats(dir) }))
+		.filter((c) => c.saves > 0)
+		.sort((a, b) => (b.newestSave ?? -1) - (a.newestSave ?? -1));
+	return { games, users, clouds };
 }
 
 export function thisMachine(): Machine {

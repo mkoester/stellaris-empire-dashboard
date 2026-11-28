@@ -36,8 +36,17 @@ describe('resolvePaths', () => {
 		expect(resolvePaths({}, { userDir: '/u', gameDir: '/g' }, app)).toEqual({
 			dashboardDb: '/app/dashboard.sqlite',
 			saveDir: '/u/save games',
+			userDir: '/u',
 			dataDb: undefined,
 			gameDir: '/g',
+			gameLog: '/u/logs/game.log'
+		});
+	});
+	it("reads the saves from Steam Cloud's folder, everything else from the user folder", () => {
+		const p = resolvePaths({}, { userDir: '/u', gameDir: '/g', saveDir: '/cloud/save games' }, app);
+		expect(p).toMatchObject({
+			saveDir: '/cloud/save games',
+			userDir: '/u',
 			gameLog: '/u/logs/game.log'
 		});
 	});
@@ -56,6 +65,7 @@ describe('resolvePaths', () => {
 		expect(resolvePaths(env, { userDir: '/u', gameDir: '/g' }, app)).toEqual({
 			dashboardDb: '/d.sqlite',
 			saveDir: '/s',
+			userDir: '/',
 			dataDb: '/data.sqlite',
 			gameDir: '/g',
 			gameLog: '/game.log'

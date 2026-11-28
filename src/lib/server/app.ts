@@ -78,7 +78,7 @@ type State = {
 	gameData?: GameData;
 	explanations?: Explanations;
 	mods?: ModInfo[];
-	userDir?: string; // the Stellaris user folder: the save folder's parent
+	userDir?: string; // the Stellaris user folder (`Paths.userDir`): mods, launcher, logs
 	saveDir?: string;
 	watcher?: Watcher;
 	/** stops following game.log */
@@ -427,7 +427,7 @@ function watchLauncher() {
 	const stamp = launcherStamp(state.userDir);
 	if (stamp === state.launcherStamp) return;
 	state.launcherStamp = stamp;
-	state.mods = loadModDescriptors(state.saveDir);
+	state.mods = loadModDescriptors(state.userDir);
 	const before = new Map(state.campaignData);
 	state.campaignData = new Map();
 	state.modContent = new Map(); // a mod update brings new texts
@@ -561,9 +561,9 @@ async function run() {
 		return;
 	}
 	state.status = 'starting';
-	const { dashboardDb: dbFile, saveDir, gameLog } = paths;
-	state.mods = loadModDescriptors(saveDir);
-	state.userDir = dirname(saveDir);
+	const { dashboardDb: dbFile, saveDir, userDir, gameLog } = paths;
+	state.mods = loadModDescriptors(userDir);
+	state.userDir = userDir;
 	state.saveDir = saveDir;
 	state.campaignData = new Map();
 	state.modContent = new Map();

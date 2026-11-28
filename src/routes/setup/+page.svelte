@@ -15,6 +15,9 @@
 		'';
 	let gameDir = $state(initial('gameDir'));
 	let userDir = $state(initial('userDir'));
+	// the saves: empty = the user folder's `save games`; else Steam Cloud's or a typed folder
+	const initialSaves = () => form?.saveDir ?? data.config.saveDir ?? '';
+	let saveDir = $state(initialSaves());
 	let busy = $state(false);
 	// the picked install's version or Steam beta, when the release was not built for it: warned
 	// before the start, not only after it
@@ -94,7 +97,7 @@
 		</section>
 
 		<section class="flex flex-col gap-2">
-			<h2 class="text-xl font-semibold">Saves (user folder)</h2>
+			<h2 class="text-xl font-semibold">User folder and saves</h2>
 			{#each data.found.users as u (u.dir)}
 				<button type="button" class={choice(u.dir === userDir)} onclick={() => (userDir = u.dir)}>
 					<span class="font-mono">{u.dir}</span>
@@ -108,10 +111,35 @@
 				</p>
 			{/each}
 			<label class="flex flex-col gap-1">
-				<span>folder (the one holding <code>save games</code>)</span>
+				<span>folder (the one holding <code>settings.txt</code> and <code>save games</code>)</span>
 				<input class={field} name="userDir" bind:value={userDir} required />
 			</label>
 			{#if form?.errors?.userDir}<p class="text-red-600">{form.errors.userDir}</p>{/if}
+
+			<h3 class="mt-2 font-semibold">Saves</h3>
+			<p class="text-gray-500">
+				Where the game writes your saves: the user folder's <code>save games</code>, unless you save
+				to Steam Cloud — then Steam keeps them in its own folder.
+			</p>
+			<button type="button" class={choice(saveDir === '')} onclick={() => (saveDir = '')}>
+				<span>in the user folder</span>
+				<span class="font-mono text-gray-500">
+					{userDir ? `${userDir}${userDir.includes('\\') ? '\\' : '/'}save games` : ''}
+				</span>
+			</button>
+			{#each data.found.clouds as c (c.dir)}
+				<button type="button" class={choice(c.dir === saveDir)} onclick={() => (saveDir = c.dir)}>
+					<span class="font-mono">{c.dir}</span>
+					<span class="text-gray-500">
+						{c.source} · {c.saves} saves · newest {date(c.newestSave)}
+					</span>
+				</button>
+			{/each}
+			<label class="flex flex-col gap-1">
+				<span>folder (the one holding your campaigns' folders; empty: in the user folder)</span>
+				<input class={field} name="saveDir" bind:value={saveDir} />
+			</label>
+			{#if form?.errors?.saveDir}<p class="text-red-600">{form.errors.saveDir}</p>{/if}
 		</section>
 
 		<div class="flex items-center gap-3">

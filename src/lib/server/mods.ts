@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import {
 	loadOrder,
@@ -14,12 +14,11 @@ import { modTechs, scriptedVariables } from '#lib/modContent.ts';
 import type { GameData, ModInfo } from '#lib/types.ts';
 
 /**
- * The installed mods: `<Stellaris user dir>/mod/*.mod` descriptors, the user dir being the save
- * folder's parent, completed from the launcher's `launcher-v2.sqlite` (update time, version).
- * Missing folder (a save folder copied elsewhere): none, the mods tab then shows the save's names.
+ * The installed mods: `<Stellaris user dir>/mod/*.mod` descriptors, completed from the launcher's
+ * `launcher-v2.sqlite` (update time, version). Missing folder (a user folder that is none, a dev
+ * run's copied saves): none, the mods tab then shows the save's names.
  */
-export function loadModDescriptors(saveDir: string): ModInfo[] {
-	const userDir = dirname(saveDir);
+export function loadModDescriptors(userDir: string): ModInfo[] {
 	const dir = join(userDir, 'mod');
 	let files: string[];
 	try {
@@ -49,8 +48,26 @@ export function readLoadOrder(userDir: string): string[] {
 	}
 }
 
+// What could not be read is said once per file and reason, in one line: the launcher's DB is
+// read at every start of a campaign's reading, and a stack trace each time buried the log (a
+// player whose user folder was Steam Cloud's, which holds the saves only, 2026-11-28).
+const said = new Set<string>();
+function sayOnce(what: string, file: string, e: unknown) {
+	const why = existsSync(file)
+		? `cannot read it: ${(e as Error).message}`
+		: `not there — it is in the game's user folder (Documents/Paradox Interactive/Stellaris), pick that one on /setup`;
+	const line = `${what}: ${file} ${why}`;
+	if (said.has(line)) return;
+	said.add(line);
+	console.warn(line);
+}
+
 /** The launcher's workshop mods, read-only; none if its DB is missing or unreadable. */
 function launcherMods(file: string): LauncherMod[] {
+	if (!existsSync(file)) {
+		sayOnce("the launcher's mods", file, null);
+		return [];
+	}
 	try {
 		const db = new DatabaseSync(file, { readOnly: true });
 		try {
@@ -61,7 +78,7 @@ function launcherMods(file: string): LauncherMod[] {
 			db.close();
 		}
 	} catch (e) {
-		console.warn(`cannot read the launcher's mods (${file}):`, e);
+		sayOnce("the launcher's mods", file, e);
 		return [];
 	}
 }
@@ -148,6 +165,10 @@ export function loadModContent(
  */
 export function launcherPlaysets(userDir: string): Playset[] {
 	const file = join(userDir, 'launcher-v2.sqlite');
+	if (!existsSync(file)) {
+		sayOnce("the launcher's playsets", file, null);
+		return [];
+	}
 	try {
 		const db = new DatabaseSync(file, { readOnly: true });
 		try {
@@ -172,7 +193,7 @@ export function launcherPlaysets(userDir: string): Playset[] {
 			db.close();
 		}
 	} catch (e) {
-		console.warn(`cannot read the launcher's playsets (${file}):`, e);
+		sayOnce("the launcher's playsets", file, e);
 		return [];
 	}
 }

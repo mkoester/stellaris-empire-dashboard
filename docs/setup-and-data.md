@@ -4,8 +4,17 @@ Configuration, folder discovery for `/setup`, the extraction at start and mods i
 
 **Configuration** (`server/config.ts`): environment variables win, then `config.json` in the app
 data folder (`%APPDATA%\stellaris-empire-dashboard`, `$XDG_DATA_HOME/stellaris-empire-dashboard`),
-which `/setup` writes: `{ gameDir, userDir, gameLog? }` (`gameLog` defaults to `<userDir>/logs/game.log`). The save folder is `<userDir>/save games`,
-the dashboard DB `dashboard.sqlite` there unless `DASHBOARD_DB`. While a folder is missing,
+which `/setup` writes: `{ gameDir, userDir, saveDir?, gameLog? }` (`gameLog` defaults to `<userDir>/logs/game.log`). The save folder is `saveDir`, else `<userDir>/save games`;
+**the user folder is `userDir` itself, never the saves' parent** (`Paths.userDir`: mods, the launcher's
+DB, `dlc_load.json`; a dev run with `STELLARIS_SAVE_DIR` takes the saves' parent). **Steam Cloud**
+keeps a cloud save in `<Steam>/userdata/<account>/281990/remote/save games` and nothing else there: a
+Windows player picked that `remote` folder as the user folder, and the launcher's DB and `game.log`
+were then missing (2026-11-28). `/setup` refuses it as the user folder (`isCloudDir`) and offers it as
+the saves (`cloudSaveGuesses`). A missing or unreadable launcher DB is said once per file, in one
+line. **A save with a key that has no value** (`key= }`, a player's 4.5 saves, the key not yet
+known) makes jomini refuse the whole file; `readSave` then reads it again with `""` there
+(`server/save/emptyValues.ts`) and logs the keys.
+The dashboard DB is `dashboard.sqlite` in the app data folder unless `DASHBOARD_DB`. While a folder is missing,
 `run()` leaves the app in `setup` and `hooks.server.ts` sends every page to `/setup`; a failed
 start (no Python, a broken install) lands there too, with the reason — never a crashed server. The
 root layout's load returns empty data then (`setup: true`), the layout no tab bar.

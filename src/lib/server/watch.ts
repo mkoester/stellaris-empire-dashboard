@@ -37,7 +37,7 @@ async function readSnapshot(
 ) {
 	const campaign = campaignOf(root, file);
 	const data = (await prepare?.(campaign)) ?? NO_READING_DATA;
-	return toSnapshot(await readSave(await readFile(file), data), campaign, data);
+	return toSnapshot(await readSave(await readFile(file), data, file), campaign, data);
 }
 
 export function campaignOf(root: string, file: string): string {
