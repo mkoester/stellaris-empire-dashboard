@@ -68,6 +68,20 @@
 
 	let open = $state<string | null>(null);
 	afterNavigate(() => (open = null));
+	// A mouse opens a group's menu by hovering it, and closes it a moment after leaving both the
+	// button and the menu (the gap between them, or a slip of the hand, keeps it); a touch opens and
+	// closes it by tapping.
+	let closing = 0;
+	function enter(e: PointerEvent, id: string) {
+		if (e.pointerType !== 'mouse') return;
+		clearTimeout(closing);
+		open = id;
+	}
+	function leave(e: PointerEvent, id: string) {
+		if (e.pointerType !== 'mouse') return;
+		clearTimeout(closing);
+		closing = window.setTimeout(() => open === id && (open = null), 250);
+	}
 	function outside(e: PointerEvent) {
 		if (open && !(e.target as Element).closest('[data-menu]')) open = null;
 	}
@@ -117,15 +131,24 @@
 			</a>
 		{:else}
 			{@const why = groupDim(g.items)}
-			<span class="relative" data-menu>
+			<span
+				class="relative"
+				data-menu
+				role="presentation"
+				onpointerenter={(e) => enter(e, g.id)}
+				onpointerleave={(e) => leave(e, g.id)}
+			>
 				<button
 					type="button"
 					class="{tab(groupActive(g, path))} {why ? 'opacity-50' : ''} cursor-pointer"
 					aria-haspopup="menu"
 					aria-expanded={open === g.id}
 					title={why ?? undefined}
-					onclick={() => (open = open === g.id ? null : g.id)}
-					onpointerenter={() => open !== null && (open = g.id)}
+					onclick={(e) =>
+						(open =
+							(e instanceof PointerEvent && e.pointerType === 'mouse') || open !== g.id
+								? g.id
+								: null)}
 				>
 					{g.name}{#if g.key}<span class="ml-1 text-[10px] text-gray-400">
 							{g.key}
