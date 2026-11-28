@@ -1,5 +1,5 @@
 import { scaleColor } from './colors.ts';
-import type { Diplomacy, Known } from './diplomacy.ts';
+import type { Diplomacy, Government, Known } from './diplomacy.ts';
 import { monthStarts } from './series.ts';
 import type { Territory } from './territories.ts';
 import type { AiIntel, Claim, Relation } from './types.ts';
@@ -151,11 +151,13 @@ export type ModeCountry = {
 	readings: boolean; // our intel has shown anything of it
 	links: ModeLink[];
 	oldest: string | null; // the oldest reading our intel no longer confirms
+	government: Known<Government> | null; // authority and ethics, as far as our intel reaches
 };
 export type ModeData = {
 	us: number;
 	date: string;
 	federation: Known<string> | null; // ours
+	government: Known<Government> | null; // ours
 	countries: ModeCountry[];
 };
 
@@ -173,6 +175,7 @@ export function modeData(
 		us: us.id,
 		date: d.date,
 		federation: us.federation,
+		government: us.government,
 		countries: d.nodes
 			.filter((n) => !n.us)
 			.map((n) => {
@@ -205,7 +208,8 @@ export function modeData(
 					threat: n.communications && r ? r.threat : null,
 					readings: readings.some(Boolean),
 					links,
-					oldest: stale[0] ?? null
+					oldest: stale[0] ?? null,
+					government: n.government
 				};
 			})
 	};

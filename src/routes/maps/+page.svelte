@@ -24,6 +24,9 @@
 		type ModeId
 	} from '#lib/maps/modes.ts';
 	import FoundMarks from '#lib/maps/FoundMarks.svelte';
+	import EthicChip from '#lib/EthicChip.svelte';
+	import { sortEthics } from '#lib/ethics.ts';
+	import { nameOf } from '#lib/format.ts';
 	import FoundTable from '#lib/maps/FoundTable.svelte';
 	import Panel from '#lib/panels/Panel.svelte';
 	import { putSettings } from '#lib/settings.ts';
@@ -147,12 +150,22 @@
 		m
 			? modeReading(m as MapMode, r.key, data.country?.modes ?? null, data.country?.attitudes)
 			: null;
+	// an empire's authority and ethics, as far as our intel reaches (the diplomacy tab's reading,
+	// spoilers and cheats as ⚙ says): its badges in the table
+	const govOf = (key: string) => {
+		const d = data.country?.modes;
+		const id = Number(/^country:(\d+)$/.exec(key)?.[1] ?? NaN);
+		if (!d || Number.isNaN(id)) return null;
+		return id === d.us ? d.government : (d.countries.find((c) => c.id === id)?.government ?? null);
+	};
 	const modeColumn = (m: ModeId, id: string, label: string): Column<EmpireRow> => ({
 		id,
 		label,
 		value: (r) => reading(m, r)?.value ?? null,
 		cell: readingCell,
-		right: ['opinion', 'intel', 'trust', 'threat', 'freshness'].includes(m)
+		right: ['opinion', 'intel', 'trust', 'threat', 'freshness'].includes(m),
+		// bigger is better: the first click puts the best first
+		desc: ['opinion', 'intel', 'trust'].includes(m)
 	});
 	const empireColumns: Column<EmpireRow>[] = $derived([
 		{ id: 'name', label: 'Empire', value: (r) => r.name, cell: empireCell },
@@ -202,6 +215,22 @@
 		style:border-color={r.outline?.color}
 		style:border-width={r.outline ? '2px' : undefined}
 	></span>{r.name}
+	{@const g = govOf(r.key)}
+	{#if g}<span
+			class="ml-1 rounded bg-gray-100 px-1 text-xs text-gray-700 dark:bg-gray-800 dark:text-gray-300"
+			title="authority{g.stale ? `, unverified since ${g.asOf}` : ''}"
+		>
+			{g.value.authority ? nameOf(data.country?.names ?? {}, g.value.authority) : '?'}
+		</span>{#each sortEthics(g.value.ethics, data.country?.axes ?? {}) as e (e)}<span class="ml-1">
+				<EthicChip
+					ethic={e}
+					name={nameOf(data.country?.names ?? {}, e)}
+					axes={data.country?.axes ?? {}}
+					stale={g.stale}
+					short
+					explanation={data.country?.explain[`ethic:${e}`]}
+				/>
+			</span>{/each}{/if}
 {/snippet}
 
 {#snippet readingCell(r: EmpireRow, id: string)}

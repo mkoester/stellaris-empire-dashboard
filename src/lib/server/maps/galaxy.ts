@@ -13,7 +13,8 @@ import { modeData } from '#lib/mapModes.ts';
 import { canForecast, stormsSeen } from '#lib/storms.ts';
 import { entryDetail, firstEntries } from '#lib/systemEvents.ts';
 import { discovered, mapView } from '#lib/situations.ts';
-import { getGameData } from '#lib/server/app.ts';
+import { getExplanations, getGameData } from '#lib/server/app.ts';
+import { pick } from '#lib/server/explain.ts';
 import type { branch } from '#lib/server/branch.ts';
 import { campaignGalaxy, capitalId, reveal, territoriesOf } from '#lib/server/mapSystems.ts';
 import { display } from '#lib/server/settings.ts';
@@ -62,14 +63,28 @@ export function galaxyBase(c: GalaxyContext) {
  */
 export function countryModes(c: GalaxyContext) {
 	const { snaps, data, shown } = c;
+	const modes = modeData(
+		diplomacyView(snaps, data.flagColors, shown.diplomacyAll),
+		snaps.findLast((x) => x.relations)?.relations ?? [],
+		snaps.findLast((x) => x.aiIntel)?.aiIntel ?? []
+	);
+	// the authorities and ethics our intel shows (badges), named, with the ethics' popups
+	const govs = [modes?.government, ...(modes?.countries ?? []).map((x) => x.government)];
+	const keys = [
+		...new Set(
+			govs.flatMap((gv) => (gv ? [...gv.value.ethics, gv.value.authority ?? []].flat() : []))
+		)
+	];
 	return {
-		modes: modeData(
-			diplomacyView(snaps, data.flagColors, shown.diplomacyAll),
-			snaps.findLast((x) => x.relations)?.relations ?? [],
-			snaps.findLast((x) => x.aiIntel)?.aiIntel ?? []
-		),
+		modes,
 		attitudes: Object.fromEntries(
 			Object.entries(data.attitudes).map(([k, v]) => [k, { name: v.name }])
+		),
+		names: Object.fromEntries(keys.map((k) => [k, data.identityNames[k] ?? k])),
+		axes: data.ethicAxes,
+		explain: pick(
+			getExplanations(),
+			keys.filter((k) => k in data.ethicAxes).map((k) => `ethic:${k}`)
 		)
 	};
 }
