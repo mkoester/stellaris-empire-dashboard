@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
 	import { keepList, recallList } from '#lib/browserStore.ts';
-	import { colorOf, tintColor } from '#lib/colors.ts';
+	import { colorOf, progressColor, tintColor } from '#lib/colors.ts';
 	import InfoPopup from '#lib/InfoPopup.svelte';
 	import { followGame } from '#lib/live.ts';
 	import Panel from '#lib/panels/Panel.svelte';
@@ -11,7 +11,7 @@
 	import { moved, type Polarity, type Target } from '#lib/planner/replay.ts';
 	import { newGoalId, planAction } from '#lib/settings.ts';
 	import { fmt, pretty } from '#lib/format.ts';
-	import { formatMonths, type CostRow, type When } from '#lib/planner/eta.ts';
+	import { formatDuration, formatMonths, type CostRow, type When } from '#lib/planner/eta.ts';
 
 	let { data } = $props();
 	followGame(() => data.isHead);
@@ -280,6 +280,19 @@
 	{@const [text, cls] = chip(r)}
 	<span class="rounded px-1.5 py-0.5 text-[11px] whitespace-nowrap {cls}">{text}</span>
 	{#if r.why}<span class="text-xs text-gray-500">{r.why}</span>{/if}
+	{#if r.percent !== null}<span
+			class="text-xs tabular-nums"
+			style:color={progressColor(r.percent)}
+			title="how far it has come"
+		>
+			{`${Math.floor(r.percent)} %`}
+		</span>{/if}
+	{#if r.due}<span
+			class="text-xs text-gray-500 tabular-nums"
+			title={`done ${r.due.date}${r.due.exact ? '' : ', estimated from the rate so far'}`}
+		>
+			{`due in ${r.due.exact ? '' : '≈ '}${formatDuration(r.due.days)}`}
+		</span>{/if}
 	{#if r.since}<span class="text-xs text-gray-500">{sinceText(r.since)}</span>{/if}
 	{#if r.cost}{@render costLine(r.cost)}{/if}
 {/snippet}

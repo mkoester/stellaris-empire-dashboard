@@ -11,268 +11,36 @@
 	import InfoPopup from '#lib/InfoPopup.svelte';
 	import BackToTop from '#lib/BackToTop.svelte';
 	import PageNav from '#lib/PageNav.svelte';
+	import MenuBar from '#lib/MenuBar.svelte';
+	import SearchBox from '#lib/SearchBox.svelte';
+	import { isActive, pagesShown, pageUrl } from '#lib/sitemap.ts';
 	import { followLoads, followTicks } from '#lib/live.ts';
 	import TimeWindow from '#lib/TimeWindow.svelte';
 	import { gameVersionNumber } from '#lib/versions.ts';
+	import { offerLabel } from '#lib/updates.ts';
 
 	let { data, children } = $props();
 
-	// Tabs keep the branch being looked at (`?node=`).
+	// Tabs keep the branch being looked at (`?node=`); which pages there are: `#lib/sitemap.ts`.
 	const node = $derived(page.url.searchParams.get('node'));
 	const path = $derived(page.url.pathname);
-	const tabsAt = (node: string | null) => [
-		{ name: 'all', href: node ? resolve(`/?node=${node}`) : resolve('/'), active: path === '/' },
-		{
-			name: 'planner',
-			href: node ? resolve(`/planner?node=${node}`) : resolve('/planner'),
-			active: path === '/planner'
-		},
-		{
-			name: 'colonies',
-			href: node ? resolve(`/colonies?node=${node}`) : resolve('/colonies'),
-			active: path === '/colonies'
-		},
-		{
-			name: 'colony',
-			href: node ? resolve(`/colony?node=${node}`) : resolve('/colony'),
-			active: path.startsWith('/colony')
-		},
-		{
-			name: 'map',
-			href: node ? resolve(`/map?node=${node}`) : resolve('/map'),
-			active: path === '/map'
-		},
-		{
-			name: 'history',
-			href: node ? resolve(`/history?node=${node}`) : resolve('/history'),
-			active: path === '/history'
-		},
-		{
-			name: 'migration',
-			href: node ? resolve(`/migration?node=${node}`) : resolve('/migration'),
-			active: path === '/migration'
-		},
-		{
-			name: 'expansion',
-			href: node ? resolve(`/expansion?node=${node}`) : resolve('/expansion'),
-			active: path === '/expansion'
-		},
-		{
-			name: 'growth',
-			href: node ? resolve(`/growth?node=${node}`) : resolve('/growth'),
-			active: path === '/growth'
-		},
-		{
-			name: 'jobs',
-			href: node ? resolve(`/jobs?node=${node}`) : resolve('/jobs'),
-			active: path === '/jobs'
-		},
-		{
-			name: 'bonuses',
-			href: node ? resolve(`/bonuses?node=${node}`) : resolve('/bonuses'),
-			active: path === '/bonuses'
-		},
-		{
-			name: 'produce',
-			href: node ? resolve(`/produce?node=${node}`) : resolve('/produce'),
-			active: path === '/produce'
-		},
-		{
-			name: 'systems',
-			href: node ? resolve(`/systems?node=${node}`) : resolve('/systems'),
-			active: path === '/systems'
-		},
-		{
-			name: 'fleets',
-			href: node ? resolve(`/fleets?node=${node}`) : resolve('/fleets'),
-			active: path === '/fleets'
-		},
-		{
-			name: 'starbases',
-			href: node ? resolve(`/starbases?node=${node}`) : resolve('/starbases'),
-			active: path === '/starbases'
-		},
-		{
-			name: 'trade',
-			href: node ? resolve(`/trade?node=${node}`) : resolve('/trade'),
-			active: path === '/trade'
-		},
-		{
-			name: 'influence',
-			href: node ? resolve(`/influence?node=${node}`) : resolve('/influence'),
-			active: path === '/influence'
-		},
-		{
-			name: 'trade deals',
-			href: node ? resolve(`/deals?node=${node}`) : resolve('/deals'),
-			active: path === '/deals'
-		},
-		{
-			name: 'market',
-			href: node ? resolve(`/market?node=${node}`) : resolve('/market'),
-			active: path === '/market'
-		},
-		...(data.slaveMarket
-			? [
-					{
-						name: 'slave market',
-						href: node ? resolve(`/slaves?node=${node}`) : resolve('/slaves'),
-						active: path === '/slaves'
-					}
-				]
-			: []),
-		{
-			name: 'resources',
-			href: node ? resolve(`/resources?node=${node}`) : resolve('/resources'),
-			active: path === '/resources'
-		},
-		...(data.tradeoffs
-			? [
-					{
-						name: 'trade-offs',
-						href: node ? resolve(`/tradeoffs?node=${node}`) : resolve('/tradeoffs'),
-						active: path === '/tradeoffs'
-					}
-				]
-			: []),
-		{
-			name: 'events',
-			href: node ? resolve(`/events?node=${node}`) : resolve('/events'),
-			active: path === '/events'
-		},
-		{
-			name: 'government',
-			href: node ? resolve(`/government?node=${node}`) : resolve('/government'),
-			active: path === '/government'
-		},
-		{
-			name: 'ethics',
-			href: node ? resolve(`/ethics?node=${node}`) : resolve('/ethics'),
-			active: path === '/ethics'
-		},
-		{
-			name: 'ideologies',
-			href: node ? resolve(`/ideologies?node=${node}`) : resolve('/ideologies'),
-			active: path === '/ideologies'
-		},
-		{
-			name: 'frontier',
-			href: node ? resolve(`/frontier?node=${node}`) : resolve('/frontier'),
-			active: path === '/frontier'
-		},
-		{
-			name: 'archive',
-			href: node ? resolve(`/archive?node=${node}`) : resolve('/archive'),
-			active: path === '/archive'
-		},
-		{
-			name: 'shroud',
-			href: node ? resolve(`/shroud?node=${node}`) : resolve('/shroud'),
-			active: path === '/shroud'
-		},
-		{
-			name: 'focus',
-			href: node ? resolve(`/focus?node=${node}`) : resolve('/focus'),
-			active: path === '/focus'
-		},
-		{
-			name: 'traditions',
-			href: node ? resolve(`/traditions?node=${node}`) : resolve('/traditions'),
-			active: path === '/traditions'
-		},
-		{
-			name: 'ambitions',
-			href: node ? resolve(`/ambitions?node=${node}`) : resolve('/ambitions'),
-			active: path === '/ambitions'
-		},
-		{
-			name: 'tech',
-			href: node ? resolve(`/tech?node=${node}`) : resolve('/tech'),
-			active: path === '/tech'
-		},
-		{
-			name: 'leaders',
-			href: node ? resolve(`/leaders?node=${node}`) : resolve('/leaders'),
-			active: path === '/leaders'
-		},
-		{
-			name: 'species',
-			href: node ? resolve(`/species?node=${node}`) : resolve('/species'),
-			active: path === '/species'
-		},
-		{
-			name: 'contacts',
-			href: node ? resolve(`/contacts?node=${node}`) : resolve('/contacts'),
-			active: path === '/contacts'
-		},
-		{
-			name: 'contracts',
-			href: node ? resolve(`/contracts?node=${node}`) : resolve('/contracts'),
-			active: path === '/contracts'
-		},
-		...(data.highway
-			? [
-					{
-						name: 'highway',
-						href: node ? resolve(`/highway?node=${node}`) : resolve('/highway'),
-						active: path === '/highway'
-					}
-				]
-			: []),
-		{
-			name: 'galcom',
-			href: node ? resolve(`/galcom?node=${node}`) : resolve('/galcom'),
-			active: path === '/galcom'
-		},
-		{
-			name: 'diplomacy',
-			href: node ? resolve(`/diplomacy?node=${node}`) : resolve('/diplomacy'),
-			active: path === '/diplomacy'
-		},
-		{
-			name: 'pacts',
-			href: node ? resolve(`/pacts?node=${node}`) : resolve('/pacts'),
-			active: path === '/pacts'
-		},
-		{
-			name: 'subjects',
-			href: node ? resolve(`/subjects?node=${node}`) : resolve('/subjects'),
-			active: path === '/subjects'
-		},
-		{
-			name: 'megastructures',
-			href: node ? resolve(`/megastructures?node=${node}`) : resolve('/megastructures'),
-			active: path === '/megastructures'
-		},
-		{
-			name: 'galaxy',
-			href: node ? resolve(`/galaxy?node=${node}`) : resolve('/galaxy'),
-			active: path === '/galaxy'
-		},
-		{
-			name: 'mods',
-			href: node ? resolve(`/mods?node=${node}`) : resolve('/mods'),
-			active: path === '/mods'
-		},
-		{
-			name: 'dlc',
-			href: node ? resolve(`/dlc?node=${node}`) : resolve('/dlc'),
-			active: path === '/dlc'
-		},
-		{
-			name: 'about',
-			href: node ? resolve(`/about?node=${node}`) : resolve('/about'),
-			active: path === '/about'
-		}
-	];
-	const fixed = $derived(tabsAt(node));
+	const pages = $derived(
+		pagesShown({ slaveMarket: data.slaveMarket, tradeoffs: data.tradeoffs, highway: data.highway })
+	);
 	// a nomad's expansion is roaming: its waylines, and settling down one day — tab and window title
 	const roaming = (name: string) => name === 'expansion' && data.settle.nomad;
 	const label = (name: string) => (roaming(name) ? 'roaming' : name);
+	const dim = (name: string) => data.empty[name] || null;
+	const hint = (name: string) =>
+		roaming(name)
+			? `waylines and settling down${data.settle.blocked ? ` (settling needs ${data.settle.blocked})` : ''}`
+			: undefined;
 	const title = $derived(
 		pageTitle(
 			path,
-			fixed.map((t) => ({ ...t, name: label(t.name) })),
+			pages
+				.filter((p) => p.menu !== false)
+				.map((p) => ({ name: label(p.name), active: isActive(p, path) })),
 			data.tabs
 		)
 	);
@@ -291,8 +59,10 @@
 	async function switchCampaign(campaign: string) {
 		const c = data.campaigns.find((x) => x.campaign === campaign);
 		if (!c) return;
-		const same = tabsAt(String(c.tip)).find((t) => t.active && t.name !== 'colony');
-		await goto(same?.href ?? resolve(`/?node=${c.tip}`));
+		const same = pages.find((p) => p.menu !== false && p.name !== 'colony' && isActive(p, path));
+		await goto(
+			resolve(...([pageUrl(same?.path ?? '/', String(c.tip))] as Parameters<typeof resolve>))
+		);
 	}
 
 	// A campaign whose saves are gone: its history here is the only copy left.
@@ -363,27 +133,18 @@
 		<nav
 			class="mb-4 flex flex-wrap items-end gap-1 border-b border-gray-200 text-sm dark:border-gray-800"
 		>
-			{#each data.tabs as t (t.id)}
-				<a class={tab(path === `/tab/${t.id}`)} href={tabHref(t.id)}>{t.name}</a>
-			{/each}
-			{#each fixed as t (t.name)}
-				{@const dim = data.empty[t.name] && `nothing to show yet: ${data.empty[t.name]}`}
-				<a
-					class="{tab(t.active)} {dim ? 'opacity-50' : ''}"
-					href={t.href}
-					title={dim ||
-						(roaming(t.name)
-							? `waylines and settling down${data.settle.blocked ? ` (settling needs ${data.settle.blocked})` : ''}`
-							: undefined)}
-				>
-					{label(t.name)}{#if t.name === 'planner' && data.plan.alerts}<span
-							class="ml-1 rounded bg-red-600 px-1 text-[11px] font-semibold text-white"
-							title="goals no longer possible, or avoided ones that happened"
-						>
-							⚠ {data.plan.alerts}
-						</span>{/if}
-				</a>
-			{/each}
+			<MenuBar
+				mode={data.menu.mode}
+				groups={data.menu.groups}
+				{pages}
+				tabs={data.tabs}
+				{path}
+				{node}
+				{label}
+				{dim}
+				{hint}
+				alerts={data.plan.alerts}
+			/>
 			<button class={tab(false)} onclick={addTab} title="add a tab of your own">+</button>
 			<a
 				class={tab(path === '/settings')}
@@ -392,6 +153,7 @@
 			>
 				⚙ {data.profile.name}
 			</a>
+			<SearchBox {pages} tabs={data.tabs} {node} {label} {dim} />
 			{#if data.campaigns.length > 1}
 				<label class="pb-1 text-gray-500">
 					game
@@ -440,7 +202,7 @@
 					rel="noopener"
 					title="a newer dashboard is out: its release page on GitHub (how often this is checked: ⚙ Updates)"
 				>
-					v{data.update.version} available
+					{offerLabel(data.update, data.gameVersion)}
 				</a>{/if}
 			{#if data.gameVersion}<span
 					class="pb-1 text-[11px] text-gray-400"

@@ -136,8 +136,13 @@ Check a change end to end against a copy of the dashboard DB, never the real one
 ingests saves and moves the head. Where the DB in use lives differs per machine (`docs/testing.md`):
 on mkTuxedoCachy the dev dashboard's (`sdash`, `scripts/dashboard.sh`'s default `--db-dir test`),
 `~/.local/share/stellaris-empire-dashboard-test/` — the current 4.6 campaign; the released zip's own
-(`~/.local/share/stellaris-empire-dashboard/`) stopped at 2026-11-22. When unsure, `sdb <campaign>
---db <file>` on each: the one with the newest "recorded" is in use. New save shapes come from
+(`~/.local/share/stellaris-empire-dashboard/`) stopped at 2026-11-22. The open-beta campaign runs
+on `~/.local/share/stellaris-empire-dashboard-beta-live/` (`sdash --beta --db-dir beta-live`,
+roamingcybergang, 4.6.1 beta, 2026-11-27). When unsure, `sdb <campaign>
+--db <file>` on each: the one with the newest "recorded" is in use. **A dev run with `STELLARIS_DATA_DB` is unmodded**, so a mod's techs or buildings show as raw
+keys without cost: not a dashboard gap. To check mod content, point it at the campaign's own data
+DB, `<XDG data>/stellaris-empire-dashboard/data/stellaris-v<version>-<hash>.sqlite` (its `meta`
+row `mods` lists them; Ancient Highway's techs, 2026-11-28). New save shapes come from
 throwaway games with console cheats, never the real campaign, against a separate `DASHBOARD_DB`.
 
 **A reader test's fixture that names a save is copied from that save** (`grep -n -a` the key in
@@ -186,7 +191,11 @@ re-exported by `save.ts`; `toSnapshot()` is handed the campaign's game data, nev
 `timeline.ts` and records it → `/api/events` tells open pages to reload. **That stream is opened
 once per browser** (a SharedWorker, `#lib/eventsWorker.ts`): subscribe through `#lib/live.ts`,
 never `new EventSource` in a page — three per tab once held all 6 connections a browser gives a
-host with two tabs open, and every tab click hung (`docs/open-points.md`). In parallel, `feed.ts`
+host with two tabs open, and every tab click hung (`docs/open-points.md`). The worker outlives a
+dashboard restart, and a browser drops an `EventSource` for good on any answer that is not an
+event stream: `/api/events` is never redirected to `/setup` (`leadsToSetup`), and
+`#lib/liveStream.ts` opens a new source when one closes (pages stopped following after each
+restart from 0.1.19 until 2026-11-28). In parallel, `feed.ts`
 follows `game.log` from its current end and turns the mod's monthly lines into partial snapshots
 (stockpile and net income) of the campaign being played.
 
@@ -258,7 +267,8 @@ counts the buttons in its HTML, not only its `__data.json`.
 Each tab's notes are in one of these; read the one for the tab before working on it:
 
 - `docs/tabs-shell.md`: upcoming events, cooldowns and expiries, popups, tabs and settings, the
-  `all` and custom tabs, the time window, colours.
+  `all` and custom tabs, the page registry with the menus and the search (**a new tab or panel
+  title goes into `#lib/sitemap.ts`**), the time window, colours.
 - `docs/tabs-planner.md`: planner, trade-offs.
 - `docs/tabs-empire.md`: colonies, habitability, expansion, roaming (a nomad's waylines), settle down / embark, milestones,
   council, government, nomads, frontier (formerly situations), focus, traditions, tech, leaders, species, contacts.

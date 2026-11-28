@@ -23,6 +23,14 @@ import { DEFAULT_POP_WINDOW, parsePopWindow, type PopWindow } from './popWindow.
 import { DEFAULT_INCOME_WINDOW, parseIncomeWindow } from './planner/eta.ts';
 import { DEFAULT_QUADRANT_VIEW, parseQuadrantView, type QuadrantView } from './quadrants.ts';
 import { parseChartEvents, parseTabs, type ChartEvents, type CustomTab } from './settings.ts';
+import {
+	copyGameGroups,
+	parseMenuGroups,
+	parseMenuMode,
+	type MenuGroup,
+	type MenuMode
+} from './menu.ts';
+import { DEFAULT_MAPS_VIEW, parseMapsView, type MapsView } from './maps/modes.ts';
 
 // Profiles: named sets of viewer settings — one per playstyle or play-through. Everything but the
 // theme (that is about the screen) belongs to a profile. The server keeps them (`setting` rows
@@ -142,6 +150,8 @@ export const DEFAULT_DISPLAY: Display = {
 
 export type ProfileSettings = {
 	tabs: CustomTab[];
+	menuMode: MenuMode; // the tab bar: flat, the game's groups, or one's own (#lib/menu.ts)
+	menuGroups: MenuGroup[]; // one's own groups
 	chartEvents: ChartEvents;
 	colonyView: ColonyView;
 	expansionView: ExpansionView;
@@ -154,6 +164,7 @@ export type ProfileSettings = {
 	systemView: SystemView;
 	produceView: ProduceView;
 	mapFilter: MapFilter;
+	mapsView: MapsView; // the maps tab: the modes on, in order (#lib/maps/modes.ts)
 	mapOwn: MapOwn; // what of our own every map draws
 	quadrants: QuadrantView; // every map's rings and sectors
 	popWindow: PopWindow; // the months the Pops charts' mean takes in
@@ -164,6 +175,8 @@ export type ProfileInfo = { id: string; name: string };
 
 export const DEFAULT_SETTINGS: ProfileSettings = {
 	tabs: [],
+	menuMode: 'flat',
+	menuGroups: copyGameGroups(),
 	chartEvents: {},
 	colonyView: DEFAULT_VIEW,
 	expansionView: DEFAULT_EXPANSION_VIEW,
@@ -179,6 +192,7 @@ export const DEFAULT_SETTINGS: ProfileSettings = {
 	popWindow: DEFAULT_POP_WINDOW,
 	incomeWindow: DEFAULT_INCOME_WINDOW,
 	mapFilter: DEFAULT_MAP_FILTER,
+	mapsView: DEFAULT_MAPS_VIEW,
 	mapOwn: DEFAULT_MAP_OWN,
 	display: DEFAULT_DISPLAY
 };
@@ -255,6 +269,8 @@ export const SETTING_PARSERS: {
 	[K in keyof ProfileSettings]: (v: unknown) => ProfileSettings[K] | null;
 } = {
 	tabs: parseTabs,
+	menuMode: parseMenuMode,
+	menuGroups: parseMenuGroups,
 	chartEvents: parseChartEvents,
 	colonyView: parseView,
 	expansionView: parseExpansionView,
@@ -267,6 +283,7 @@ export const SETTING_PARSERS: {
 	systemView: parseSystemView,
 	produceView: parseProduceView,
 	mapFilter: parseMapFilter,
+	mapsView: parseMapsView,
 	mapOwn: parseMapOwn,
 	quadrants: parseQuadrantView,
 	popWindow: parsePopWindow,

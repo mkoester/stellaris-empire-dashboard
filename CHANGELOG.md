@@ -4,6 +4,49 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.3] - 2026-11-28
+
+### Added
+
+- A new `maps` tab shows several map modes on one map: switch them on and off, starting from the
+  simple map. Two modes that colour the same thing share it — the first fills, the second draws
+  the outline (a territory's border, a ring around a star) — and "wide + table" puts a tab per
+  mode's table beside the map. Its empires table shows each empire's authority and ethics as far
+  as your intel reaches, and sorts opinion, intel and trust best first. For now it has the map
+  tab's modes and what was found; the other tabs' maps follow.
+- The tab bar can group the tabs (⚙ Menu): as the game's sidebar groups its windows (F1 Situation
+  Log … F10 Contacts, then Discoveries, Claims and Market), or in groups of your own. A group opens
+  a menu of pages and of single panels on them, so a page or panel can sit in several groups — the
+  Council under Government and under Leaders. The flat bar stays the default.
+- A search box in the tab bar (`/` or Ctrl+K) finds every page by name and every panel by its
+  title, and opens the page at that panel.
+- The update notice names the game a newer release is built for when it is not yours ("v0.2.2
+  available, built for game 4.6 – you are still on 4.5.4"), and the warning for a newer game than
+  this release's links the releases on GitHub.
+- Releases for an older game version: a maintenance line (`maint/4.5` for Stellaris 4.5) publishes regular
+  releases that never become GitHub's "Latest".
+- The tech tab lists the permanent research options with their progress, above the kept progress,
+  which now shows only interrupted techs. Both show progress in percent of what the tech costs
+  your empire, coloured from red (0 %) through yellow (50 %) to green (75 % and up).
+- The planner shows how far each goal has come — research, focus rewards, queued builds on
+  colonies and starbases, colonies being settled — in the same colours, and when it is due where
+  the upcoming events know it, as the time left: in months, under a month in days.
+- The first tradition goal in the planner shows the unity gathered for the next tradition and
+  when it is due.
+
+### Fixed
+
+- Research is due on the 2nd of a month, when the game adds the month's research, not on the day
+  of the month the save was made.
+- Build and ship queue dates in the upcoming events count your build speed bonuses: they are
+  measured between the last two saves, so a build no longer reads up to twice as long as it takes.
+  Without two saves to measure, the date is marked as estimated.
+- Open pages follow the game again after the dashboard restarts. Since 0.1.19 a tab open across a
+  restart stopped reloading on new saves, and refreshing it did not help until every dashboard tab
+  was closed; now the pages reconnect by themselves and reload once they are back.
+- A game rolled back to an older version through Steam's Betas list (4.5.4) is no longer taken for
+  an open beta.
+
 ## [0.2.2] - 2026-11-28
 
 ### Fixed
