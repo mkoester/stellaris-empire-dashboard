@@ -6,8 +6,38 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+From 0.2.x, the features that do not need Stellaris 4.6.
+
+### Added
+
+- A `maps` tab shows several map modes on one map: switch them on and off, starting from the
+  simple map. Two modes that colour the same thing share it — the first fills, the second draws
+  the outline (a territory's border, a ring around a star) — and "wide + table" puts a tab per
+  mode's table beside the map. Its empires table shows each empire's authority and ethics as far
+  as your intel reaches, and sorts opinion, intel and trust best first.
+- The tab bar can group the tabs (⚙ Menu): as the game's sidebar groups its windows (F1 Situation
+  Log … F10 Contacts, then Discoveries, Claims and Market), or in groups of your own. A group opens
+  a menu of pages and of single panels on them, so a page or panel can sit in several groups — the
+  Council under Government and under Leaders. The flat bar stays the default.
+- A search box in the tab bar (`/` or Ctrl+K) finds every page by name and every panel by its
+  title, and opens the page at that panel.
+- A section bar: on a long page, a one-line bar under the tabs lists its headings, marks the one
+  you are reading and jumps to any of them.
+- The tech tab lists the permanent research options with their progress, above the kept progress,
+  which now shows only interrupted techs, in percent of what the tech costs, coloured from red
+  (0 %) through yellow (50 %) to green (75 % and up). Repeatable techs get their names, a card and
+  their level cap.
+- Planner: "Next up" skips goals that wait on a tech, and a tech out of reach waits on its
+  prerequisites; a planned ascension adds the techs its adoption asks of your empire.
+
 ### Fixed
 
+- Event chains are read again: the frontier showed no precursor, no L-Cluster chain and no
+  contract progress. Saves still on disk are read again.
+- Research is due on the 2nd of a month, when the game adds the month's research, not on the day
+  of the month the save was made.
+- Build and ship queue dates in the upcoming events count your build speed bonuses: they are
+  measured between the last two saves, so a build no longer reads up to twice as long as it takes.
 - Open pages follow the game again after the dashboard restarts. Since 0.1.19 a tab open across a
   restart stopped reloading on new saves, and refreshing it did not help until every dashboard tab
   was closed; now the pages reconnect by themselves and reload once they are back.
