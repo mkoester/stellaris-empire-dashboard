@@ -4,15 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.3] - 2026-11-28
 
 ### Added
 
 - A new `maps` tab shows several map modes on one map: switch them on and off, starting from the
   simple map. Two modes that colour the same thing share it — the first fills, the second draws
   the outline (a territory's border, a ring around a star) — and "wide + table" puts a tab per
-  mode's table beside the map. For now it has the map tab's modes and what was found; the other
-  tabs' maps follow.
+  mode's table beside the map. Its empires table shows each empire's authority and ethics as far
+  as your intel reaches, and sorts opinion, intel and trust best first. For now it has the map
+  tab's modes and what was found; the other tabs' maps follow.
 - The tab bar can group the tabs (⚙ Menu): as the game's sidebar groups its windows (F1 Situation
   Log … F10 Contacts, then Discoveries, Claims and Market), or in groups of your own. A group opens
   a menu of pages and of single panels on them, so a page or panel can sit in several groups — the
@@ -43,6 +44,8 @@ All notable changes to this project are documented here. The format follows
 - Open pages follow the game again after the dashboard restarts. Since 0.1.19 a tab open across a
   restart stopped reloading on new saves, and refreshing it did not help until every dashboard tab
   was closed; now the pages reconnect by themselves and reload once they are back.
+- A game rolled back to an older version through Steam's Betas list (4.5.4) is no longer taken for
+  an open beta.
 
 ## [0.2.2] - 2026-11-28
 
