@@ -8,6 +8,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- The tab bar can group the tabs (⚙ Menu): as the game's sidebar groups its windows (F1 Situation
+  Log … F10 Contacts, then Discoveries, Claims and Market), or in groups of your own. A group opens
+  a menu of pages and of single panels on them, so a page or panel can sit in several groups — the
+  Council under Government and under Leaders. The flat bar stays the default.
+- A search box in the tab bar (`/` or Ctrl+K) finds every page by name and every panel by its
+  title, and opens the page at that panel.
 - The update notice names the game a newer release is built for when it is not yours ("v0.2.2
   available, built for game 4.6 – you are still on 4.5.4"), and the warning for a newer game than
   this release's links the releases on GitHub.

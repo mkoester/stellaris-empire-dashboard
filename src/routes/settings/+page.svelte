@@ -25,6 +25,8 @@
 		type MapWidth
 	} from '#lib/mapView.ts';
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import MenuSettings from '#lib/MenuSettings.svelte';
 
 	let { data } = $props();
 	// what this browser keeps of its own about maps (localStorage): its width pick overrides the
@@ -252,6 +254,15 @@
 			{#if failure}<p class="mt-2 text-red-600">{failure}</p>{/if}
 		</section>
 
+		<section id="menu" class="scroll-mt-4">
+			<h2 class="mb-1 text-xl font-semibold">Menu</h2>
+			<MenuSettings
+				mode={page.data.menu.mode}
+				groups={page.data.menu.groups}
+				tabs={page.data.tabs}
+				save={(patch) => void act(() => putSettings(patch))}
+			/>
+		</section>
 		<section id="reveal" class="scroll-mt-4">
 			<h2 class="mb-1 text-xl font-semibold">Spoilers and cheats</h2>
 			<p class="mb-1 text-gray-500">

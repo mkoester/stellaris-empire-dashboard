@@ -267,7 +267,8 @@ counts the buttons in its HTML, not only its `__data.json`.
 Each tab's notes are in one of these; read the one for the tab before working on it:
 
 - `docs/tabs-shell.md`: upcoming events, cooldowns and expiries, popups, tabs and settings, the
-  `all` and custom tabs, the time window, colours.
+  `all` and custom tabs, the page registry with the menus and the search (**a new tab or panel
+  title goes into `#lib/sitemap.ts`**), the time window, colours.
 - `docs/tabs-planner.md`: planner, trade-offs.
 - `docs/tabs-empire.md`: colonies, habitability, expansion, roaming (a nomad's waylines), settle down / embark, milestones,
   council, government, nomads, frontier (formerly situations), focus, traditions, tech, leaders, species, contacts.
