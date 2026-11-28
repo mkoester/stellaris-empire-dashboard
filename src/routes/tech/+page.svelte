@@ -74,7 +74,7 @@
 <div class="grid gap-8 lg:grid-cols-2">
 	<Panel
 		title="Researching"
-		note="Costs are base costs; the due date comes from the measured rate. Stored research (from events, or while a field researches nothing) is used each month up to the field's monthly gain on top of it — research runs at up to double speed until it is gone (the game's concept text, 4.5.2 concepts_l_english.yml)."
+		note="Costs as the game shows them: base cost × the technology slider × empire size × difficulty. The due date: the field's measured research speed × its monthly output. Stored research (from events, or while a field researches nothing) adds the field's base monthly output on top, unboosted by research speed, until it is gone. The game's own months remaining count it boosted, so they come out too soon while research is stored."
 	>
 		<table class="text-left text-sm">
 			<tbody>
@@ -102,7 +102,7 @@
 						{s.area}
 					</span>
 					{Math.round(s.points)}{s.months !== null
-						? ` (≈ ${Math.round(s.months * 10) / 10} months at double speed)`
+						? ` (≈ ${Math.round(s.months * 10) / 10} months, the base output a month on top)`
 						: ''}{/each}
 			</p>
 		{/if}

@@ -26,6 +26,7 @@ import type { Progress, QueueItem, Snapshot } from './types.ts';
 // included (research and agendas per month start, as both arrive monthly). Costs are base costs from the game data scaled by what the save knows
 // (empire size, galaxy cost sliders) — other cost modifiers are unknown, hence "estimated".
 
+import { researchSpeed } from './researchSpeed.ts';
 import { pretty } from './format.ts';
 import { difficultyText } from './contacts.ts';
 import { basePrice, price, priceRecovery } from './market.ts';
@@ -192,16 +193,24 @@ function due(
 /**
  * Research arrives once a month, on the 2nd (after the 1st's autosave, `docs/save-format.md`): due
  * on the 2nd that brings the last chunk — the coming one first (this month's from the 1st), then
- * one a month.
+ * one a month. Each chunk is `rate` plus up to `draw` from `stored` research while any is left
+ * (unboosted: `draw` is the field's base output, `#lib/researchSpeed.ts`).
  */
 export function researchDue(
 	now: string,
 	remaining: number,
-	rate: number
+	rate: number,
+	stored = 0,
+	draw = 0
 ): { date: string; months: number } | null {
 	if (remaining <= 0) return { date: now, months: 0 };
 	if (!(rate > 0)) return null;
-	const chunks = Math.ceil(remaining / rate);
+	let chunks = 0;
+	for (let left = remaining, pile = stored; left > 1e-6; chunks++) {
+		const fromPile = Math.min(pile, Math.max(draw, 0));
+		left -= rate + fromPile;
+		pile -= fromPile;
+	}
 	const [y, m, d] = now.split('.').map(Number);
 	const first = y * 12 + (m - 1) + (d >= 2 ? 1 : 0); // month index of the coming 2nd
 	const last = first + chunks - 1;
@@ -313,6 +322,25 @@ export function researchRate(tech: string, latest: Snapshot, earlier: Snapshot[]
 		: (now - at(base)!) / researchTicks(base.date, latest.date);
 }
 
+/**
+ * A tech's own research speed: its last monthly chunk, less what stored research added (the base
+ * output at most, unboosted), ÷ the field's output. Null without a save one chunk earlier. Comes
+ * before the field's (`researchSpeed()`), which may be another tech's: a speed bonus can hold for
+ * one tech alone (Roaming Cyber Gang 2237: Space Trading ×2.06, then Galactic Administration ×1.71
+ * as the game shows; Shields 2 ×2.31, then Quantum Energy States ×2.06).
+ */
+export function techSpeed(tech: string, latest: Snapshot, earlier: Snapshot[]): number | null {
+	const has = (s: Snapshot) => s.progress?.research.find((x) => x.tech === tech);
+	const now = has(latest);
+	const base = earlier.findLast((s) => has(s) && researchTicks(s.date, latest.date) >= 1);
+	if (!now || !base?.techStored || researchTicks(base.date, latest.date) !== 1) return null;
+	const output = base.income?.[`${now.area}_research`] ?? 0;
+	if (output <= 0) return null;
+	const drawn = Math.min(base.techStored[now.area] ?? 0, output);
+	const factor = (now.progress - has(base)!.progress - drawn) / output;
+	return factor > 0 ? factor : null;
+}
+
 /** Monthly research chunks between two saves: an autosave on the 1st still precedes its month's. */
 export const researchTicks = (from: string, to: string) => {
 	const period = (d: string) =>
@@ -335,14 +363,20 @@ export function upcoming(
 	const out: Upcoming[] = [];
 	const elapsed = previous?.progress ? monthsBetween(previous.date, latest.date) : 0;
 	const d = data.defines;
+	const speed = researchSpeed([...earlier, latest]);
 
 	for (const r of p.research) {
 		const tech = data.techs[r.tech];
 		const cost = techCost(r.tech, latest, data);
 		if (!tech || cost === null) continue;
+		// the field's measured speed × its output, plus what stored research adds while it lasts;
+		// without a measured speed, the tech's own progress per month, else the bare output
+		const output = latest.income?.[`${r.area}_research`] ?? 0;
+		const factor = techSpeed(r.tech, latest, earlier) ?? speed[r.area]?.factor;
+		const stored = factor && output > 0 ? (latest.techStored?.[r.area] ?? 0) : 0;
 		const rate =
-			researchRate(r.tech, latest, earlier) ?? latest.income?.[`${r.area}_research`] ?? 0;
-		const when = researchDue(latest.date, cost - r.progress, rate);
+			factor && output > 0 ? output * factor : (researchRate(r.tech, latest, earlier) ?? output);
+		const when = researchDue(latest.date, cost - r.progress, rate, stored, output);
 		if (when)
 			out.push({
 				...when,
@@ -353,7 +387,11 @@ export function upcoming(
 				ref: `tech:${r.tech}`,
 				done: r.progress,
 				total: cost,
-				detail: `${r.area} · ${fmt(r.progress)} / ${fmt(cost)} · +${rate.toFixed(1)}/month`,
+				detail:
+					`${r.area} · ${fmt(r.progress)} / ${fmt(cost)} · +${rate.toFixed(1)}/month` +
+					(stored > 0
+						? ` +${Math.min(stored, output).toFixed(1)} from stored (${fmt(stored)})`
+						: ''),
 				exact: false
 			});
 	}

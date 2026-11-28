@@ -173,7 +173,16 @@ screen, trade calibration, stored research, releases).
 - **Faction Approval shows `+0.1`, not `+10%`**: `isPercentModifier` (`modifiers.ts`, copied from
   the planner's `civics.ts`) does not know `faction_approval`. Fix both copies together.
 
-- **Stored research — partly understood** (the user's question 2026-10-22: event research "never
+- **Stored research — settled 2026-11-28** (Roaming Cyber Gang, 4.6.1 beta, 2237.09.01 → 10.02,
+  screenshot `screenshot_2026-11-28_16-31-11`): each month the field's **base** output is drawn
+  from stored (or what is left) and added to the progress **unboosted** — physics 09 → 10: 151.2 →
+  66.79 stored, +258.30 = 84.41 × 2.06 + 84.41; 10.01 → 10.02: +240.68 = 173.88 + the last 66.79;
+  society 10.01 → 10.02: +322.68 = 119.07 × 1.71 + 119.07. The game's tooltip shows "Stored
+  Research +140.78" (the _boosted_ gain, 82.32 × 1.71) and its "months remaining" count that, so
+  they run short while research is stored (society 20 vs. 25, engineering 25 vs. 31). The due
+  dates now project it (`researchDue()`, `techSpeed()` in `events.ts`; `researchSpeed()` takes the
+  draw off instead of skipping such months). The history below is how it got here.
+- **Stored research — history** (the user's question 2026-10-22: event research "never
   seemed applied", so they skipped such rewards; their hypothesis: it applies when the next tech
   starts). The game's own text (4.5.2 `concepts_l_english.yml` `concept_research_shared`): "Stored
   Research is received from certain events or when no research is selected. Each month, Stored
@@ -192,8 +201,8 @@ screen, trade calibration, stored research, releases).
     _after_ the autosave on the 1st (society +34.8, engineering +46.0 in the same 4 days — one
     month each), so that window holds March's chunk: 59.34 drawn from stored. The game's research
     tooltip at 03.05 (screenshot `2026_10_22_5`): "+168.07 progress/month" = base 59.60 × 1.41
-    (+84.04) plus "Stored Research: +84.03" — stored adds the _modified_ monthly gain while
-    drawing the base from the stock. `researchRate()` (`events.ts`) now measures per chunk; it had
+    (+84.04) plus "Stored Research: +84.03" — the tooltip shows the _modified_ monthly gain, but
+    the progress gets the base (settled above). `researchRate()` (`events.ts`) now measures per chunk; it had
     scaled 4 days to a month (+1072.6/month, "due in 1 month"; the game: 5). Confirmed by the
     next autosave: 03.05 → 04.01 left progress (753.42 / 1315.66 / 774.72) and stored (1310.66)
     unchanged — April's chunk comes after it.
