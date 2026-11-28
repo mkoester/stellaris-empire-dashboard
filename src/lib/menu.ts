@@ -22,12 +22,13 @@ const p = (page: string, panel?: string): MenuEntry => (panel ? { page, panel } 
 /**
  * The game's sidebar, top to bottom, as 4.6 shows it (the user's screenshot 2026-11-28,
  * `docs/vanilla-behaviour.md`): F1–F10, then the windows without a key. Our pages go where the
- * game shows the same thing; those it has no window for go under `dashboard`. `all` and
- * `planner` stand alone: a group of one page is a plain link.
+ * game shows the same thing; those it has no window for go under `dashboard`. `all`,
+ * `planner` and `maps` stand alone: a group of one page is a plain link.
  */
 export const GAME_GROUPS: readonly MenuGroup[] = [
 	{ id: 'all', name: 'all', entries: [p('all')] },
 	{ id: 'planner', name: 'planner', entries: [p('planner')] },
+	{ id: 'maps', name: 'maps', entries: [p('maps')] },
 	{
 		id: 'situation-log',
 		name: 'Situation Log',

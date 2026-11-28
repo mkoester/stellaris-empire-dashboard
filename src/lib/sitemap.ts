@@ -84,6 +84,7 @@ export const PAGES: readonly PageDef[] = [
 			'Potential goals'
 		]
 	},
+	{ name: 'maps', path: '/maps', panels: ['Maps', 'Empires', 'Claims', 'Storms', 'Found'] },
 	{ name: 'colonies', path: '/colonies', panels: ['Where district automation pays most'] },
 	{
 		name: 'colony',

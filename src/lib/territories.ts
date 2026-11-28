@@ -15,6 +15,7 @@ export type Territory = {
 	guess: boolean; // dashed: our guess from the shipsets seen
 	systems: number[];
 	parts?: Territory[]; // our own territory by sector, for the maps' sectors switch
+	outline?: string; // the border in this colour, wider: a second map mode's (the maps tab)
 };
 
 /** A station seen over the branch: the latest sighting per system, and when we first saw it. */

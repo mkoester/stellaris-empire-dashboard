@@ -59,6 +59,7 @@
 	let {
 		systems,
 		fill = {},
+		ring = {},
 		titles = {},
 		extra = [],
 		focus = [],
@@ -78,6 +79,7 @@
 	}: {
 		systems: System[];
 		fill?: Record<number, string>; // system id → colour, instead of the own/other tint
+		ring?: Record<number, string>; // system id → colour of a ring around it (a second colouring)
 		titles?: Record<number, string>; // system id → hover text after the name
 		extra?: Point[];
 		focus?: { label: string; points: Point[] }[]; // "fit" buttons besides my empire / everything
@@ -532,6 +534,8 @@
 						class="inline-block h-2.5 w-2.5 rounded-sm border"
 						style:background={t.color}
 						style:border-style={t.guess ? 'dashed' : 'solid'}
+						style:border-color={t.outline}
+						style:border-width={t.outline ? '2px' : undefined}
 					></span>{t.label}
 				</span>
 			{/each}
@@ -753,8 +757,8 @@
 								fill={t.color}
 								fill-opacity="0.16"
 								fill-rule="evenodd"
-								stroke={t.color}
-								stroke-width="1.5"
+								stroke={t.outline ?? t.color}
+								stroke-width={t.outline ? '2.5' : '1.5'}
 								stroke-linejoin="round"
 								stroke-dasharray={t.guess ? '4 3' : undefined}
 							/>
@@ -819,6 +823,20 @@
 										: 'fill-gray-200 stroke-gray-400'}"
 								stroke-width="1"
 							/>
+						{/each}
+						<!-- a second colouring of the stars: a ring around them -->
+						{#each systems as s (s.id)}
+							{#if ring[s.id]}
+								<circle
+									class="pointer-events-none"
+									cx={at(s).x}
+									cy={at(s).y}
+									r="6.5"
+									fill="none"
+									stroke={ring[s.id]}
+									stroke-width="2"
+								/>
+							{/if}
 						{/each}
 						{#each specials as { s, star } (s.id)}
 							{@const p = at(s)}

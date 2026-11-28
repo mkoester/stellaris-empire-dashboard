@@ -30,6 +30,7 @@ import {
 	type MenuGroup,
 	type MenuMode
 } from './menu.ts';
+import { DEFAULT_MAPS_VIEW, parseMapsView, type MapsView } from './maps/modes.ts';
 
 // Profiles: named sets of viewer settings — one per playstyle or play-through. Everything but the
 // theme (that is about the screen) belongs to a profile. The server keeps them (`setting` rows
@@ -153,6 +154,7 @@ export type ProfileSettings = {
 	systemView: SystemView;
 	produceView: ProduceView;
 	mapFilter: MapFilter;
+	mapsView: MapsView; // the maps tab: the modes on, in order (#lib/maps/modes.ts)
 	mapOwn: MapOwn; // what of our own every map draws
 	quadrants: QuadrantView; // every map's rings and sectors
 	popWindow: PopWindow; // the months the Pops charts' mean takes in
@@ -180,6 +182,7 @@ export const DEFAULT_SETTINGS: ProfileSettings = {
 	popWindow: DEFAULT_POP_WINDOW,
 	incomeWindow: DEFAULT_INCOME_WINDOW,
 	mapFilter: DEFAULT_MAP_FILTER,
+	mapsView: DEFAULT_MAPS_VIEW,
 	mapOwn: DEFAULT_MAP_OWN,
 	display: DEFAULT_DISPLAY
 };
@@ -265,6 +268,7 @@ export const SETTING_PARSERS: {
 	systemView: parseSystemView,
 	produceView: parseProduceView,
 	mapFilter: parseMapFilter,
+	mapsView: parseMapsView,
 	mapOwn: parseMapOwn,
 	quadrants: parseQuadrantView,
 	popWindow: parsePopWindow,
