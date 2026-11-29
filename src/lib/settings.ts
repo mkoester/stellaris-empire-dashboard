@@ -80,6 +80,14 @@ export const LAYOUT = [
 			{ id: 'species', label: 'Species' },
 			{ id: 'expansion', label: 'Expansion' }
 		]
+	},
+	{
+		// always last: the choices made, then what is scheduled (the latter a cheat, absent when off)
+		cols: 'flex flex-col gap-6',
+		panels: [
+			{ id: 'events-resolved', label: 'Events resolved', wide: true },
+			{ id: 'events-upcoming', label: 'Upcoming events (cheat)', wide: true }
+		]
 	}
 ] as const satisfies { cols: string; panels: { id: string; label: string; wide?: true }[] }[];
 

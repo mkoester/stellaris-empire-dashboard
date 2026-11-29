@@ -26,6 +26,9 @@ export type Branch = {
 export type Option = {
 	name: string | null;
 	cond: boolean;
+	// the indices of the event's `option` blocks it stands for, where alike ones were merged (data
+	// DBs since 2026-11-29); elsewhere its place is its index (`pickedOption()`)
+	n?: number[];
 	c?: Trigger;
 	d?: Trigger;
 	head?: IfHead;

@@ -3,6 +3,8 @@
 	import type { ComponentProps } from 'svelte';
 	import { resolve } from '$app/paths';
 	import Chart from './Chart.svelte';
+	import ResolvedEvents from './panels/ResolvedEvents.svelte';
+	import UpcomingEvents from './panels/UpcomingEvents.svelte';
 	import Flows from './Flows.svelte';
 	import Jobs from './Jobs.svelte';
 	import SortTable from './SortTable.svelte';
@@ -474,6 +476,10 @@
 		rowLine={data.expansionRowLine}
 		compact
 	/>
+{:else if id === 'events-resolved'}
+	<ResolvedEvents {...data.eventsResolved} spoilers={data.eventSpoilers} />
+{:else if id === 'events-upcoming' && data.eventsUpcoming}
+	<UpcomingEvents rows={data.eventsUpcoming} />
 {/if}
 
 {#snippet numCell(c: Colony, id: string)}{fmt(

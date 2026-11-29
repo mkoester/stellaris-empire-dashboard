@@ -13,6 +13,7 @@ import {
 import type { Display } from '#lib/profiles.ts';
 import { evaluate, type Facts } from '#lib/triggers.ts';
 import type { ChoiceEventView, GameData, OpenEvent, Snapshot } from '#lib/types.ts';
+import { addGameDays } from '#lib/series.ts';
 
 // What an anomaly, special project or dig site leads to, behind its spoiler switch: the tree with
 // the projects it leads to filled in, its specimens' categories, two opposite `if`s as one
@@ -143,4 +144,110 @@ export function choiceEvents(
 			};
 		})
 	};
+}
+
+type ViewData = Trees & Pick<GameData, 'identityNames'>;
+
+/** An event by id as a page shows it, its tree read against this empire; `tree` as given (null:
+ * behind a switch that is off). */
+function eventView(
+	data: ViewData,
+	f: Facts | null,
+	save: Namer | null,
+	id: string,
+	targets: OpenEvent['targets'],
+	tree: OutcomeNode[] | null
+): ChoiceEventView {
+	const root = data.outcomeTrees.event?.[id]?.[0];
+	return {
+		id,
+		title: (root?.t === 'event' ? root.title : null) ?? id,
+		targets: targets.map((t) => ({ name: t.name, type: t.type, label: targetLabel(t, save) })),
+		open: false,
+		...(root && root.t !== 'event' ? { hidden: true } : {}),
+		tree: tree && f ? resolve(tree, f, data.identityNames) : tree
+	};
+}
+
+/** The option a choice-history index names: the `index`th `option` block of the event, which is
+ * the tree's option at that place unless alike options were merged (`n`). */
+export function pickedOption(tree: OutcomeNode[] | undefined, index: number): string | null {
+	const root = tree?.[0];
+	if (root?.t !== 'event' || index < 0) return null;
+	const o = root.o.some((x) => x.n) ? root.o.find((x) => x.n?.includes(index)) : root.o[index];
+	return o?.name ?? null;
+}
+
+export type UpcomingEvent = ChoiceEventView & { days: number; date: string; planet: string | null };
+
+/** The cheat: what the save has scheduled for us (`delayedEvents`), soonest first, each with its
+ * date and what it does — every tree shown, whatever the spoiler switches say. */
+export function upcomingEvents(
+	data: ViewData,
+	f: Facts | null,
+	save: (Namer & Pick<Snapshot, 'delayedEvents' | 'date' | 'colonies'>) | null
+): UpcomingEvent[] {
+	const full = outcomeTrees(data, { ...ALL_ON, eventSpoilers: true });
+	return (save?.delayedEvents ?? []).map((d) => ({
+		...eventView(data, f, save, d.id, [], full.event(d.id)),
+		days: d.days,
+		date: addGameDays(save!.date, d.days),
+		planet:
+			d.planetId === null
+				? null
+				: (save!.colonies?.find((c) => c.planetId === d.planetId)?.name ?? null)
+	}));
+}
+
+const ALL_ON = { anomalySpoilers: true, projectSpoilers: true, digSiteSpoilers: true };
+
+export type ResolvedEvent = ChoiceEventView & {
+	date: string; // the first save that showed it open
+	pick: { option: number; name: string | null; human: number } | null; // null: no choice saved yet
+};
+
+/**
+ * The event windows a save showed open, and what was chosen in each: the event id is known only
+ * for a window open at a save (the choice history names windows by number), so `unnamed` counts
+ * the choices saved for windows no save showed, since `since` (the first save that read the
+ * history). Newest first; their trees behind `eventSpoilers`.
+ */
+export function resolvedEvents(
+	snaps: Pick<Snapshot, 'kind' | 'date' | 'openEvents' | 'eventPicks'>[],
+	data: ViewData,
+	opts: Spoilers,
+	f: Facts | null,
+	save: Namer | null
+): { rows: ResolvedEvent[]; unnamed: number; since: string | null } {
+	const trees = outcomeTrees(data, opts);
+	const seen = new Map<number, { id: string; date: string; targets: OpenEvent['targets'] }>();
+	const picks = new Map<number, { option: number; human: number }>();
+	let since: string | null = null;
+	let base = Infinity; // the newest window at that first save: what came after it is counted
+	for (const s of snaps) {
+		if (s.kind !== 'save') continue;
+		for (const e of s.openEvents ?? [])
+			if (e.instance > 0 && !seen.has(e.instance))
+				seen.set(e.instance, { id: e.id, date: s.date, targets: e.targets });
+		if (s.eventPicks) {
+			if (since === null) {
+				since = s.date;
+				base = s.eventPicks.last;
+			}
+			for (const p of s.eventPicks.picks)
+				picks.set(p.instance, { option: p.option, human: p.human });
+		}
+	}
+	const rows = [...seen]
+		.sort(([a], [b]) => b - a)
+		.map(([instance, e]): ResolvedEvent => {
+			const p = picks.get(instance);
+			return {
+				...eventView(data, f, save, e.id, e.targets, trees.event(e.id)),
+				date: e.date,
+				pick: p ? { ...p, name: pickedOption(data.outcomeTrees.event?.[e.id], p.option) } : null
+			};
+		});
+	const unnamed = [...picks.keys()].filter((i) => i > base && !seen.has(i)).length;
+	return { rows, unnamed, since };
 }
