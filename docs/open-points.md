@@ -16,7 +16,9 @@ What is open, assumed, or confirmed in game, with dates and screenshots. Read be
   (between `subject_ver_species_policy` and `subject_ver_capital`); the log names only `value`,
   because `key=` is followed by `value`. Read with the stopgap, jomini makes it `{ key: "value", "": "" }`,
   so `terms` gains a harmless `value → "undefined"`. Open: is the first player's save 4.1 too,
-  and did `gameNote` warn this player (it reads the install's version, not the save's)?
+  and did `gameNote` warn this player (it reads the install's version, not the save's)? Since
+  2026-11-29 (unreleased, both lines) the note also goes by the campaign's newest save
+  (`server/saveNote.ts`) and the log says `<save>: written by <version>, before 4.5`.
 
 ## Open (needs a running game on Linux)
 
