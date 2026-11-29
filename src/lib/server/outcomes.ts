@@ -202,6 +202,7 @@ export function upcomingEvents(
 const ALL_ON = { anomalySpoilers: true, projectSpoilers: true, digSiteSpoilers: true };
 
 export type ResolvedEvent = ChoiceEventView & {
+	instance: number; // the window's number: an event can have two windows open at one save
 	date: string; // the first save that showed it open
 	pick: { option: number; name: string | null; human: number } | null; // null: no choice saved yet
 };
@@ -244,6 +245,7 @@ export function resolvedEvents(
 			const p = picks.get(instance);
 			return {
 				...eventView(data, f, save, e.id, e.targets, trees.event(e.id)),
+				instance,
 				date: e.date,
 				pick: p ? { ...p, name: pickedOption(data.outcomeTrees.event?.[e.id], p.option) } : null
 			};

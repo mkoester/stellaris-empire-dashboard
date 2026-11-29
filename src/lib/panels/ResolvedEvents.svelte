@@ -6,6 +6,7 @@
 	// in it (the save's choice history names a window by number only, so the event is known only for
 	// one a save caught open), and how many other choices no save named (`resolvedEvents()`).
 	type Row = ChoiceEventView & {
+		instance: number;
 		date: string;
 		pick: { option: number; name: string | null; human: number } | null;
 	};
@@ -37,7 +38,7 @@
 		between two saves stay unnamed.
 	</p>
 	<div class="flex flex-col gap-3">
-		{#each rows as r (r.id + r.date)}
+		{#each rows as r (r.instance)}
 			<div>
 				<div class="text-sm">
 					<span class="text-gray-500 tabular-nums">{r.date}</span>
