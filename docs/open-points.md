@@ -10,6 +10,13 @@ What is open, assumed, or confirmed in game, with dates and screenshots. Read be
   saves with `""` there and log `<save>: N empty values read as "" (keys: …)`. Asked for that line
   and one save (`zamonianunion_-985039211/autosave_2201.01.01.sav`) on Discord: find what writes it
   (likely a mod), then decide whether the stopgap (`server/save/emptyValues.ts`) is enough.
+  2026-11-29, a player on 0.1.34 (`clanoftheeldar_-621287445/autosave_2274.04.01.sav`, Steam
+  Cloud): the save is **4.1.7** (`version="Lyra v4.1.7"` in `meta` and `gamestate`), not 4.5. Its
+  one empty value is a blank vassal term, `{ key= value= }` in `agreements.agreements.0.term_data.discrete_terms`
+  (between `subject_ver_species_policy` and `subject_ver_capital`); the log names only `value`,
+  because `key=` is followed by `value`. Read with the stopgap, jomini makes it `{ key: "value", "": "" }`,
+  so `terms` gains a harmless `value → "undefined"`. Open: is the first player's save 4.1 too,
+  and did `gameNote` warn this player (it reads the install's version, not the save's)?
 
 ## Open (needs a running game on Linux)
 
