@@ -718,6 +718,8 @@ export const KINDS: Record<string, Kind> = {
 					return { state: 'open', waiting: true, why: `category on cooldown until ${st.until}` };
 				case 'centralization':
 					return { state: 'open', waiting: true, why: `needs centralization ${st.needs}` };
+				case 'level':
+					return { state: 'open', waiting: true, why: `needs federation level ${st.needs}` };
 				case 'blocked':
 					return { state: 'blocked', why: st.why ?? 'not possible now' };
 				case 'unknown':

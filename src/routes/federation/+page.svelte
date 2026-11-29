@@ -15,10 +15,14 @@
 	const signed = (n: number) => (n > 0 ? `+${fmt(n)}` : fmt(n));
 
 	const STATE: Record<LawState, { label: string; tone: string }> = {
-		in_force: { label: 'in force', tone: 'font-semibold text-green-700 dark:text-green-400' },
+		in_force: {
+			label: 'in force',
+			tone: 'rounded bg-sky-100 px-1 font-semibold text-sky-900 dark:bg-sky-900 dark:text-sky-100'
+		},
 		proposable: { label: 'can be proposed', tone: '' },
 		cooldown: { label: 'category on cooldown', tone: 'text-gray-500' },
 		centralization: { label: 'needs more centralization', tone: 'text-gray-500' },
+		level: { label: 'needs a higher federation level', tone: 'text-gray-500' },
 		blocked: { label: 'not possible now', tone: 'text-gray-500' },
 		unknown: { label: 'may be possible', tone: 'text-gray-500' }
 	};
@@ -27,7 +31,11 @@
 			? `${STATE.cooldown.label} until ${l.until}`
 			: l.state === 'centralization'
 				? `needs centralization ${l.needs}`
-				: STATE[l.state].label;
+				: l.state === 'level'
+					? `needs federation level ${l.needs}`
+					: STATE[l.state].label;
+	// not open to us yet: it waits for a federation level, or the centralization levels bring
+	const later = (l: LawRow) => l.state === 'level' || l.state === 'centralization';
 	const VOTE = { for: '👍', against: '👎' } as const;
 	const voteMark = (vote: 'for' | 'against' | null) => (vote ? VOTE[vote] : '?');
 	const passText = (l: LawRow) => {
@@ -156,7 +164,10 @@
 					<h3 class="font-semibold">{c.name}</h3>
 					<ul class="ml-2">
 						{#each c.laws as l (l.key)}
-							<li class="flex flex-wrap items-baseline gap-x-2">
+							<li
+								class="flex flex-wrap items-baseline gap-x-2 {later(l) ? 'opacity-50' : ''}"
+								title={later(l) ? 'not open to us yet: our federation level is too low' : undefined}
+							>
 								<span class={STATE[l.state].tone} title={l.description ?? ''}>{l.name}</span>
 								{#if l.state !== 'in_force'}
 									<span class="text-xs text-gray-500">{stateText(l)}</span>

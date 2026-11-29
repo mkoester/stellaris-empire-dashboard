@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { offer } from './federationAccept.ts';
 import { NO_FEDERATION_DATA, type FederationData, type FederationLaw } from './federationData.ts';
-import { centralization, cooldownOf, federationScope, lawStatuses } from './federationLaws.ts';
+import {
+	centralization,
+	cooldownOf,
+	federationScope,
+	lawStatuses,
+	nextPresident
+} from './federationLaws.ts';
 import type { Facts } from './triggers.ts';
 import type { AiIntel, Federation } from './types.ts';
 
@@ -119,7 +125,7 @@ describe('lawStatuses', () => {
 		expect(states).toEqual({
 			law_category_centralization: [
 				['centralization_minimal', 'in_force', ''],
-				['centralization_low', 'blocked', '']
+				['centralization_low', 'level', 2]
 			],
 			law_category_voting_weight: [
 				['vote_weight_equal', 'in_force', ''],
@@ -221,5 +227,30 @@ describe('offer', () => {
 		]);
 		expect(o.total).toBe(32);
 		expect(o.open).toEqual(['Ideology match']);
+	});
+});
+
+describe('nextPresident', () => {
+	// Roaming Cybergang 2243.08.02: rotation, 40-year terms, last succession 2232.02.12, us president
+	const ours = fed({ succession: { type: 'rotation', term: 'years_40', last: '2232.02.12' } });
+	it('rotates to the next member when the term ends', () => {
+		expect(nextPresident(ours)).toEqual({
+			date: '2272.02.12',
+			type: 'rotation',
+			term: 40,
+			next: 7
+		});
+	});
+	it('names the one other member under Random, nobody with more or under Strongest', () => {
+		const random = { ...ours, succession: { ...ours.succession, type: 'random' } };
+		expect(nextPresident(random)?.next).toBe(7);
+		expect(nextPresident({ ...random, members: [0, 7, 9] })?.next).toBeNull();
+		const strongest = { ...ours, succession: { ...ours.succession, type: 'strongest' } };
+		expect(nextPresident(strongest)?.next).toBeNull();
+	});
+	it('has no date under a Status Change term', () => {
+		expect(
+			nextPresident({ ...ours, succession: { ...ours.succession, term: 'status_change' } })
+		).toBeNull();
 	});
 });
