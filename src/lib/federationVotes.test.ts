@@ -89,40 +89,100 @@ const fed = (cohesion: number): Federation => ({
 const voter = (cohesion: number, step: string | null, gov = base.government) =>
 	voterScope(
 		{ ...base, government: gov },
-		{ president: false, personality: 'erudite_explorers', subject: false, fromStep: step },
+		{
+			president: false,
+			personality: 'erudite_explorers',
+			subject: false,
+			subjects: 0,
+			fromStep: step
+		},
 		federationScope(fed(cohesion), base),
 		base
 	);
 
 describe('lawVote', () => {
-	it('supports a raise at full cohesion: 26 + 50 + 25 cohesion', () => {
+	it('supports a raise at full cohesion: −50 + 26 + 50 + 25 cohesion', () => {
 		const v = lawVote(LOW, voter(100, 'equivalent'), 100, RULES);
 		expect(v.terms.map((t) => [t.label, t.value])).toEqual([
+			['base', -50],
 			['Is generally positive', 26],
 			['Cohesion is very high', 50],
 			['Federation cohesion', 25]
 		]);
-		expect([v.low, v.high, v.vote, v.favours]).toEqual([101, 101, 'for', null]);
+		expect([v.low, v.high, v.vote, v.favours]).toEqual([51, 51, 'for', null]);
 	});
 
 	it('opposes it at low cohesion, with the favours that would carry it', () => {
-		// 26 − 50 − 15 (cohesion −60) = −39: 89 short, 18 favours of 5
+		// −50 + 26 − 50 − 15 (cohesion −60) = −89: 18 favours of 5
 		const v = lawVote(LOW, voter(-60, 'equivalent'), -60, RULES);
-		expect([v.high, v.vote, v.favours]).toEqual([-39, 'against', 18]);
+		expect([v.high, v.vote, v.favours]).toEqual([-89, 'against', 18]);
 	});
 
 	it('leaves the vote open when an unknown term decides it', () => {
 		// cohesion 95 (no −50 from 90 on): 26 + 23.75; the proposer's power unknown (+25 or not)
 		const v = lawVote(LOW, voter(95, null), 95, RULES);
-		expect([v.low, v.high, v.vote]).toEqual([49.75, 74.75, null]);
+		expect([v.low, v.high, v.vote]).toEqual([-0.25, 24.75, null]);
 		expect(v.terms.find((t) => t.label === 'Is less powerful')?.value).toBeNull();
 	});
 
 	it('counts the ethic and the stronger proposer', () => {
 		const v = lawVote(LOW, voter(95, 'superior', ['ethic_authoritarian']), 95, RULES);
-		expect([v.low, v.vote]).toEqual([84.75, 'for']);
+		expect([v.low, v.vote]).toEqual([34.75, 'for']);
 		// below 90 a member that is not the president minds the cohesion: 26 − 50 + 10 + 25 + 20
-		expect(lawVote(LOW, voter(80, 'superior', ['ethic_authoritarian']), 80, RULES).low).toBe(31);
+		expect(lawVote(LOW, voter(80, 'superior', ['ethic_authoritarian']), 80, RULES).low).toBe(-19);
+	});
+});
+
+describe('the law tooltip of the game', () => {
+	// Roaming Cybergang 2243.08.02, cohesion 100: the game's Laws tab showed Slerpanoran Hegemony
+	// (no subjects) "Supporters: 1" on Succession Type Random and "Opposition: −24" on Can
+	// Subjects Join Yes (screenshots 2026-11-29_18-24-41, 18-24-49); the weights as extracted
+	const random: AiWeight = {
+		base: 0,
+		modifiers: [{ factor: null, add: 26, trigger: null, label: 'Is generally positive' }]
+	};
+	const subjectsYes: AiWeight = {
+		base: 0,
+		modifiers: [
+			{ factor: null, add: 26, trigger: null, label: 'Is generally positive' },
+			{
+				factor: null,
+				add: 25,
+				trigger: { leaf: 'relative_power', which: 'from', cmp: '>=', value: 'superior' },
+				label: 'Is less powerful'
+			},
+			{
+				factor: null,
+				add: 75,
+				trigger: { leaf: 'subjects', cmp: '>', value: '0' },
+				label: 'Has Subjects'
+			},
+			{
+				factor: null,
+				add: -25,
+				trigger: {
+					op: 'and',
+					args: [
+						{ leaf: 'is_subject', value: 'no' },
+						{ leaf: 'subjects', value: '0' }
+					]
+				},
+				label: 'Has no Subjects'
+			}
+		]
+	};
+	it('shows what the game shows', () => {
+		expect(lawVote(random, voter(100, 'equivalent'), 100, RULES)).toMatchObject({
+			low: 1,
+			high: 1,
+			vote: 'for'
+		});
+		expect(lawVote(subjectsYes, voter(100, 'equivalent'), 100, RULES)).toMatchObject({
+			low: -24,
+			high: -24,
+			vote: 'against',
+			favours: 5
+		});
 	});
 });
 

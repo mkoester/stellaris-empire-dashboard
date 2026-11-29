@@ -1,16 +1,17 @@
 import { evaluate, POWER_STEPS, type Facts } from './triggers.ts';
 import type { AiWeight } from './votes.ts';
 
-// How the AI members of our federation would vote on a law we propose (≈, 4.6 files):
-// `action_vote_for_federation_law` is a majority vote (`requires_unanimous_vote = no`) any member
-// may propose. Each AI weighs the law by its `ai_weight` (common/federation_laws: `base` plus
-// `add` modifiers, conditions in the voter's scope, `from` the proposer) and the engine adds
-// FEDERATION_WEIGHT_COHESION_FACTOR × the federation's cohesion; it supports at
-// FEDERATION_LAW_SUPPORT_THRESHOLD or more (both NAI defines, "How big ai weight should be for AI
-// to support the vote", "Cohesion added on the vote weight"). A favour adds
-// DIPLO_ACTION_FAVOR_AI_ACCEPTANCE_VALUE. Subjects vote with their overlord (`VOTES_WITH_OVERLORD`).
-// Read from the files, not yet compared with the game's voter tooltip: docs/tabs-federation.md.
-// Pure.
+// How the AI members of our federation would vote on a law we propose (4.6 files, checked in
+// game 2026-11-29): `action_vote_for_federation_law` is a majority vote (`requires_unanimous_vote =
+// no`) any member may propose. Each AI weighs the law by its `ai_weight` (common/federation_laws:
+// `base` plus `add` modifiers, conditions in the voter's scope, `from` the proposer) and the engine
+// adds FEDERATION_WEIGHT_COHESION_FACTOR × the federation's cohesion; it supports at
+// FEDERATION_LAW_SUPPORT_THRESHOLD or more. The game's law tooltip ("Supporters: <empire>: 1",
+// "Opposition: <empire>: −24") shows that sum less the threshold — the vote action's
+// AI_acceptance_base_value −50 —, so a supporter is above 0 (Roaming Cybergang 2243.08.02,
+// cohesion 100: Succession Type Random 26 + 25 − 50 = 1, Can Subjects Join Yes 26 − 25 + 25 − 50 =
+// −24). Opinion of the proposer is no term. A favour adds DIPLO_ACTION_FAVOR_AI_ACCEPTANCE_VALUE
+// (assumed); subjects vote with their overlord (`VOTES_WITH_OVERLORD`, not seen yet). Pure.
 
 export type VoteRules = {
 	threshold: number; // FEDERATION_LAW_SUPPORT_THRESHOLD
@@ -66,7 +67,8 @@ export function weigh(w: AiWeight, f: Facts): Weighing {
 }
 
 export type LawVote = {
-	terms: WeightTerm[]; // the law's own, then cohesion
+	terms: WeightTerm[]; // base (−threshold), the law's own, then cohesion
+	// low/high: what the game's law tooltip shows for this member (one number once all are known)
 	low: number;
 	high: number;
 	vote: 'for' | 'against' | null; // null: an unknown term decides it
@@ -77,17 +79,19 @@ export type LawVote = {
 export function lawVote(w: AiWeight, f: Facts, cohesion: number, rules: VoteRules): LawVote {
 	const own = weigh(w, f);
 	const c = cohesion * rules.cohesionFactor;
-	const [low, high] = [own.low + c, own.high + c];
-	const vote = low >= rules.threshold ? 'for' : high < rules.threshold ? 'against' : null;
+	// as the game's tooltip: the threshold taken off, a supporter above 0
+	const [low, high] = [own.low + c - rules.threshold, own.high + c - rules.threshold];
+	const vote = low >= 0 ? 'for' : high < 0 ? 'against' : null;
 	return {
-		terms: [...own.terms, { label: 'Federation cohesion', value: c, add: c }],
+		terms: [
+			{ label: 'base', value: -rules.threshold, add: -rules.threshold },
+			...own.terms,
+			{ label: 'Federation cohesion', value: c, add: c }
+		],
 		low,
 		high,
 		vote,
-		favours:
-			vote === 'against' && rules.favour > 0
-				? Math.ceil((rules.threshold - high) / rules.favour)
-				: null
+		favours: vote === 'against' && rules.favour > 0 ? Math.ceil(-high / rules.favour) : null
 	};
 }
 

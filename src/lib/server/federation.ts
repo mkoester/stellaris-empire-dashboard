@@ -220,6 +220,9 @@ export function federationView(s: Snapshot, data: GameData): FederationView {
 									president: id === fed.president,
 									personality: a.personality,
 									subject: (diplo.get(id)?.overlord ?? null) !== null,
+									subjects: s.diplomacy
+										? s.diplomacy.filter((d) => d.overlord === id).length
+										: null,
 									fromStep: relativeStep(ourPower, powerOf(diplo.get(id)), pr)
 								},
 								scope,

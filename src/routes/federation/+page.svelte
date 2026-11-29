@@ -146,10 +146,10 @@
 		<h2 class="mb-2 text-xl font-semibold">Laws</h2>
 		<section class="mb-6 rounded border border-gray-200 p-3 text-sm dark:border-gray-800">
 			<p class="mb-2 text-gray-500">
-				A law passes with a majority of the votes. ≈ How each AI member votes, from how it weighs
-				the law (its `ai_weight`) plus a quarter of the cohesion, for at {v.rules?.threshold ?? '?'} or
-				more; ? marks a condition the save cannot answer. Not yet compared with the game's own list of
-				supporters.
+				A law passes with a majority of the votes. Each AI member's number is the one the game's law
+				tooltip lists under Supporters (above 0) or Opposition: how it weighs the law, a quarter of
+				the cohesion, less {v.rules?.threshold ?? '?'}. ? marks a condition the save cannot answer;
+				then the number is a range. The result of a vote (majority, ties, subjects) is ≈.
 			</p>
 			{#each v.categories as c (c.category)}
 				<div class="mb-3">
