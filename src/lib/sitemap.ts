@@ -58,6 +58,7 @@ export const ALL_PANEL_TITLES: Record<PanelId, string | null> = {
 	'fleet-movement': 'Fleets underway',
 	'civilian-ships': 'Civilian ships',
 	starbases: 'Starbases',
+	waylines: 'Waylines',
 	shipyards: 'Shipyards',
 	'research-tiers': 'Research tiers',
 	species: 'Species',

@@ -75,6 +75,7 @@ export const LAYOUT = [
 			{ id: 'fleet-movement', label: 'Fleet movement' },
 			{ id: 'civilian-ships', label: 'Civilian ships' },
 			{ id: 'starbases', label: 'Starbases' },
+			{ id: 'waylines', label: 'Waylines (nomads)' },
 			{ id: 'shipyards', label: 'Shipyards' },
 			{ id: 'research-tiers', label: 'Research tiers' },
 			{ id: 'species', label: 'Species' },

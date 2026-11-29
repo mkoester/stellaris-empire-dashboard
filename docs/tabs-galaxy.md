@@ -155,7 +155,10 @@ it holds, how full, ⇢ / highlighted while a logistic ship collects it, and ◉
 instead of the guessed collection point where one exists). Below, the logistic ships with cargo or
 under way (`Snapshot.logistics`, READER 89). The Shipyards panel lists each arkship: capacity and
 the ships in its colony's queue, capital ships by its station (`Station.stationShip` =
-`Arkship.shipId`, READER 89).
+`Arkship.shipId`, READER 89). **Waylines** (between them, a nomad only; `WaylineSummary.svelte`, the
+user's ask 2026-11-29): one row per wayline — its number, how many systems, its Logistics Hub, what
+its waystations collect a month (≈, summed), what they hold, and how full: the hub's fill where one
+collects the line (the game measures the whole line there), else the fullest station's.
 **Starbase planner** (same tab, `#lib/starbasePlanner.ts` pure, `server/starbasePlanner.ts`; the
 user's ask 2026-11-09: "where in my empire and border + x would it make sense to build what —
 resources in the systems, max deposit output, effects on my colonies, e.g. push automatic

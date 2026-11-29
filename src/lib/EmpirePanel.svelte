@@ -34,6 +34,7 @@
 	import Score from './panels/Score.svelte';
 	import ResearchTiers from './panels/ResearchTiers.svelte';
 	import Sectors from './panels/Sectors.svelte';
+	import WaylineSummary from './panels/WaylineSummary.svelte';
 	import Shipyards from './panels/Shipyards.svelte';
 	import Starbases from './panels/Starbases.svelte';
 	import Ships from './panels/Ships.svelte';
@@ -456,6 +457,8 @@
 		waystations={data.waystations ?? null}
 		logistics={data.latest.logistics ?? []}
 	/>
+{:else if id === 'waylines' && data.waystations}
+	<WaylineSummary waystations={data.waystations} stations={data.latest.stations ?? []} />
 {:else if id === 'shipyards'}
 	<Shipyards
 		stations={data.latest.stations ?? []}
