@@ -357,7 +357,7 @@
 							{#if v.envoys.length}{v.envoys.map((e) => e.name).join(', ')}{:else}none assigned{/if}
 							<div class="text-xs text-gray-500">
 								each: {v.envoyEffect.cohesion === null
-									? '? cohesion a month (from the next extraction release)'
+									? '? cohesion a month (needs extraction 0.1.29 or later)'
 									: `+${fmt(v.envoyEffect.cohesion)} cohesion a month`} (FEDERATION_ENVOY_BASE_EFFECT,
 								before their traits){#each v.envoyEffect.perks as g, i (i)}<span class="mx-1">
 										·
