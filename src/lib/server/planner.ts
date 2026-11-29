@@ -75,6 +75,7 @@ import { headId, history, nodeById, nodes, planEvents } from './db.ts';
 import { pick } from './explain.ts';
 import { campaignGalaxy } from './mapSystems.ts';
 import { display, setting } from './settings.ts';
+import { federationPlan, federationView } from './federation.ts';
 import { outcomeNow, outcomeTips } from './outcomes.ts';
 import { colonyDetails } from './planets.ts';
 
@@ -174,6 +175,7 @@ export function planCtx(snaps: Snapshot[], upcoming: Upcoming[] = []): Ctx | nul
 			return p ? buildingNeeds(p, data, f, ownSituations(latest, seen.situations, data, f)) : null;
 		},
 		techCost: (k) => techCost(k, latest, data),
+		federation: federationPlan(federationView(latest, data), display().federationAdvice),
 		seen
 	};
 	const bodies = new Map(
@@ -843,7 +845,13 @@ function fieldOptions(c: Ctx): Record<string, Option[]> {
 		govtype: keyed(
 			Object.fromEntries(Object.entries(d.identityNames).filter(([k]) => k.startsWith('gov_'))),
 			(k) => d.identityNames[k]
-		)
+		),
+		// laws by category (as the federation tab lists them), types, levels 2–5
+		fedlaw: Object.values(d.federations.categories).flatMap((cat) =>
+			cat.laws.map((k) => ({ value: k, label: `${d.federations.laws[k].name} · ${cat.name}` }))
+		),
+		fedtype: keyed(d.federations.types, (k) => d.federations.types[k].name),
+		fedlevel: [2, 3, 4, 5].map((l) => ({ value: l, label: `level ${l}` }))
 	};
 }
 

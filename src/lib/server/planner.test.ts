@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { NO_FEDERATION_DATA } from '#lib/federationData.ts';
 import type { Body, GalaxySystem, GameData, Snapshot } from '#lib/types.ts';
 import { upgrade } from '#lib/upgrade.ts';
 import { addPlanEvents, history, openDb, record, type Db } from './db.ts';
@@ -17,7 +18,9 @@ const gameData = {
 	techs: {},
 	techRequirements: {},
 	planetClasses: { pc_continental: { colonizable: true } },
-	traditionTrees: {}
+	traditionTrees: {},
+	defines: {},
+	federations: NO_FEDERATION_DATA
 } as unknown as GameData;
 
 const body = (id: number, o: Partial<Body> = {}): Body => ({

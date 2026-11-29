@@ -23,6 +23,7 @@ import {
 	upcoming,
 	type GameData
 } from './events.ts';
+import { NO_FEDERATION_DATA } from './federationData.ts';
 import type { Progress, Snapshot } from './types.ts';
 
 // The UNE 3 campaign at 2200.03.01 and 2200.04.01, checked against the in-game screens.
@@ -79,6 +80,7 @@ const data: GameData = {
 	resolutionCategories: {},
 	resolutionGroups: {},
 	resolutions: {},
+	federations: NO_FEDERATION_DATA,
 	resolutionCostMult: {},
 	shroud: { patrons: {}, callings: {}, deeds: {} },
 	habitatEffects: {},

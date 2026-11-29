@@ -32,6 +32,7 @@ describe('emptyTabs', () => {
 			'archive',
 			'contracts',
 			'diplomacy',
+			'federation',
 			'frontier',
 			'galcom',
 			'migration',

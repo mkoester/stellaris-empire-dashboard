@@ -343,6 +343,7 @@ export function toLogSnapshot(m: Month, campaign: string): Snapshot {
 		wars: null,
 		subjects: null,
 		galcom: null,
+		federation: null,
 		claims: null,
 		factions: null,
 		ethics: null,

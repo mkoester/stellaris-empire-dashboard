@@ -951,3 +951,89 @@ describe('nextTradition', () => {
 		expect(nextTradition([r('tr_x_adopt', 'done'), r('tr_x_1', 'unknown')], tdata)).toBe(-1);
 	});
 });
+
+describe('federation goals', () => {
+	const fed = {
+		id: 1,
+		name: 'Union',
+		type: 'research_federation',
+		level: 1,
+		experience: 1124,
+		cohesion: 100,
+		laws: { law_category_centralization: 'centralization_minimal' },
+		members: [0, 7],
+		associates: [],
+		president: 0,
+		envoys: 2,
+		perks: [],
+		flags: [],
+		cooldowns: [],
+		equalVoting: true,
+		failedVoteHalfPrice: false,
+		succession: { type: null, term: null, last: null },
+		start: null
+	};
+	const fdata = {
+		...data,
+		federations: {
+			types: { research_federation: { name: 'Research Cooperative' } },
+			categories: {},
+			laws: {
+				centralization_minimal: { name: 'Minimal', category: 'law_category_centralization' },
+				centralization_low: { name: 'Low', category: 'law_category_centralization' },
+				vote_weight_diplomatic: { name: 'Diplomatic', category: 'law_category_voting_weight' }
+			},
+			perks: {},
+			actions: {}
+		}
+	} as unknown as PlanCtx['data'];
+	const plan = {
+		president: false,
+		nextLevel: { level: 2, experience: 3000 },
+		laws: {
+			centralization_low: { state: 'proposable' as const, outlook: '≈ passes: 2 for, 0 against' },
+			vote_weight_diplomatic: { state: 'centralization' as const, needs: 3, outlook: null }
+		},
+		offers: { 9: { total: 12.4, kind: 'invite' } },
+		typeAllowed: { hegemony_federation: false, trade_federation: true }
+	};
+	const c = (federation: typeof fed | null) =>
+		ctx(save({ federation }), [], { data: fdata, federation: plan });
+
+	it('law: in force, proposable with its outlook, waiting for centralization, no federation', () => {
+		expect(check('federation_law', { law: 'centralization_minimal' }, false, c(fed)).state).toBe(
+			'done'
+		);
+		expect(check('federation_law', { law: 'centralization_low' }, false, c(fed))).toEqual({
+			state: 'open',
+			why: '≈ passes: 2 for, 0 against'
+		});
+		expect(check('federation_law', { law: 'vote_weight_diplomatic' }, false, c(fed))).toEqual({
+			state: 'open',
+			waiting: true,
+			why: 'needs centralization 3'
+		});
+		expect(check('federation_law', { law: 'centralization_low' }, false, c(null))).toEqual({
+			state: 'blocked',
+			why: 'not in a federation'
+		});
+	});
+
+	it('type, level and member', () => {
+		expect(state('federation_type', { type: 'research_federation' }, c(fed))).toBe('done');
+		expect(state('federation_type', { type: 'hegemony_federation' }, c(fed))).toBe('blocked');
+		// not the president: only the president proposes a new type
+		expect(state('federation_type', { type: 'trade_federation' }, c(fed))).toBe('blocked');
+		expect(state('federation_type', { type: 'trade_federation' }, c(null))).toBe('open');
+		expect(check('federation_level', { tier: 2 }, false, c(fed))).toMatchObject({
+			state: 'progress'
+		});
+		expect(state('federation_level', { tier: 1 }, c(fed))).toBe('done');
+		expect(state('federation_member', { country: 7 }, c(fed))).toBe('done');
+		expect(check('federation_member', { country: 9 }, false, c(fed)).why).toBe(
+			'invite them: ≈ +12 acceptance'
+		);
+		expect(validTarget('federation_level', { tier: 3 })).toBe(true);
+		expect(validTarget('federation_law', { law: 'centralization_low' })).toBe(true);
+	});
+});

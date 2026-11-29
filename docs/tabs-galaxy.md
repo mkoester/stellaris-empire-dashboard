@@ -311,6 +311,46 @@ holds a pact.
 The route sends a partner's data only as far as the switches allow. `levelOf()` covers the economy
 and technology categories too (`INTEL_LEVELS`, 00_intel_levels.txt: both move together).
 
+**Federation tab** (`/federation`, `#lib/federationVotes.ts`, `#lib/federationLaws.ts`,
+`#lib/federationAccept.ts` pure, `server/federation.ts`; the user's ask 2026-11-29: "how likely
+members agree to federation laws", and laws as goals). **Our federation** (`Snapshot.federation`,
+READER 86): type, level and experience to the next (data DB `federation_type_perk.experience`),
+cohesion, president and succession, voting (one per member or diplomatic weight), envoys,
+associates, perks. **Members**: votes, personality, opinion of us; a subject of a member votes with
+it. **Laws**, per category (data DB `federation_law`, the game's order): in force, can be proposed,
+category on cooldown until (the federation's `timed_modifier`
+`federation_law_category_<x>_cooldown`, 3600 days), needs centralization N (`required_centralization`
+against the in-force centralization law's `unlocks_centralization`), not possible (`allow` false,
+`federation_level > 1` for centralization low) or may be possible (`allow` unknown). Laws for other
+types or with a failing `potential` are left out. Each law not in force shows **≈ how a vote would
+go**: per AI member the law's `ai_weight` (base + every `add` whose condition holds, in the
+voter's scope; `federation.` and `from.` leaves answered in the federation's and our scope) plus
+`FEDERATION_WEIGHT_COHESION_FACTOR` × cohesion, for at `FEDERATION_LAW_SUPPORT_THRESHOLD` (50) or
+more. A condition the save cannot answer (a crisis stage, the ruler's traits, ideology) widens the
+member's sum to a range, and the vote stays open when the range spans 50. `relative_power` is
+weighed from the three powers × `RELATIVE_POWER_*_MULT` against `RELATIVE_POWER_SUPERIOR` /
+`_OVERWHELMING` (≈, the engine's formula is not in the files). Favours that would carry an AI that
+votes against: the gap / `DIPLO_ACTION_FAVOR_AI_ACCEPTANCE_VALUE` (5, assumed per favour). A law
+passes on a majority of the votes, ours counted for; a tie fails (≈). Costs: the law's
+`enact_cohesion` once, its `cohesion_growth` a month, a failed vote −10 (−5 with
+`failed_vote_half_price`; `events/federations_vote_events.txt` fedvote.2). The cohesion growth
+is not in the save: `federation_cohesion_growth` conditions read as unknown. Roaming Cybergang
+2243.08.02 (our Research Cooperative, level 1, cohesion 100, one AI member): Low centralization not
+possible (level 1), its vote ≈ for (26 + 50 at cohesion ≥ 99 + 25); succession term on cooldown
+until 2248.05.07. **Offers** (the `federationAdvice` spoiler, `intel`: the game shows an empire's
+acceptance only when you open the offer): every regular empire we talk to that is in no
+federation (invite into ours; from outside one, form one with it) or in one we are not in (ask to
+join), ranked by the sum of the action's base (−50), the scripted `ai_acceptance` (ideology) and
+the engine's terms from `FEDERATION_ACCEPTANCE_*` — their opinion of us × 0.1, attitude (+30 / 0 /
+−50, data DB `attitude.alliance`/`coexist`), shared rivals × 10 (both sides' `is_rival`),
+relative strength 5 per 1× we are stronger (capped at ±20, ≈), border distance × −0.1; forming,
+also the Galactic Union's `ai_weight`. Not counted: shared threat, conqueror difference, crisis. An
+invite still needs the members' vote (the invite law in force). **Federation types**: whether
+each is open to us (`allow` against our empire); switching takes the president and a unanimous
+vote. Every law, type and offer has a plan button (`federation_law`, `federation_type`,
+`federation_member`; `federation_level` from the add form). **Not compared with the game yet**:
+`docs/open-points.md` "Federation votes".
+
 **Diplomacy tab** (`/diplomacy`, `#lib/diplomacy.ts` pure, `diplomacy()` and `ourIntel()` in
 `server/world.ts`; the user's ask 2026-10-23: "all the player knows(!) about all other empires"):
 every country but `other`, the relations between them (pacts and rivalries are flags on each

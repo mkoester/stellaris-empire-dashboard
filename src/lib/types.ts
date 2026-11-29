@@ -490,6 +490,7 @@ export type Snapshot = {
 	wars: War[] | null; // wars the country takes part in
 	subjects: Subject[] | null; // subject agreements, either side; null before 2026-10-19
 	galcom: GalacticCommunity | null; // null before it forms, and before 2026-10-19
+	federation: Federation | null; // ours; null outside one, and before READER 86
 	claims: Claim[] | null; // ours, and on our systems; null before 2026-10-19
 	factions: Faction[] | null; // ours; null before 2026-10-19
 	ethics: EthicsState | null; // our pops' ethics and attraction; null before READER 24
@@ -776,6 +777,10 @@ export type DiploCountry = {
 	capitalSystem: number | null;
 	overlord: number | null;
 	federation: string | null; // its federation's name
+	federationId?: number | null; // READER 86
+	associate?: number | null; // the federation it is an associate of (`associates`); READER 86
+	// `military_power`, `economy_power`, `tech_power`: what `relative_power` weighs; READER 86
+	power?: { military: number; economy: number; tech: number } | null;
 	nomadic: boolean;
 	// to other countries kept here, with communications; only between the diplomatic kinds
 	// (empires, fallen, enclaves, traders, marauders) — fauna and pre-FTL civilisations have none
@@ -1120,6 +1125,33 @@ export type ResolutionVote = {
  * community_formed … }` (4.5.2, first seen 2026-10-19). `days` and `election` are not understood
  * yet and left out.
  */
+/**
+ * Our federation: top-level `federation.<id> = { name federation_progression = { federation_type
+ * experience cohesion laws = { <category> = <law> } levels perks timed_modifier flags
+ * equal_voting_power failed_vote_half_price succession_* … } members associates leader
+ * start_date }` (4.6, Roaming Cybergang 2243.08.02: we preside over a research federation).
+ */
+export type Federation = {
+	id: number;
+	name: string;
+	type: string; // federation_type key
+	level: number; // `levels`
+	experience: number;
+	cohesion: number; // −100…100
+	laws: Record<string, string>; // law category → the law in force
+	members: number[]; // country ids, ours included
+	associates: number[];
+	president: number; // `leader`
+	envoys: number; // envoys assigned to it
+	perks: string[];
+	flags: string[];
+	cooldowns: { modifier: string; until: string }[]; // timed modifiers (law category cooldowns)
+	equalVoting: boolean | null; // `equal_voting_power`: one vote each, else diplomatic weight
+	failedVoteHalfPrice: boolean;
+	succession: { type: string | null; term: string | null; last: string | null };
+	start: string | null;
+};
+
 export type GalacticCommunity = {
 	formed: string | null;
 	members: string[];
@@ -1581,6 +1613,7 @@ export type GameData = {
 			aiWeight: AiWeight | null; // how an AI weighs it (#lib/votes.ts)
 		}
 	>;
+	federations: import('./federationData.ts').FederationData; // empty from an older data DB
 	resolutionCostMult: Record<string, number>; // `tradition:<key>`, `modifier:<key>` → resolutions_cost_mult
 	shroud: {
 		patrons: Record<

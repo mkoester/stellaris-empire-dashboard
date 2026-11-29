@@ -1,11 +1,41 @@
 import { addGameDays } from './series.ts';
 import { evaluate, type Facts } from './triggers.ts';
-import type { CouncilSeat, Explanation, Faction, GameData, Modifier, Snapshot } from './types.ts';
+import type {
+	CountryInfo,
+	CouncilSeat,
+	Explanation,
+	Faction,
+	GameData,
+	Modifier,
+	Snapshot
+} from './types.ts';
 
 // The government tab (council, agendas, policies, edicts, factions): the data DB's rules read
 // against one save. What the save cannot answer stays unknown (null), see #lib/triggers.ts.
 
 /** What a snapshot tells the trigger evaluator; `scripted`: the data DB's scripted triggers. */
+/**
+ * What the save tells about another empire, for the conditions of its AI's vote: its identity;
+ * the rest (flags, traditions, techs) is unknown.
+ */
+export function aiFacts(c: CountryInfo, nomadic: boolean): Facts {
+	return {
+		countryType: c.type,
+		government: [...c.ethics, ...c.civics, ...(c.authority ? [c.authority] : [])],
+		origin: c.origin,
+		governmentType: c.governmentType,
+		dlcs: null,
+		policyFlags: null,
+		countryFlags: null,
+		traditions: null,
+		perks: null,
+		techs: null,
+		atWar: null,
+		situations: null,
+		nomadic
+	} as unknown as Facts;
+}
+
 export function facts(
 	s: Snapshot,
 	scripted: Facts['scripted'] = {},

@@ -284,9 +284,16 @@ screen, trade calibration, stored research, releases).
   game's diplomacy screen shows at which intel is from the files only. Check: a screenshot of an
   empire's diplomacy view at intel < 50 (no pacts expected) and one ≥ 50 against the tab; at the
   first intel drop (lost embassy or pact), whether the tab marks its facts "unverified since".
-  Federations, first seen 2026-11-22 (Roaming Cybergang, 2227–2234):
-  `federation.0 = { name = { key="NAME_FE_Federation" } federation_progression = { federation_type cohesion laws … } members = { <ids> } leader }`
-  — three fallen empires, each with `federation=0`.
+  Federations, first seen 2026-11-22 (Roaming Cybergang, 2227–2234), read since READER 86: the
+  save shape is in `save-format.md`.
+- **Federation votes** (the federation tab, ≈ from the files only): in a throwaway game with a
+  federation of two or three AI members, propose a law and compare each voter's acceptance in the
+  game's federation view with the tab's terms and verdict — whether the threshold is 50 on the
+  weight plus a quarter of the cohesion, whether opinion of the proposer counts, what a favour adds
+  (+5 assumed), how a tie ends, whether subjects vote with their overlord. Also: which `relative_power`
+  step the game gives against the tab's, how the 180-day resubmit delay shows in the save, and an
+  invite's acceptance tooltip against the Offers terms (shared threat, conqueror difference and
+  crisis not counted).
 - **Diplomacy tab, ethics**: check the chips against the game's contacts screen (ethics column)
   for two or three empires, and `federation fit` against a real federation's cohesion tooltip
   ("Opposing ethics(N)", the defines' lines) — how a fanatic ethic and a gestalt count.

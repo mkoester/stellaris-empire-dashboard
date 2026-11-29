@@ -8,6 +8,7 @@ import type {
 	Contract,
 	DealSide,
 	ExternalBuildings,
+	Federation,
 	GalacticCommunity,
 	ResolutionVote,
 	Snapshot,
@@ -109,6 +110,50 @@ export function allWars(raw: Pick<RawSave, 'wars'>): WarSides[] {
  * `resolution.<id> = { type country supporters = { <ids> } opponents }` (4.5.2, first seen
  * 2026-10-19: one being voted on, seven proposed).
  */
+/** The federation we are a member of (its `members` hold our id), or null. */
+export function ourFederation(
+	raw: Pick<RawSave, 'federations' | 'countryId' | 'date'>
+): Federation | null {
+	const ids = (v: Raw) => items(v).map(Number);
+	const found = Object.entries(raw.federations ?? {}).find(
+		([, f]) => f && typeof f === 'object' && ids(f.members).includes(raw.countryId)
+	);
+	if (!found) return null;
+	const [id, f] = found;
+	const p = f.federation_progression ?? {};
+	const yesNo = (v: Raw) => (v === undefined ? null : isYes(v));
+	return {
+		id: Number(id),
+		name: displayName(f.name) || `federation ${id}`,
+		type: String(p.federation_type ?? ''),
+		level: num(p.levels),
+		experience: num(p.experience),
+		cohesion: num(p.cohesion),
+		laws: Object.fromEntries(
+			Object.entries(p.laws ?? {}).flatMap(([k, v]) => (typeof v === 'string' ? [[k, v]] : []))
+		),
+		members: ids(f.members),
+		associates: ids(f.associates),
+		president: num(f.leader),
+		envoys: ids(p.envoy).length,
+		perks: items(p.perks).flatMap((x) => (typeof x?.type === 'string' ? [x.type] : [])),
+		flags: Object.keys(p.flags ?? {}),
+		cooldowns: items(p.timed_modifier?.items).flatMap((m) =>
+			typeof m?.modifier === 'string' && typeof m.days === 'number'
+				? [{ modifier: m.modifier, until: addGameDays(raw.date, m.days) }]
+				: []
+		),
+		equalVoting: yesNo(p.equal_voting_power),
+		failedVoteHalfPrice: isYes(p.failed_vote_half_price),
+		succession: {
+			type: strOrNull(p.succession_type),
+			term: strOrNull(p.succession_term),
+			last: strOrNull(p.last_succession_date)
+		},
+		start: strOrNull(f.start_date)
+	};
+}
+
 export function galacticCommunity(
 	raw: Pick<
 		RawSave,

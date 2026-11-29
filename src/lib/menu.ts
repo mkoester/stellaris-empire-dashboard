@@ -144,6 +144,7 @@ export const GAME_GROUPS: readonly MenuGroup[] = [
 			p('pacts'),
 			p('subjects'),
 			p('galcom'),
+			p('federation'),
 			p('contracts'),
 			p('highway'),
 			p('history')

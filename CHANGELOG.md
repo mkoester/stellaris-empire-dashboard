@@ -8,6 +8,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- A **Federation tab**: our federation's type, level, cohesion, president and members, and every
+  law by category — in force, open to a vote, on cooldown, or waiting for more centralization — with
+  an estimate (≈) of how each member would vote, the favours that would carry a member against it,
+  and what passing or failing costs in cohesion. With the new spoiler switch "Federation: whom to
+  invite …" (⚙, Diplomacy and trade) it ranks the empires we talk to by how they would take an
+  invitation, a new federation or our request to join theirs. The estimates need the data of the
+  next extraction release.
+- Planner goals for federations: a law in force, a federation type, a level, an empire as a member.
 - An event waiting for your choice: the frontier tab's Events panel shows the event window open in
   the latest save, with the empire asking and the species it is about. With the new spoiler switch
   "Show what an event's options do" (⚙, Events) it shows what each offered option does, hidden
