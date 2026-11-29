@@ -575,6 +575,18 @@ type index clues difficulty days_left excavator_fleet completed = { { country da
   trait a random draw gives (the user, 2026-11-29: Nascent Stage twice and Brittle), so the draw is
   fixed when the window opens. `fired_event_ids` holds only about ten fire-once events: no record
   of which choices an empire made.
+- **Scheduled events and the choice history** (Roaming Cybergang 2240.01.01_mod, 4.6.1 beta,
+  READER 85): `country.modules.standard_event_module.delayed_event` holds
+  `{ event="leviathans.322" days=36 scope = { … } }` per event the country has scheduled (seven there, two the dashboard mod's
+  `sdash.*`); a planet holds the same block (planet 293, an AI's: `cstorms.1705`). A scope's saved
+  targets travel with it: `paragon.999`, a leader event 1629 days ahead, carried bio.3220's
+  Splinter and species, so they say nothing about the scheduled event. The choices:
+  `open_player_event_selection_history.selected = { { player_event=1725 human=1 option=0 } … }`, one
+  per window with a choice (850 for windows 524–1725; 24 among the newest 60 numbers). `option` is
+  the index among the event's `option` blocks (bio.3220 has 16, the refusal is 15), `-22` an older
+  code; `human` 1 in recent windows, -1 in older ones, meaning unconfirmed. `last_event_id` is the
+  newest window's number (1726, the open one). No event id is kept: a window is named only while
+  open (`player_event.id`).
 - **Precursors** (Roaming Cybergang 2226.08.01, READER 72): the galaxy setup's
   `galaxy.disabled_precursors = { "precursor_3" "precursor_baol_1" … }` names those switched off (8 of
   9 there: only `precursor_5`, the Cybrex, on); the systems that can give a classic precursor's

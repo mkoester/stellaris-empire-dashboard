@@ -532,7 +532,9 @@ export type Snapshot = {
 	digSites: DigSite[] | null; // archaeological sites in visited systems
 	storms: Storm[] | null; // cosmic storms, every one in the galaxy (the game shows them all); READER 70
 	eventChains: EventChains | null; // our situation log's chains (precursors, the L-Cluster); READER 71
-	openEvents: OpenEvent[] | null; // event windows open for us in the save; READER 84
+	openEvents: OpenEvent[] | null; // event windows open for us in the save; READER 84 (instance: 85)
+	delayedEvents: DelayedEvent[] | null; // events scheduled for our country and planets; READER 85
+	eventPicks: EventPicks | null; // the latest windows' choices; READER 85
 	precursorIntel: PrecursorIntel | null; // everything on precursors, galaxy-wide (a cheat); READER 72
 	// every empire's Grand Archive specimens, galaxy-wide (pageLatest keeps ours); READER 73
 	archives: ArchiveHolding[] | null;
@@ -865,6 +867,7 @@ export type ChoiceEventView = {
 	// named only where the page may: us, an empire we know (its name as we know it), our species
 	targets: { name: string; type: string; label: string | null }[];
 	open: boolean; // open in the save now
+	hidden?: boolean; // a script event without a window: its tree is what it does
 	tree: OutcomeNode[] | null;
 };
 
@@ -873,7 +876,27 @@ export type ChoiceEventView = {
  * `FallenEmpireTaskOrigin`: the splinter asking). Named on the page, under the contact rules. */
 export type OpenEvent = {
 	id: string;
+	instance: number; // the window's number (`player_event.id`), as the choice history names it
 	targets: { name: string; type: string; id: number }[];
+};
+
+/** An event the save has scheduled for us (`delayed_event`, on our country or one of our
+ * planets): its id and the days until it fires. Its scope's saved targets are not kept: they
+ * travel with the scope from whatever scheduled it (paragon.999, a leader event, carried bio.3220's
+ * Splinter and species, Roaming Cybergang 2240.01.01). */
+export type DelayedEvent = {
+	id: string;
+	days: number;
+	planetId: number | null; // on one of our planets, else on our country
+};
+
+/** The choices made in the latest event windows (`open_player_event_selection_history.selected`):
+ * the window's number, the option's index among the event's `option` blocks, `human` as saved
+ * (1 in recent windows; -1 in older ones, meaning unconfirmed). `last`: the newest window's number
+ * (`last_event_id`). Only the newest `PICKS_KEPT` windows' choices are kept. */
+export type EventPicks = {
+	last: number;
+	picks: { instance: number; option: number; human: number }[];
 };
 
 /** What the save holds on every precursor (the frontier tab's cheat): which the galaxy setup

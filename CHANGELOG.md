@@ -13,6 +13,10 @@ All notable changes to this project are documented here. The format follows
   "Show what an event's options do" (⚙, Events) it shows what each offered option does, hidden
   effects included: the Growth Splinter's Genetic Entertainment lists the traits each modification
   can draw, the negative ones in red.
+- All tab, the last two panels: **Events resolved**, each event window a save caught open with the
+  option chosen in it, and how many other choices no save named; and **Upcoming events**, a cheat
+  (⚙, Events): what the save has scheduled for your empire and its planets, with dates and what each
+  will do. Needs the data of extraction 0.1.29 or later.
 - The species tab lists the choices that change a species (the Alien Box's three solutions,
   Genetic Entertainment, Ability Retained, …), the one open now first, each read against your
   empire. Needs the data of extraction 0.1.29 or later.
