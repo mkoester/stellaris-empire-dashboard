@@ -149,7 +149,12 @@ roamingcybergang, 4.6.1 beta, 2026-11-27). When unsure, `sdb <campaign>
 --db <file>` on each: the one with the newest "recorded" is in use. **A dev run with `STELLARIS_DATA_DB` is unmodded**, so a mod's techs or buildings show as raw
 keys without cost: not a dashboard gap. To check mod content, point it at the campaign's own data
 DB, `<XDG data>/stellaris-empire-dashboard/data/stellaris-v<version>-<hash>.sqlite` (its `meta`
-row `mods` lists them; Ancient Highway's techs, 2026-11-28). New save shapes come from
+row `mods` lists them; Ancient Highway's techs, 2026-11-28). It also lags `develop`'s extraction:
+the checked-in `stellaris.sqlite` had no `game_define` (2026-11-29), so the federation tab's level ETA
+and every strength step read `?` — check a page that reads defines on the campaign's data DB. **To
+check a reader change on a real save, give the dev server a copy made with `cp -p`**: a copy with a
+new mtime is a new observation (`record()`, logged `seen node`) and stores nothing; with the mtime
+kept it is a re-read (`refresh()`, `re-read node`) that replaces the stored reading. New save shapes come from
 throwaway games with console cheats, never the real campaign, against a separate `DASHBOARD_DB`.
 
 **A reader test's fixture that names a save is copied from that save** (`grep -n -a` the key in
@@ -270,7 +275,9 @@ by grepping every tab's HTML and `__data.json` on a DB copy for an open contact'
 Never show an empire by its id: one without a known name is "unknown empire", and a save-made
 name built from other empires' names (a war's) only where every one of them is known.
 
-**Another empire's `Facts` leave lists null** (`aiFacts()` in `#lib/government.ts`: traditions,
+**`countries` holds the other empires, never ours**: our authority and ethics are in
+`government` (its keys), our ideology in `ideologies` — the candidates' highlights read nothing
+while they looked us up there (2026-11-29). **Another empire's `Facts` leave lists null** (`aiFacts()` in `#lib/government.ts`: traditions,
 perks, techs, flags are unknown, behind a cast): a trigger leaf that reads a `Facts` list must take
 null as unknown. `has_active_tradition` threw on the first diplomatic action's `possible` read with
 them (2026-11-29). **"Opinion" in the save readers is `relation_current`**, the game's Relations,
@@ -362,7 +369,8 @@ folder stays untouched; count `extracting game data` lines in the log per start.
 dev` reads saves with the last built parse worker** (`build/server/chunks/save-worker.mjs`, which
 `pnpm dev` rebuilds first): after a reader change run `node scripts/build-save-worker.mjs` before
 it, or the re-read stores the old reader's output under the new `READER` and never reads it again
-(2026-11-29, the dig sites' new fields).
+(2026-11-29, the dig sites' new fields). A bare `vite build` deletes that bundle: `pnpm build`, or
+`node scripts/build-save-worker.mjs` after it.
 
 - **`pnpm install` / `pnpm add` must run outside the sandbox** (`! pnpm install`): pnpm 12 fails to
   take its store lock (`pnpm-store-operation-locks: Operation not permitted`) even with the store in

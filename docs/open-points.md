@@ -307,6 +307,10 @@ screen, trade calibration, stored research, releases).
   against us: Equivalent, Pathetic, Inferior — economy 846 vs 2008 Pathetic, tech 780 vs 2020 only
   Inferior, so not one ratio threshold); the laws' combined step is shown nowhere, and the tab's
   "equivalent" (1.47×) agreed with the −24 (no "Is less powerful" +25).
+- **Subjects' numbers reach every page** (found 2026-11-29, not fixed): `pageLatest()` keeps
+  `subjects`, so each subject's `power` (military, economy, tech, pops, colonies, sprawl) is in every
+  page's data whatever the `subjectNumbers` spoiler says — the subjects tab gates only what it
+  renders. Strip it in `pageLatest()` like `countries[].size`, and grep a page's `__data.json`.
 - **Opinion is not `relation_current`** (2026-11-29, screenshot `screenshot_2026-11-29_18-25-34`):
   the game's tooltip shows "Relations: Positive Relations (+702)" — `relation_current` — and
   "Their Opinion of Us: +364", the sum of the relation's `modifier` values (269.6 in the save) and
