@@ -127,16 +127,25 @@
 			.filter((s) => s.trouble.kind === 'taken')
 			.map((s) => ({ systemId: s.id, symbol: '✕', color: '#dc2626', title: troubleText(s) })),
 		...w.waylines.flatMap((l) =>
-			l.point !== null && l.systems.length > 1
+			l.hub !== null
 				? [
 						{
-							systemId: l.point,
-							symbol: '◎',
+							systemId: l.hub,
+							symbol: '◉',
 							color: LINE,
-							title: 'collection point: a Logistics Hub here collects the whole wayline'
+							title: 'Logistics Hub: collects the whole wayline here'
 						}
 					]
-				: []
+				: l.point !== null && l.systems.length > 1
+					? [
+							{
+								systemId: l.point,
+								symbol: '◎',
+								color: LINE,
+								title: 'collection point: a Logistics Hub here would collect the whole wayline'
+							}
+						]
+					: []
 		)
 	]);
 
@@ -534,7 +543,7 @@
 					<h3 class="font-semibold">
 						Wayline {i + 1}
 						<span class="font-normal text-gray-500">
-							{`${l.built} built${l.systems.length > l.built ? `, ${l.systems.length - l.built} planned` : ''}`}{#if l.point !== null && l.systems.length > 1}{`, collection point ${name(l.point)}`}{/if}
+							{`${l.built} built${l.systems.length > l.built ? `, ${l.systems.length - l.built} planned` : ''}`}{#if l.hub !== null}{`, Logistics Hub at ${name(l.hub)}`}{:else if l.point !== null && l.systems.length > 1}{`, collection point ${name(l.point)}`}{/if}
 						</span>
 					</h3>
 					<ul class="ml-4 list-disc">

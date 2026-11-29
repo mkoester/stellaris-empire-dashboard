@@ -609,3 +609,32 @@ country_event = {
 		sdash_queue_tech_options = yes
 	}
 }
+
+# 0.16.2. This = our federation's president, From = the proposer; only a federation with a player
+country_event = {
+	id = sdash.32
+	hide_window = yes
+	is_triggered_only = yes
+
+	trigger = {
+		federation = { any_member = { is_ai = no } }
+	}
+
+	immediate = {
+		log = "SDASH|2|[GetDate]|event|fed-vote|passed|[From.GetName]"
+	}
+}
+
+country_event = {
+	id = sdash.33
+	hide_window = yes
+	is_triggered_only = yes
+
+	trigger = {
+		federation = { any_member = { is_ai = no } }
+	}
+
+	immediate = {
+		log = "SDASH|2|[GetDate]|event|fed-vote|failed|[From.GetName]"
+	}
+}

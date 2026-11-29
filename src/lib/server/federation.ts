@@ -25,11 +25,14 @@ import {
 	AREAS,
 	areaStep,
 	associateChance,
+	authorityMatch,
+	ethicMatch,
 	inviteChance,
 	knows,
 	surelyUnavailable,
 	type Area,
 	type Chance,
+	type EthicMatch,
 	type Standing
 } from '#lib/federationCandidates.ts';
 import { knownIds } from '#lib/ideologies.ts';
@@ -65,6 +68,8 @@ export type CategoryRow = {
 	category: string;
 	name: string;
 	inForce: string | null;
+	// in effect although its "yes" law is not in force: a perk of the federation type grants it
+	granted: boolean;
 	laws: LawRow[];
 };
 
@@ -75,9 +80,9 @@ export type CandidateRow = {
 	name: string;
 	intel: number;
 	kind: OfferKind; // the first offer: invite into ours, form one with it, or ask to join its
-	authority: string | null;
-	ethics: string[] | null;
-	ideology: string | null;
+	authority: { key: string; match: 'same' | 'apart' | null } | null;
+	ethics: { key: string; match: EthicMatch }[] | null;
+	ideology: { name: string; ours: boolean } | null;
 	federation: string | null | undefined;
 	associate: 'ours' | 'other' | null | undefined;
 	overlord: Standing['overlord'] | undefined;
@@ -91,6 +96,23 @@ export type CandidateRow = {
 	association: Chance;
 	unavailable: boolean; // sure: every offer that applies is impossible
 };
+
+// the federation setting each pact category's laws switch (`set_federation_settings` in their
+// `on_enact`, 4.6 common/federation_laws/)
+const SETTING_OF: Record<string, keyof NonNullable<Federation['settings']>> = {
+	law_category_research_pact: 'researchAgreement',
+	law_category_commercial_pact: 'commercialPact',
+	law_category_free_migration: 'freeMigration'
+};
+
+/**
+ * The setting is on although the category's `_yes` law is not in force (its `_no` one is, or none
+ * — a Research Cooperative's save lists no research pact law): a perk grants it.
+ */
+export function grantedAnyway(fed: Federation, category: string): boolean {
+	const setting = SETTING_OF[category];
+	return !!setting && !!fed.settings?.[setting] && !/_yes$/.test(fed.laws[category] ?? '');
+}
 
 export const ASSOCIATE_ACTION = 'action_offer_federation_association_status';
 
@@ -211,6 +233,12 @@ export function federationView(
 			kind === 'form' ? (fd.types.default_federation?.aiWeight ?? null) : null
 		);
 	};
+	// ours from `government` (civics, ethics, authority keys): `countries` holds the others only
+	const us = {
+		authority: s.government?.find((k) => k.startsWith('auth_')) ?? null,
+		ethics: s.government?.filter((k) => k.startsWith('ethic_')) ?? []
+	};
+	const ourIdeology = ideologyOf(self);
 	const candidates: CandidateRow[] = (s.aiIntel ?? []).flatMap((a) => {
 		const id = a.countryId;
 		const c = info.get(id);
@@ -251,11 +279,19 @@ export function federationView(
 				name: c.name,
 				intel,
 				kind,
-				authority: gov ? c.authority : null,
-				ethics: gov ? c.ethics : null,
+				authority:
+					gov && c.authority
+						? { key: c.authority, match: authorityMatch(c.authority, us.authority) }
+						: null,
+				ethics: gov
+					? c.ethics.map((e) => ({
+							key: e,
+							match: ethicMatch(e, us.ethics, data.ethicAxes)
+						}))
+					: null,
 				ideology:
 					ideology && (numbers.ideologies || (gov && known.has(ideology.id)))
-						? ideology.name
+						? { name: ideology.name, ours: ideology.id === ourIdeology?.id }
 						: null,
 				federation: dip ? theirFed : undefined,
 				associate: dip ? standing.associateOf : undefined,
@@ -356,6 +392,7 @@ export function federationView(
 		category: c.category,
 		name: c.name,
 		inForce: fed.laws[c.category] ?? null,
+		granted: grantedAnyway(fed, c.category),
 		laws: c.laws.map((l) => {
 			const law = fd.laws[l.key];
 			return {
@@ -410,7 +447,7 @@ export function federationView(
 		candidates,
 		envoys: (fed.envoyIds ?? []).map((id) => {
 			const l = (s.leaderList ?? []).find((x) => x.id === id);
-			return l ? { name: l.name, ours: true } : { name: 'another member’s envoy', ours: false };
+			return l ? { name: l.name, ours: true } : { name: 'another member’s delegate', ours: false };
 		}),
 		envoyEffect: {
 			cohesion: data.defines.FEDERATION_ENVOY_BASE_EFFECT ?? null,

@@ -5,14 +5,15 @@ import type { Explanation } from './types.ts';
 
 // A federation's perks with what they do (data DB `federation_perk_modifier`), by whom each
 // modifier applies to, and what of it reaches us: the members' part always, the president's
-// while we hold the presidency. The federation's own part and the envoys' (each envoy in the
+// while we hold the presidency. The federation's own part and the delegates' (each delegate — the
+// game's word for an envoy assigned to it — in the
 // federation, whoever sent it) are shown, not summed.
 
 export const SCOPE_LABEL: Record<PerkScope, string> = {
 	members: 'every member',
 	leader: 'the president',
 	federation: 'the federation',
-	envoy: 'each envoy'
+	envoy: 'each delegate'
 };
 const ORDER: PerkScope[] = ['members', 'leader', 'federation', 'envoy'];
 

@@ -3,6 +3,8 @@ import type { Offer } from './federationAccept.ts';
 import {
 	areaStep,
 	associateChance,
+	authorityMatch,
+	ethicMatch,
 	inviteChance,
 	knows,
 	surelyUnavailable,
@@ -99,5 +101,32 @@ describe('knows', () => {
 		expect([9, 10].map((i) => knows(i, 'government'))).toEqual([false, true]);
 		expect([19, 20].map((i) => knows(i, 'diplomacy'))).toEqual([false, true]);
 		expect([29, 30].map((i) => knows(i, 'economy'))).toEqual([false, true]);
+	});
+});
+
+describe('ethicMatch', () => {
+	// shaped like the data DB's ethic axes: −2 fanatic … +2 fanatic, gestalt its own axis
+	const axes = {
+		ethic_fanatic_xenophile: { axis: 'xen', pos: 2 },
+		ethic_xenophile: { axis: 'xen', pos: 1 },
+		ethic_xenophobe: { axis: 'xen', pos: -1 },
+		ethic_militarist: { axis: 'mil', pos: -1 },
+		ethic_gestalt_consciousness: { axis: 'hive', pos: 0 }
+	} as never;
+	const ours = ['ethic_fanatic_xenophile', 'ethic_militarist'];
+	it('marks an ethic we hold, our pole at another strength, and the opposite pole', () => {
+		expect(ethicMatch('ethic_militarist', ours, axes)).toBe('same');
+		expect(ethicMatch('ethic_xenophile', ours, axes)).toBe('near');
+		expect(ethicMatch('ethic_xenophobe', ours, axes)).toBe('opposed');
+		expect(ethicMatch('ethic_gestalt_consciousness', ours, axes)).toBeNull();
+	});
+});
+
+describe('authorityMatch', () => {
+	it('marks ours, and a gestalt beside a non-gestalt', () => {
+		expect(authorityMatch('auth_democratic', 'auth_democratic')).toBe('same');
+		expect(authorityMatch('auth_hive_mind', 'auth_democratic')).toBe('apart');
+		expect(authorityMatch('auth_hive_mind', 'auth_machine_intelligence')).toBeNull();
+		expect(authorityMatch('auth_oligarchic', 'auth_democratic')).toBeNull();
 	});
 });

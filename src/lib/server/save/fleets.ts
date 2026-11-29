@@ -2,6 +2,7 @@ import type {
 	Arkship,
 	CivilianShip,
 	Fleet,
+	LogisticShip,
 	MegaShipyard,
 	OrbitalStation,
 	Route,
@@ -325,7 +326,8 @@ export function stations(
 						: null,
 				arkship:
 					String(sb.level ?? '').includes('arkship') || String(sb.type ?? '').includes('arkship'),
-				...(String(sb.level ?? '').includes('waystation') && waystationState(raw, sb))
+				...(String(sb.level ?? '').includes('waystation') && waystationState(raw, sb)),
+				...(typeof sb.station === 'number' && { stationShip: sb.station })
 			}
 		];
 	});
@@ -453,6 +455,34 @@ export function militaryFleets(
 				count
 			}))
 		}));
+}
+
+/** Our logistic ships: every ship with `logistic_drop_off_fill` (see `LogisticShip`). */
+export function logisticShips(
+	raw: Pick<RawSave, 'country' | 'fleets' | 'planets' | 'systems'> & Partial<Pick<RawSave, 'ships'>>
+): LogisticShip[] {
+	return items(raw.country?.fleets_manager?.owned_fleets).flatMap((o) => {
+		const f = raw.fleets[String(o?.fleet)];
+		if (!f || typeof f !== 'object') return [];
+		return list(f.ships).flatMap((id) => {
+			const s = raw.ships?.[String(id)];
+			const fill = s?.variables?.logistic_drop_off_fill;
+			if (typeof fill !== 'number') return [];
+			return [
+				{
+					fleetId: Number(o.fleet),
+					name: displayName(f.name),
+					cargo: Object.fromEntries(
+						Object.entries(s.resources ?? {}).flatMap(([k, v]) =>
+							typeof v === 'number' && v > 0 ? [[k, v]] : []
+						)
+					),
+					fill,
+					route: route(raw, f)
+				}
+			];
+		});
+	});
 }
 
 const NONE = 4294967295;

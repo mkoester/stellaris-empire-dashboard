@@ -28,6 +28,7 @@ shows format 2.
 | `event\|multiplayer` (0.11.0)                                             | monthly                                                       | `is_multiplayer` holds (see `docs/no-cheats.md`)                                                                                  |
 | `event\|slave-sold\|<species>\|<pops>\|<buyer>\|<seller>` (0.12.0)        | each sale, galaxy-wide                                        | `on_slave_sold_on_market` (This = pop group, From = buyer, FromFrom = seller)                                                     |
 | `event\|resettled\|<from>\|<to>\|<pops>\|<species>` (0.16.0)              | each resettlement of our pops                                 | `on_pop_group_resettled` (This = pop group, From = previous colony); `/migration`'s exact resettle pairs                          |
+| `event\|fed-vote\|<passed\|failed>\|<proposer>` (0.16.2)                  | each law vote of a federation with a player in it             | `on_federation_law_vote_succeed` / `_failed` (This = president, From = proposer); dates the federation history's law changes      |
 | `event\|tech-option\|<tech>` × n, then `event\|tech-options-end` (0.13.0) | the 2nd of each month, and the day after a tech is researched | `sdash.6`, scheduled a day ahead by `sdash.1` and `sdash.7` (`on_tech_increased`), once a day at most (format 3: with the run id) |
 
 - **Diplomatic weight** (0.4.0): no log line — each month the player's event exports every

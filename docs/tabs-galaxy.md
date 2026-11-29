@@ -146,6 +146,16 @@ without one, or with a data DB from before `modifiers_json`) — 4.5.3 counts th
 the ship size, not the list (2026-11-09: Slightly Larger Starbases [4.5] makes a starport 3/2 and a
 citadel 12/6; vanilla's 41 levels are unchanged, the two agree everywhere). It also repaired the
 arkships with BPVR, whose level lists the extractor counted as 0.
+**The `all` tab's Starbases and Shipyards** (the user's ask 2026-11-29): for a nomad the Starbases
+panel splits arkships, waystations and other starbases. A waystation shows its wayline (`#n`,
+grouped by `networks()`, which matched the save's `waystation_networks` on every line seen), what
+it collects a month (≈, `waylinesOf()` without the site ranking: its built modules' picks), what
+it holds, how full, ⇢ / highlighted while a logistic ship collects it, and ◉ a Logistics Hub
+(`waystation_logistics_hub`), which also names the line's hub (the roaming tab shows the real hub
+instead of the guessed collection point where one exists). Below, the logistic ships with cargo or
+under way (`Snapshot.logistics`, READER 89). The Shipyards panel lists each arkship: capacity and
+the ships in its colony's queue, capital ships by its station (`Station.stationShip` =
+`Arkship.shipId`, READER 89).
 **Starbase planner** (same tab, `#lib/starbasePlanner.ts` pure, `server/starbasePlanner.ts`; the
 user's ask 2026-11-09: "where in my empire and border + x would it make sense to build what —
 resources in the systems, max deposit output, effects on my colonies, e.g. push automatic
@@ -349,17 +359,31 @@ is not in the save: `federation_cohesion_growth` conditions read as unknown. Roa
 possible (level 1), its vote ≈ for (26 + 50 at cohesion ≥ 99 + 25); succession term on cooldown
 until 2248.05.07. **Presidency** row (the user's ask 2026-11-29): last change, next ≈ (a term of
 n years of 360 days from `last_succession_date`, `nextPresident()`) in months, and to whom where
-the law says; the level ETA in months too. **Envoys**: the leaders the federation's `envoy` lists
+the law says; the level ETA in months too. **Delegates** (the game's word for envoys assigned to a
+federation, the user 2026-11-29; the code keeps the save's `envoy`): the leaders the federation's `envoy` lists
 (READER 88; class `official`, `assignment=federation` — the game's Envoy assignment), ours by
 name, each worth `FEDERATION_ENVOY_BASE_EFFECT` (1) cohesion a month before traits (extracted from
 2026-11-29: "?" with an older data DB) plus the envoy-scope perks. **Associates**: by name, each
-with how it would take an invite. **Candidates** (`#lib/federationCandidates.ts` pure; the user's
+with how it would take an invite. **History** (`#lib/federationHistory.ts` pure, milestones kind
+`federation`; the user's ask 2026-11-29): between consecutive saves a law in force changed (a vote
+passed), a category cooldown began with its law unchanged (≈ a vote failed), the president (dated
+to `last_succession_date`), a level with its perks, members and associates; filtered by group.
+Companion mod 0.16.2 logs `fed-vote|passed|failed|<proposer>` (`on_federation_law_vote_succeed` /
+`_failed`): the line dates the diffed entry exactly, names the proposer and drops the ≈ (the law is
+in neither scope). **A perk can grant a pact category** (the user's find 2026-11-29): the Research
+Cooperative's `research_federation_passive` sets `research_agreement = yes` itself, and its save
+lists no research pact law; the federation's settings (`research_agreement`, `commercial_pact`,
+`free_migration`, READER 89) against the `_yes` law in force mark such a category "in effect
+anyway", and its `_no` law red: its `on_enact` switches the setting off. **Candidates** (`#lib/federationCandidates.ts` pure; the user's
 ask 2026-11-29): a sortable table of every regular empire we talk to, faded where both offers are
 surely impossible, "hide those we surely cannot offer anything" (per browser,
 `federation-hide-unavailable`; a ? never hides). What a row shows follows our intel on it
 (`common/intel_categories`): authority and ethics from intel 10, federation and overlord from 20,
 systems (the history map's owners), colonies and each area's strength as the game words it
-(Pathetic … Overwhelming, theirs against ours, `RELATIVE_POWER_*`) from 30; its ideology where we
+(Pathetic … Overwhelming, theirs against ours, `RELATIVE_POWER_*`; ≈: one ratio threshold for all
+three, which the game's own readings contradict, `docs/open-points.md` "Federation votes") from 30;
+authority, each ethic and the ideology highlighted where they are ours (an ethic at another
+strength lighter), red where they oppose (the opposite pole; a gestalt beside a non-gestalt); its ideology where we
 know that ideology and have government intel, or with `ideologiesAll`. The new cheat
 `federationNumbers` (`intel`) shows power, pops and sprawl as numbers (CountryInfo `size`, READER
 88; `pageLatest()` keeps it off every page). An empire's standing decides first: in a federation,
