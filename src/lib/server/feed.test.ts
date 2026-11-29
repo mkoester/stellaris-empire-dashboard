@@ -142,6 +142,18 @@ describe('parseLine', () => {
 		});
 	});
 
+	it('reads a federation law vote (mod 0.16.2)', () => {
+		// passed | failed, the proposer — the lines sdash.32 and .33 write
+		expect(parseLine('SDASH|2|2240.01.07|event|fed-vote|failed|Slerpanoran Hegemony')).toEqual({
+			kind: 'event',
+			event: {
+				date: '2240.01.07',
+				kind: 'fed-vote',
+				fields: ['failed', 'Slerpanoran Hegemony']
+			}
+		});
+	});
+
 	it('skips a newer mod\'s event kinds, refuses wrong field counts (a "|" in a name)', () => {
 		expect(parseLine('SDASH|2|2201.03.07|event|nonsense|x')).toBeNull();
 		expect(() => parseLine('SDASH|2|2201.03.07|event|colony-jobs|New|Hope|1|2|3')).toThrow(

@@ -272,6 +272,20 @@ export type Station = {
 	stockpile?: Resources;
 	fill?: number | null;
 	collecting?: boolean;
+	stationShip?: number; // its station ship (`station`): an arkship's `Arkship.shipId`; READER 89
+};
+
+/**
+ * A nomad's logistic ship (READER 89): any ship of ours with `variables.logistic_drop_off_fill`,
+ * which the game sets monthly (nomads.9035) — what it carries (`resources`), how full (0…1) and
+ * where its fleet goes. Roaming Cybergang 2243.08.02: six, one design, four laden.
+ */
+export type LogisticShip = {
+	fleetId: number;
+	name: string;
+	cargo: Resources;
+	fill: number;
+	route: Route;
 };
 
 /**
@@ -443,6 +457,7 @@ export type Snapshot = {
 	traderEnclaves: TraderEnclave[] | null; // since READER 11
 	score: Score | null;
 	fleets: Fleet[] | null; // military fleets
+	logistics?: LogisticShip[] | null; // a nomad's logistic ships; READER 89
 	designs: ShipDesign[] | null; // our saved designs and those our ships use (READER 53)
 	idleLeaders: { id: number; class: string; name: string }[] | null; // hired, without a post
 	traditions: string[] | null; // adopted traditions, in pick order (adopt and finish included)
@@ -587,7 +602,14 @@ export type Snapshot = {
 };
 
 export type MilestoneLogKind =
-	'colony' | 'war-started' | 'war-ended' | 'leader-died' | 'ruler' | 'combat' | 'system-entered'; // mod 0.10.0: a ship's first entry into a system
+	| 'colony'
+	| 'war-started'
+	| 'war-ended'
+	| 'leader-died'
+	| 'ruler'
+	| 'combat'
+	| 'system-entered' // mod 0.10.0: a ship's first entry into a system
+	| 'fed-vote'; // mod 0.16.2: a federation law vote passed or failed, and who proposed it
 /** Spending the budget does not book (mod 0.3.0): what and where, not the item or its cost. */
 export type SpendLogKind =
 	| 'district-queued'
@@ -1080,6 +1102,9 @@ export type Federation = {
 	cooldowns: { modifier: string; until: string }[]; // timed modifiers (law category cooldowns)
 	equalVoting: boolean | null; // `equal_voting_power`: one vote each, else diplomatic weight
 	failedVoteHalfPrice: boolean;
+	// what is in effect, whichever way (a law, or a perk such as the Research Cooperative's
+	// `research_federation_passive`, which sets `research_agreement` itself); READER 89
+	settings?: { researchAgreement: boolean; commercialPact: boolean; freeMigration: boolean };
 	succession: { type: string | null; term: string | null; last: string | null };
 	start: string | null;
 };

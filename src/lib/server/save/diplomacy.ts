@@ -146,6 +146,11 @@ export function ourFederation(
 		),
 		equalVoting: yesNo(p.equal_voting_power),
 		failedVoteHalfPrice: isYes(p.failed_vote_half_price),
+		settings: {
+			researchAgreement: isYes(p.research_agreement),
+			commercialPact: isYes(p.commercial_pact),
+			freeMigration: isYes(p.free_migration)
+		},
 		succession: {
 			type: strOrNull(p.succession_type),
 			term: strOrNull(p.succession_term),

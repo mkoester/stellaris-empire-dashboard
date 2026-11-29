@@ -450,11 +450,18 @@
 		)}
 	/>
 {:else if id === 'starbases'}
-	<Starbases stations={data.latest.stations ?? []} date={data.latest.date} />
+	<Starbases
+		stations={data.latest.stations ?? []}
+		date={data.latest.date}
+		waystations={data.waystations ?? null}
+		logistics={data.latest.logistics ?? []}
+	/>
 {:else if id === 'shipyards'}
 	<Shipyards
 		stations={data.latest.stations ?? []}
 		megas={data.latest.megaShipyards ?? []}
+		arkships={data.latest.arkships ?? []}
+		colonies={data.latest.colonies ?? []}
 		researched={data.latest.progress?.researched ?? []}
 		date={data.latest.date}
 	/>

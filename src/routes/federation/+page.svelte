@@ -76,6 +76,30 @@
 		form: 'form a federation with',
 		join: 'ask to join theirs'
 	};
+	// --- history: the branch's `federation` milestones (#lib/federationHistory.ts), newest first ---
+	const HISTORY_GROUPS = [
+		{ id: 'laws', label: 'laws and votes' },
+		{ id: 'presidents', label: 'presidents' },
+		{ id: 'levels', label: 'levels' },
+		{ id: 'members', label: 'members and associates' }
+	] as const;
+	type HistoryGroup = (typeof HISTORY_GROUPS)[number]['id'];
+	const groupOf = (label: string): HistoryGroup =>
+		/law passed|vote (passed|failed)/.test(label)
+			? 'laws'
+			: /president/.test(label)
+				? 'presidents'
+				: /level/.test(label)
+					? 'levels'
+					: 'members';
+	let historyShown = $state<Record<HistoryGroup, boolean>>({
+		laws: true,
+		presidents: true,
+		levels: true,
+		members: true
+	});
+	const history = $derived(data.milestones.filter((m) => m.kind === 'federation').toReversed());
+	const shownHistory = $derived(history.filter((m) => historyShown[groupOf(m.label)]));
 	// --- candidates (#lib/federationCandidates.ts) ---
 	type CandidateRow = NonNullable<typeof v>['candidates'][number];
 	const HIDE_KEY = 'federation-hide-unavailable';
@@ -95,6 +119,8 @@
 		superior: 'text-red-600',
 		overwhelming: 'text-red-600'
 	};
+	const STEP_NOTE =
+		'theirs against ours, one ratio threshold for every area (RELATIVE_POWER_*): the game rates each area its own way, so a step may differ (docs/open-points.md)';
 	const STEP_RANK: Record<string, number> = {
 		pathetic: 0,
 		inferior: 1,
@@ -116,6 +142,15 @@
 		]
 			.filter(Boolean)
 			.join(', ') || '–';
+	const MATCH_SCORE: Record<string, number> = { same: 2, near: 1, opposed: -2, none: 0 };
+	const MATCH_TONE: Record<string, string> = {
+		same: 'rounded bg-green-100 px-1 text-green-900 dark:bg-green-900 dark:text-green-100',
+		near: 'rounded bg-green-50 px-1 text-green-800 dark:bg-green-950 dark:text-green-200',
+		opposed: 'text-red-600',
+		apart: 'text-red-600'
+	};
+	const authorityName = (k: string) => pretty(k.replace(/^auth_/, ''));
+	const ethicName = (k: string) => pretty(k.replace(/^ethic_/, ''));
 	const chanceValue = (x: Chance) =>
 		x.possible === false ? -10000 : (x.offer?.total ?? (x.applies ? -5000 : null));
 	const stepValue = (c: CandidateRow, a: Area) =>
@@ -151,14 +186,28 @@
 		{
 			id: 'authority',
 			label: 'Authority',
-			value: (c) => (c.authority ? pretty(c.authority.replace(/^auth_/, '')) : null)
+			value: (c) => (c.authority ? authorityName(c.authority.key) : null),
+			cell: authorityCell,
+			title: 'highlighted: ours; red: a gestalt beside a non-gestalt empire (they share no ethics)'
 		},
 		{
 			id: 'ethics',
 			label: 'Ethics',
-			value: (c) => c.ethics?.map((e) => pretty(e.replace(/^ethic_/, ''))).join(', ') ?? null
+			// most shared first: each shared ethic 2, our pole at another strength 1, an opposite −2
+			value: (c) =>
+				c.ethics ? c.ethics.reduce((t, e) => t + (MATCH_SCORE[e.match ?? 'none'] ?? 0), 0) : null,
+			cell: ethicsCell,
+			desc: true,
+			title:
+				'highlighted: an ethic we hold; lighter: our ethic at another strength; red: the opposite of ours (opposing ethics cost the federation cohesion)'
 		},
-		{ id: 'ideology', label: 'Ideology', value: (c) => c.ideology },
+		{
+			id: 'ideology',
+			label: 'Ideology',
+			value: (c) => c.ideology?.name ?? null,
+			cell: ideologyCell,
+			title: 'highlighted: our ideology'
+		},
 		{ id: 'systems', label: 'Systems', value: (c) => c.systems, right: true, desc: true },
 		{ id: 'colonies', label: 'Colonies', value: (c) => c.colonies, right: true, desc: true },
 		...(data.numbers
@@ -181,19 +230,26 @@
 			: []),
 		{
 			id: 'military',
-			label: 'Military',
+			label: '≈ Military',
 			value: (c) => stepValue(c, 'military'),
 			cell: militaryCell,
 			desc: true
 		},
 		{
 			id: 'economy',
-			label: 'Economy',
+			label: '≈ Economy',
 			value: (c) => stepValue(c, 'economy'),
 			cell: economyCell,
 			desc: true
 		},
-		{ id: 'tech', label: 'Tech', value: (c) => stepValue(c, 'tech'), cell: techCell, desc: true },
+		{
+			id: 'tech',
+			label: '≈ Tech',
+			value: (c) => stepValue(c, 'tech'),
+			cell: techCell,
+			desc: true,
+			title: STEP_NOTE
+		},
 		{ id: 'intel', label: 'Intel', value: (c) => c.intel, right: true, desc: true }
 	]);
 </script>
@@ -293,9 +349,9 @@
 						</dd>
 						<dt
 							class="cursor-help text-gray-500 underline decoration-dotted"
-							title="leaders assigned to the federation (the game's Envoy assignment)"
+							title="envoys assigned to the federation: the game calls them delegates"
 						>
-							Envoys
+							Delegates
 						</dt>
 						<dd>
 							{#if v.envoys.length}{v.envoys.map((e) => e.name).join(', ')}{:else}none assigned{/if}
@@ -424,6 +480,35 @@
 		{/if}
 	</div>
 
+	{#if f}
+		<h2 class="mb-2 text-xl font-semibold">History</h2>
+		<section class="mb-6 rounded border border-gray-200 p-3 text-sm dark:border-gray-800">
+			<p class="mb-2 text-gray-500">
+				What changed between saves, dated to the first save that shows it (a presidency to its day).
+				A law that changed means a vote passed; ≈ a vote failed: a category's cooldown began with
+				its law unchanged.
+			</p>
+			<div class="mb-2 flex flex-wrap gap-3">
+				{#each HISTORY_GROUPS as g (g.id)}
+					<label class="flex items-center gap-1">
+						<input type="checkbox" bind:checked={historyShown[g.id]} />
+						{g.label} ({history.filter((m) => groupOf(m.label) === g.id).length})
+					</label>
+				{/each}
+			</div>
+			{#if shownHistory.length}
+				<ul class="space-y-0.5">
+					{#each shownHistory as m, i (i)}
+						<li>
+							<span class="text-gray-500 tabular-nums">{m.date}</span>
+							<span class="ml-2">{m.label.replace(/^federation:? ?/, '')}</span>
+						</li>
+					{/each}
+				</ul>
+			{:else}<p class="text-gray-500">Nothing yet.</p>{/if}
+		</section>
+	{/if}
+
 	<h2 class="mb-2 text-xl font-semibold">Candidates</h2>
 	<section class="mb-6 rounded border border-gray-200 p-3 text-sm dark:border-gray-800">
 		{#if !v.candidates.length}
@@ -501,6 +586,23 @@
 		>
 			?
 		</span>{/if}{/snippet}
+{#snippet authorityCell(c: CandidateRow)}{#if c.authority}<span
+			class={MATCH_TONE[c.authority.match ?? ''] ?? ''}
+		>
+			{authorityName(c.authority.key)}
+		</span>{/if}{/snippet}
+{#snippet ethicsCell(c: CandidateRow)}{#each c.ethics ?? [] as e, i (e.key)}{#if i}<span
+				class="mr-1"
+			>
+				,
+			</span>{/if}<span class={MATCH_TONE[e.match ?? ''] ?? ''}>
+			{ethicName(e.key)}
+		</span>{/each}{/snippet}
+{#snippet ideologyCell(c: CandidateRow)}{#if c.ideology}<span
+			class={c.ideology.ours ? MATCH_TONE.same : ''}
+		>
+			{c.ideology.name}
+		</span>{/if}{/snippet}
 {#snippet firstCell(c: CandidateRow)}{@render chanceCell(c.first, c.kind, c.id)}{/snippet}
 {#snippet associationCell(c: CandidateRow)}{@render chanceCell(c.association, null, c.id)}{/snippet}
 {#snippet standingCell(c: CandidateRow)}{#if c.federation === undefined}<span
@@ -522,6 +624,12 @@
 	{#each cats as c (c.category)}
 		<div class="mb-3">
 			<h3 class="font-semibold">{c.name}</h3>
+			{#if c.granted}
+				<p class="ml-2 text-xs text-green-700 dark:text-green-400">
+					in effect anyway: a perk of our federation type grants it to all members — enabling it by
+					law adds nothing
+				</p>
+			{/if}
 			<ul class="ml-2">
 				{#each c.laws as l (l.key)}
 					<li
@@ -529,6 +637,14 @@
 						title={later(l) ? 'not open to us yet: our federation level is too low' : undefined}
 					>
 						<span class={STATE[l.state].tone} title={l.description ?? ''}>{l.name}</span>
+						{#if c.granted && l.state !== 'in_force' && /_no$/.test(l.key)}
+							<span
+								class="text-xs text-red-600"
+								title="its on_enact sets the federation setting to no (4.6 common/federation_laws)"
+							>
+								passing it switches off what the perk grants
+							</span>
+						{/if}
 						{#if l.state !== 'in_force'}
 							<span class="text-xs text-gray-500">{stateText(l)}</span>
 							{#if l.outlook}

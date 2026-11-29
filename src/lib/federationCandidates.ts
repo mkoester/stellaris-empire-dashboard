@@ -1,4 +1,5 @@
 import { levelOf } from './diplomacy.ts';
+import type { EthicAxis } from './types.ts';
 import type { Offer } from './federationAccept.ts';
 import { relativeStep, type Power, type PowerRules } from './federationVotes.ts';
 
@@ -99,4 +100,32 @@ export function withoutAdvice(c: Chance, diplomacyIntel: boolean): Chance {
 	return c.offer === null && c.possible === false && diplomacyIntel
 		? c
 		: { ...c, possible: null, why: c.applies ? null : c.why, offer: null };
+}
+
+/** How one of their ethics stands to ours: held by us, our pole at another strength, the opposite pole. */
+export type EthicMatch = 'same' | 'near' | 'opposed' | null;
+
+export function ethicMatch(
+	theirs: string,
+	ours: string[],
+	axes: Record<string, EthicAxis>
+): EthicMatch {
+	if (ours.includes(theirs)) return 'same';
+	const t = axes[theirs];
+	if (!t || t.axis === 'hive') return null;
+	for (const o of ours) {
+		const a = axes[o];
+		if (a?.axis !== t.axis) continue;
+		return Math.sign(a.pos) === Math.sign(t.pos) ? 'near' : 'opposed';
+	}
+	return null;
+}
+
+const GESTALT = ['auth_hive_mind', 'auth_machine_intelligence'];
+
+/** Their authority against ours: the same, a gestalt beside a non-gestalt (no shared ethics), or neither. */
+export function authorityMatch(theirs: string, ours: string | null): 'same' | 'apart' | null {
+	if (!ours) return null;
+	if (theirs === ours) return 'same';
+	return GESTALT.includes(theirs) !== GESTALT.includes(ours) ? 'apart' : null;
 }

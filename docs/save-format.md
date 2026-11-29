@@ -191,7 +191,14 @@ type="swaystation_<kind>"`, `modules` only, `variables.waystation_collection_fil
   `4294967295` (no primary starbase) or its owner's starbase first, then the waystation — it is
   not the system's owner (READER 60). Waylines: top-level `waystation_networks.<i>.waystations = {
 <starbase ids> }` and per country `waystation_networks_manager = { waystation_networks = { <i> }
-connected_countries = { … } }`; every network was waystations one hyperlane apart. Mega Shipyards: `megastructures.<id> =
+connected_countries = { … } }`; every network was waystations one hyperlane apart. **Logistic
+  ships** (2243.08.02, READER 89): ours carry `variables.logistic_drop_off_fill` (0…1, set monthly by
+  `nomads.9035`) and their cargo as the ship's `resources`; six of one design, four laden, in fleets
+  of `ship_class=shipclass_constructor`. A starbase's `station` is its station ship: an arkship's
+  `Arkship.shipId`. **A federation's settings** (`federation_progression`: `research_agreement`,
+  `commercial_pact`, `free_migration`, `research_sharing`) are what is in effect, whichever way: the
+  Research Cooperative 2243.08.02 has `research_agreement=yes` from its passive perk and no
+  `law_category_research_pact` in `laws`. Mega Shipyards: `megastructures.<id> =
 { type owner }` — not yet seen in a save, so how its ship queue is located is a guess.
 - **Ship designs** (UNE 6 2208.01.01, 4.5.3; READER 53): the top-level `ship_design` is global
   (2389 entries, **no owner**); the player's saved designs are
