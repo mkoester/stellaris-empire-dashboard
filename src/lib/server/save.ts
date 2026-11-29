@@ -1,3 +1,4 @@
+import { beforeOldest, OLDEST } from '#lib/gameNote.ts';
 import { bypassList, historyReading } from './world.ts';
 import { readZipEntry } from './zip.ts';
 import { fillEmptyValues, isEmptyValueError } from './save/emptyValues.ts';
@@ -194,8 +195,9 @@ export async function readSave(
 	const jomini = await (parser ??= Jomini.initialize());
 	const meta = readZipEntry(zip, 'meta');
 	const gamestate = readZipEntry(zip, 'gamestate');
+	let raw: RawSave;
 	try {
-		return withNames(data.prescriptedNames, () => query(jomini, meta, gamestate));
+		raw = withNames(data.prescriptedNames, () => query(jomini, meta, gamestate));
 	} catch (e) {
 		// a key with nothing after its `=`: read again with `""` there (`save/emptyValues.ts`)
 		if (!isEmptyValueError(e)) throw e;
@@ -204,8 +206,14 @@ export async function readSave(
 		console.warn(
 			`${name}: ${m.count + g.count} empty values read as "" (keys: ${[...new Set([...m.keys, ...g.keys])].join(', ')})`
 		);
-		return withNames(data.prescriptedNames, () => query(jomini, m.text, g.text));
+		raw = withNames(data.prescriptedNames, () => query(jomini, m.text, g.text));
 	}
+	// a save of a game no release was built for: said in the log a player pastes (4.1.7, 2026-11-29)
+	if (beforeOldest(raw.meta.version))
+		console.warn(
+			`${name}: written by ${raw.meta.version}, before ${OLDEST}: expect gaps and errors`
+		);
+	return raw;
 }
 
 function query(jomini: Jomini, metaText: Uint8Array, gamestate: Uint8Array): RawSave {

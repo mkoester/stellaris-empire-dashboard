@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- The warning for a game the release was not built for also goes by the campaign's saves: a save
+  written by another game version (a 4.1.7 save in Steam Cloud) says so above every page, and
+  reading a save from before 4.5 says so in the log.
+
 ## [0.1.34] - 2026-11-28
 
 A maintenance release for players who stay on Stellaris 4.5. For 4.6, use 0.2.3 or newer.
