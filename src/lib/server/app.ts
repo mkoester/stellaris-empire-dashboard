@@ -557,10 +557,17 @@ async function run() {
 			if (r.isNew) modsMayHaveChanged(campaignOf(saveDir, r.file));
 		},
 		onError: (file, e) => console.error(`cannot ingest ${file}:`, e),
-		prepare: async (campaign) =>
-			(await state.data!.ensure(campaignData(campaign).mods)).data.gameData,
+		prepare: async (campaign) => {
+			const { gameData } = (await state.data!.ensure(campaignData(campaign).mods)).data;
+			// only what reading needs, as it is copied to a parse worker with every save
+			return { prescriptedNames: gameData.prescriptedNames, entryEvents: gameData.entryEvents };
+		},
 		reader: (campaign) => readerOf(campaign)
 	});
+	const reading = state.watcher.reading();
+	console.log(
+		`save reading: ${reading.workers ? `${reading.workers} parse workers` : 'on the main thread'} (${availableParallelism()} cores available), ${reading.campaigns} campaign${reading.campaigns === 1 ? '' : 's'} at once in the background (config.json in ${appDir()})`
+	);
 	// after the backfill, so the note carries the latest game date
 	noteModVersions(
 		store,
