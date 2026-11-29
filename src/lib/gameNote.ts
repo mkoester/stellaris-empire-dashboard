@@ -28,40 +28,53 @@ const compare = (a: [number, number], b: [number, number]) => a[0] - b[0] || a[1
 export const isBeta = (branch: string | null): branch is string =>
 	branch !== null && branch !== 'public' && !/^\d+(\.\d+)+$/.test(branch);
 
+/** Whether `version` is before `OLDEST`: no release was built for it, most likely nothing works. */
+export const beforeOldest = (version: string | null): boolean => {
+	const have = minorOf(version);
+	return !!have && compare(have, minorOf(OLDEST)!) < 0;
+};
+
 const STEAM_UPDATE = 'Update the game in Steam (Properties → Betas → None)';
 
 /**
  * What to tell a player whose game is `version` (`v4.5.4`, from `launcher-settings.json`) on
  * Steam branch `branch` (null off Steam), for a release built for `target` (`v4.6.*`); null when
  * it fits. One note, the version's before the branch's: a rollback is a branch too
- * (Steam's `BetaKey` is the version, `"4.5.4"`, 2026-11-28). Pure.
+ * (Steam's `BetaKey` is the version, `"4.5.4"`, 2026-11-28). `of` is what the version is read
+ * from: the install, or the shown campaign's newest save (`save`, its `meta`), which names the
+ * game that wrote it even when the install's version reads fine. Pure.
  */
 export function gameNote(
 	version: string | null,
 	branch: string | null,
-	target: string
+	target: string,
+	of: 'game' | 'save' = 'game'
 ): GameNote | null {
 	const note = (text: string, releases = false): GameNote => ({ text, releases });
 	const have = minorOf(version);
 	const want = minorOf(target);
 	const oldest = minorOf(OLDEST)!;
+	const is =
+		of === 'save'
+			? `This campaign's saves are from the game's ${version}`
+			: `The game is ${version}`;
 	if (have && want) {
 		const built = `This dashboard is built for the game's ${want.join('.')}`;
 		if (compare(have, oldest) < 0)
 			return note(
-				`The game is ${version}. ${built}, and versions before ${OLDEST} will most likely not ` +
+				`${is}. ${built}, and versions before ${OLDEST} will most likely not ` +
 					`work: the game data may fail to extract and saves fail to read. ${STEAM_UPDATE}.`
 			);
 		if (compare(have, want) < 0)
 			return note(
-				`The game is ${version}. ${built}: names, numbers or whole tabs may be missing or ` +
+				`${is}. ${built}: names, numbers or whole tabs may be missing or ` +
 					`wrong. An earlier release of the dashboard is built for ${have.join('.')}: find it ` +
 					`among the releases on GitHub. Or ${STEAM_UPDATE.replace(/^U/, 'u')}.`,
 				true
 			);
 		if (compare(have, want) > 0)
 			return note(
-				`The game is ${version}. ${built}: what the newer game changed may be missing or ` +
+				`${is}. ${built}: what the newer game changed may be missing or ` +
 					'wrong until a dashboard release for it: look among the releases on GitHub.',
 				true
 			);

@@ -42,6 +42,7 @@ import { shownNode } from '#lib/server/branch.ts';
 import { settleTab } from '#lib/server/settle.ts';
 import { slaveTab } from '#lib/server/slaveTab.ts';
 import { highwayTab } from '#lib/server/highwayTab.ts';
+import { saveWarning } from '#lib/server/saveNote.ts';
 import { emptyTabsAt } from '#lib/server/tabData.ts';
 import { galaxyRings } from '#lib/server/quadrants.ts';
 import { ownMapAt } from '#lib/server/ownMap.ts';
@@ -133,9 +134,10 @@ export function load({ url }) {
 			const f = unsupportedFeed();
 			return f && { ...f, ...FEED_FORMATS };
 		})(),
-		// a game version or Steam beta the release was not built for (`#lib/gameNote.ts`); a dev
-		// checkout of `open-beta` is built for its beta, so only release builds say so
-		gameNote: isRelease(__APP_VERSION__) ? gameWarning() : null,
+		// a game version or Steam beta the release was not built for (`#lib/gameNote.ts`), the
+		// install's, else the campaign's saves'; a dev checkout of `open-beta` is built for its
+		// beta, so only release builds say so
+		gameNote: isRelease(__APP_VERSION__) ? (gameWarning() ?? saveWarning(campaign, head)) : null,
 		// the save being played, so a page pinned to it keeps following the game
 		head,
 		// the planner's goals at the node shown (for "+ goal" buttons) and how many need attention
