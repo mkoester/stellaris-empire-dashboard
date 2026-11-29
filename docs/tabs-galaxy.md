@@ -146,6 +146,19 @@ without one, or with a data DB from before `modifiers_json`) — 4.5.3 counts th
 the ship size, not the list (2026-11-09: Slightly Larger Starbases [4.5] makes a starport 3/2 and a
 citadel 12/6; vanilla's 41 levels are unchanged, the two agree everywhere). It also repaired the
 arkships with BPVR, whose level lists the extractor counted as 0.
+**The `all` tab's Starbases and Shipyards** (the user's ask 2026-11-29): for a nomad the Starbases
+panel splits arkships, waystations and other starbases. A waystation shows its wayline (`#n`,
+grouped by `networks()`, which matched the save's `waystation_networks` on every line seen), what
+it collects a month (≈, `waylinesOf()` without the site ranking: its built modules' picks), what
+it holds, how full, ⇢ / highlighted while a logistic ship collects it, and ◉ a Logistics Hub
+(`waystation_logistics_hub`), which also names the line's hub (the roaming tab shows the real hub
+instead of the guessed collection point where one exists). Below, the logistic ships with cargo or
+under way (`Snapshot.logistics`, READER 89). The Shipyards panel lists each arkship: capacity and
+the ships in its colony's queue, capital ships by its station (`Station.stationShip` =
+`Arkship.shipId`, READER 89). **Waylines** (between them, a nomad only; `WaylineSummary.svelte`, the
+user's ask 2026-11-29): one row per wayline — its number, how many systems, its Logistics Hub, what
+its waystations collect a month (≈, summed), what they hold, and how full: the hub's fill where one
+collects the line (the game measures the whole line there), else the fullest station's.
 **Starbase planner** (same tab, `#lib/starbasePlanner.ts` pure, `server/starbasePlanner.ts`; the
 user's ask 2026-11-09: "where in my empire and border + x would it make sense to build what —
 resources in the systems, max deposit output, effects on my colonies, e.g. push automatic
@@ -277,7 +290,8 @@ holds a pact.
   `#lib/researchSpeed.ts`): progress gained between two consecutive month-start saves ÷ the earlier
   one's research output — Planetforgers ×1.48 in every area and month (2213–2214), Roaming Korinth
   1.19 then 1.24, UNE 1.07, Yorphia 0.94. **Stored research comes on top, unboosted** (2214.02:
-  2.48 = 1.48 + 1 while points were stored), so such months are skipped. Partners' own speed is
+  2.48 = 1.48 + 1 while points were stored), so the draw — the base output, or what is left — is
+  taken off first (2026-11-28; before, such months were skipped). Partners' own speed is
   unknown: their gain is read at ×1, an upper bound. Two partners with the same tech count once (seen in game: ×1.51 with both, one tooltip line)
   (open check 30). Plain: this month's extra research (where the tech in progress is one the
   partner has — the game shows the bonus on the tech) and our measured speed. `pactIntel`: the
@@ -309,6 +323,93 @@ holds a pact.
 
 The route sends a partner's data only as far as the switches allow. `levelOf()` covers the economy
 and technology categories too (`INTEL_LEVELS`, 00_intel_levels.txt: both move together).
+
+**Federation tab** (`/federation`, `#lib/federationVotes.ts`, `#lib/federationLaws.ts`,
+`#lib/federationAccept.ts` pure, `server/federation.ts`; the user's ask 2026-11-29: "how likely
+members agree to federation laws", and laws as goals). **Our federation** (`Snapshot.federation`,
+READER 86): type, level and experience to the next (data DB `federation_type_perk.experience`),
+cohesion, president and succession, voting (one per member or diplomatic weight), envoys,
+associates. **Perks** (`#lib/federationPerks.ts`, the user's ask 2026-11-29): each held perk
+with its modifiers by whom they apply to — every member, the president, the federation, each
+envoy (data DB `federation_perk_modifier.scope`) — a triggered one with its condition, and the
+game's text for a perk without modifiers (Forgiving Votes); above them what reaches us, summed: the
+members' part, the president's while we hold it, a triggered one where its condition holds for us.
+The federation's and the envoys' parts are shown, not summed. Our federation, Members and Perks sit left, the laws right, in two
+panels side by side where there is room (`Laws`, and from War Declaration on `Laws: votes and
+treaties`; split at the middle where a version lacks that category). The level shows a bar over
+this level's XP span, the monthly gain (≈ cohesion × `FEDERATION_COHESION_TO_XP`) and the
+estimated date of the next level. **Members**: votes, personality, Relations (`relation_current`, which the game
+shows as Relations; their opinion of us is not in the save, `docs/open-points.md`); a subject of a member votes with
+it. **Laws**, per category (data DB `federation_law`, the game's order): in force, can be proposed,
+category on cooldown until (the federation's `timed_modifier`
+`federation_law_category_<x>_cooldown`, 3600 days), needs centralization N (`required_centralization`
+against the in-force centralization law's `unlocks_centralization`), not possible (`allow` false,
+`federation_level > 1` for centralization low) or may be possible (`allow` unknown). Laws for other
+types or with a failing `potential` are left out. Each law not in force shows **≈ how a vote would
+go**: per AI member the law's `ai_weight` (base + every `add` whose condition holds, in the
+voter's scope; `federation.` and `from.` leaves answered in the federation's and our scope) plus
+`FEDERATION_WEIGHT_COHESION_FACTOR` × cohesion, for at `FEDERATION_LAW_SUPPORT_THRESHOLD` (50) or
+more. A condition the save cannot answer (a crisis stage, the ruler's traits, ideology) widens the
+member's sum to a range, and the vote stays open when the range spans 50. `relative_power` is
+weighed from the three powers × `RELATIVE_POWER_*_MULT` against `RELATIVE_POWER_SUPERIOR` /
+`_OVERWHELMING` (≈, the engine's formula is not in the files). Favours that would carry an AI that
+votes against: the gap / `DIPLO_ACTION_FAVOR_AI_ACCEPTANCE_VALUE` (5, assumed per favour). A law
+passes on a majority of the votes, ours counted for; a tie fails (≈). Costs: the law's
+`enact_cohesion` once, its `cohesion_growth` a month, a failed vote −10 (−5 with
+`failed_vote_half_price`; `events/federations_vote_events.txt` fedvote.2). The cohesion growth
+is not in the save: `federation_cohesion_growth` conditions read as unknown. Roaming Cybergang
+2243.08.02 (our Research Cooperative, level 1, cohesion 100, one AI member): Low centralization not
+possible (level 1), its vote ≈ for (26 + 50 at cohesion ≥ 99 + 25); succession term on cooldown
+until 2248.05.07. **Presidency** row (the user's ask 2026-11-29): last change, next ≈ (a term of
+n years of 360 days from `last_succession_date`, `nextPresident()`) in months, and to whom where
+the law says; the level ETA in months too. **Delegates** (the game's word for envoys assigned to a
+federation, the user 2026-11-29; the code keeps the save's `envoy`): the leaders the federation's `envoy` lists
+(READER 88; class `official`, `assignment=federation` — the game's Envoy assignment), ours by
+name, each worth `FEDERATION_ENVOY_BASE_EFFECT` (1) cohesion a month before traits (extracted from
+2026-11-29: "?" with an older data DB) plus the envoy-scope perks. **Associates**: by name, each
+with how it would take an invite. **History** (`#lib/federationHistory.ts` pure, milestones kind
+`federation`; the user's ask 2026-11-29): between consecutive saves a law in force changed (a vote
+passed), a category cooldown began with its law unchanged (≈ a vote failed), the president (dated
+to `last_succession_date`), a level with its perks, members and associates; filtered by group.
+Companion mod 0.16.2 logs `fed-vote|passed|failed|<proposer>` (`on_federation_law_vote_succeed` /
+`_failed`): the line dates the diffed entry exactly, names the proposer and drops the ≈ (the law is
+in neither scope). **A perk can grant a pact category** (the user's find 2026-11-29): the Research
+Cooperative's `research_federation_passive` sets `research_agreement = yes` itself, and its save
+lists no research pact law; the federation's settings (`research_agreement`, `commercial_pact`,
+`free_migration`, READER 89) against the `_yes` law in force mark such a category "in effect
+anyway", and its `_no` law red: its `on_enact` switches the setting off. **Candidates** (`#lib/federationCandidates.ts` pure; the user's
+ask 2026-11-29): a sortable table of every regular empire we talk to, faded where both offers are
+surely impossible, "hide those we surely cannot offer anything" (per browser,
+`federation-hide-unavailable`; a ? never hides). What a row shows follows our intel on it
+(`common/intel_categories`): authority and ethics from intel 10, federation and overlord from 20,
+systems (the history map's owners), colonies and each area's strength as the game words it
+(Pathetic … Overwhelming, theirs against ours, `RELATIVE_POWER_*`; ≈: one ratio threshold for all
+three, which the game's own readings contradict, `docs/open-points.md` "Federation votes") from 30;
+authority, each ethic and the ideology highlighted where they are ours (an ethic at another
+strength lighter), red where they oppose (the opposite pole; a gestalt beside a non-gestalt); its ideology where we
+know that ideology and have government intel, or with `ideologiesAll`. The new cheat
+`federationNumbers` (`intel`) shows power, pops and sprawl as numbers (CountryInfo `size`, READER
+88; `pageLatest()` keeps it off every page). An empire's standing decides first: in a federation,
+a member's subject (only its overlord invites it) or someone else's; then the action's
+`possible`. **Association** (`action_offer_federation_association_status`: base −50, no scripted
+acceptance, 20 trust or good opinion) is weighed by the same engine terms. **Acceptance** (the
+`federationAdvice` spoiler, `intel`: the game shows an empire's
+acceptance only when you open the offer; without it only what diplomacy intel shows of the
+standing): invite into ours; from outside one, form one with it or ask to join, ranked by the sum of the action's base (−50), the scripted `ai_acceptance` (ideology) and
+the engine's terms from `FEDERATION_ACCEPTANCE_*` — their opinion of us × 0.1, attitude (+30 / 0 /
+−50, data DB `attitude.alliance`/`coexist`), shared rivals × 10 (both sides' `is_rival`),
+relative strength 5 per 1× we are stronger (capped at ±20, ≈), border distance × −0.1; forming,
+also the Galactic Union's `ai_weight`. Not counted: shared threat, conqueror difference, crisis. An
+invite still needs the members' vote (the invite law in force). **Federation types**: whether
+each is open to us (`allow` against our empire); switching takes the president and a unanimous
+vote. Every law, type and offer has a plan button (`federation_law`, `federation_type`,
+`federation_member`; `federation_level` from the add form). **Checked in game 2026-11-29**
+(Roaming Cybergang 2243.08.02, screenshots `screenshot_2026-11-29_18-24-41` / `18-24-49`): the
+game's Laws tab lists each member's number under Supporters or Opposition on hover, and it is
+the sum above less the threshold — Slerpanoran Hegemony "1" on Succession Type Random (26 and
+25 cohesion, less 50), "−24" on Can Subjects Join Yes (26, −25 "Has no Subjects" and 25
+cohesion, less 50); the tab shows that number. The lock colours on the laws are the centralization they need, which the tab's
+statuses match. Still open: `docs/open-points.md` "Federation votes".
 
 **Diplomacy tab** (`/diplomacy`, `#lib/diplomacy.ts` pure, `diplomacy()` and `ourIntel()` in
 `server/world.ts`; the user's ask 2026-10-23: "all the player knows(!) about all other empires"):

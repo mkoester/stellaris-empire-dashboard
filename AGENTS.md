@@ -93,7 +93,10 @@ changed line. prettier-plugin-svelte 4.2's reformat (119 files, 2026-11-22) pass
 **Read what `prettier --write` did to a Markdown list item before keeping it.** A code span
 wrapped across lines inside a list item (the federation save shape in `docs/open-points.md`,
 2026-11-23) came back with its continuation lines at column 0, out of the list. Keep such a span
-on one line of its own; Prettier leaves an over-long one alone.
+on one line of its own; Prettier leaves an over-long one alone. Two more of its rewrites
+(2026-11-29, the federation tab's docs): a wrapped line that starts with `+ ` becomes a list item,
+and `RELATIVE_POWER_*_MULT` or `FEDERATION_ACCEPTANCE_*` outside backticks turn into emphasis —
+put define and key names in backticks, and diff each file before and after `--write`.
 
 ## The dashboard DB
 
@@ -136,13 +139,22 @@ Check a change end to end against a copy of the dashboard DB, never the real one
 ingests saves and moves the head. Where the DB in use lives differs per machine (`docs/testing.md`):
 on mkTuxedoCachy the dev dashboard's (`sdash`, `scripts/dashboard.sh`'s default `--db-dir test`),
 `~/.local/share/stellaris-empire-dashboard-test/` — the current 4.6 campaign; the released zip's own
-(`~/.local/share/stellaris-empire-dashboard/`) stopped at 2026-11-22. The open-beta campaign runs
+(`~/.local/share/stellaris-empire-dashboard/`) stopped at 2026-11-22 — 4.5.4 campaigns with their 4.5.4
+data DBs in `data/`, the DB to check `maint/4.5` against (`check-pages.mjs` from a clone of it, the
+0.1.33 backport, 2026-11-28). **Copy that DB's files with `cp`, not `sqlite3 .backup`**: it is in WAL
+mode, opening it needs a `-shm` beside it, the sandbox cannot write there, and `.backup` then leaves
+an empty file without an error. The open-beta campaign runs
 on `~/.local/share/stellaris-empire-dashboard-beta-live/` (`sdash --beta --db-dir beta-live`,
 roamingcybergang, 4.6.1 beta, 2026-11-27). When unsure, `sdb <campaign>
 --db <file>` on each: the one with the newest "recorded" is in use. **A dev run with `STELLARIS_DATA_DB` is unmodded**, so a mod's techs or buildings show as raw
 keys without cost: not a dashboard gap. To check mod content, point it at the campaign's own data
 DB, `<XDG data>/stellaris-empire-dashboard/data/stellaris-v<version>-<hash>.sqlite` (its `meta`
-row `mods` lists them; Ancient Highway's techs, 2026-11-28). New save shapes come from
+row `mods` lists them; Ancient Highway's techs, 2026-11-28). It also lags `develop`'s extraction:
+the checked-in `stellaris.sqlite` had no `game_define` (2026-11-29), so the federation tab's level ETA
+and every strength step read `?` — check a page that reads defines on the campaign's data DB. **To
+check a reader change on a real save, give the dev server a copy made with `cp -p`**: a copy with a
+new mtime is a new observation (`record()`, logged `seen node`) and stores nothing; with the mtime
+kept it is a re-read (`refresh()`, `re-read node`) that replaces the stored reading. New save shapes come from
 throwaway games with console cheats, never the real campaign, against a separate `DASHBOARD_DB`.
 
 **A reader test's fixture that names a save is copied from that save** (`grep -n -a` the key in
@@ -154,10 +166,16 @@ after editing a test too (a readonly `as const` literal reached a commit, 2026-1
 
 Checks: `node_modules/.bin/svelte-kit sync && node_modules/.bin/svelte-check --tsconfig ./tsconfig.json`,
 `node_modules/.bin/vitest run`, `node_modules/.bin/prettier --check . && node_modules/.bin/eslint .`
-(why not `pnpm <script>`: "Sandbox notes"). ESLint reads the types for `src/**/*.ts` (floating
+(why not `pnpm <script>`: "Sandbox notes"). **Run `node scripts/build-save-worker.mjs` before
+`vitest`** after a change to anything the save reader imports: `pnpm dev`/`test` build the parse
+worker bundle (`build/server/chunks/save-worker.mjs`) first, the bare `vitest` does not, and a
+watcher test with `parallelWorkers` then parses with the stale bundle. ESLint reads the types for `src/**/*.ts` (floating
 promises, `switch` exhaustiveness) and takes about 35 s. **A promise started and left alone needs a
 `.catch`** — a rejection nobody handles ends the Node process — and a `switch` over a union names
-every member.
+every member. **That includes a promise started now and awaited later** (ESLint does not see it):
+the parallel save reading started every parse up front and awaited them in order, so one broken
+save failing while an earlier one still parsed ended the process (2026-11-29); settle such a
+promise at once (`settle()` in `watch.ts`).
 
 **A change to a page or a component checks every page's server render**: `node
 scripts/check-pages.mjs --db <dashboard.sqlite> --data <stellaris.sqlite>` (`pnpm check:pages` with
@@ -223,7 +241,9 @@ differs by empire goes in `CardVariants`, not in a second lookup. Details: `docs
 
 The tabs show what the game's own panels show. Everything beyond that is a profile switch in ⚙
 (`Display`), off by default and labelled as a spoiler or as cheating (the list and the story:
-`docs/tabs-shell.md`).
+`docs/tabs-shell.md`). **What a reload would show is a spoiler; what sits in the save before the game
+shows it is a cheat** (the user, 2026-11-29): a fired event window's options are a spoiler, a
+scheduled event (`delayed_event`) and its outcome a cheat.
 
 **A tab is dimmed by the rule its page shows rows by** (`#lib/tabData.ts` calls the page's own
 predicate, e.g. `whyOf()`): a separate "has data" test drifted — the contracts tab was greyed for
@@ -254,6 +274,14 @@ empires is dropped there too: `contracts` reached every page with its issuers' n
 by grepping every tab's HTML and `__data.json` on a DB copy for an open contact's real name.
 Never show an empire by its id: one without a known name is "unknown empire", and a save-made
 name built from other empires' names (a war's) only where every one of them is known.
+
+**`countries` holds the other empires, never ours**: our authority and ethics are in
+`government` (its keys), our ideology in `ideologies` — the candidates' highlights read nothing
+while they looked us up there (2026-11-29). **Another empire's `Facts` leave lists null** (`aiFacts()` in `#lib/government.ts`: traditions,
+perks, techs, flags are unknown, behind a cast): a trigger leaf that reads a `Facts` list must take
+null as unknown. `has_active_tradition` threw on the first diplomatic action's `possible` read with
+them (2026-11-29). **"Opinion" in the save readers is `relation_current`**, the game's Relations,
+not its opinion: `docs/open-points.md`.
 
 **Every value or worth is in trade** (the user's rule, 2026-11-16): `valueOf()` with
 `valuesOf(snaps)` (`#lib/value.ts`, `server/unitCosts.ts`) — the market's base price, else what a
@@ -337,7 +365,12 @@ which also matches the Bash command's own shell and ends it (exit 143). **Start
 killing it leaves Vite holding the port — the next start in the same command failed "Port 5199
 is already in use" and a check of it read nothing (2026-10-31). For checks that extract, set
 `XDG_DATA_HOME=$TMPDIR/xdg` with `STELLARIS_GAME_DIR` + `STELLARIS_EXTRACTOR`, so the real data
-folder stays untouched; count `extracting game data` lines in the log per start.
+folder stays untouched; count `extracting game data` lines in the log per start. **A bare `vite
+dev` reads saves with the last built parse worker** (`build/server/chunks/save-worker.mjs`, which
+`pnpm dev` rebuilds first): after a reader change run `node scripts/build-save-worker.mjs` before
+it, or the re-read stores the old reader's output under the new `READER` and never reads it again
+(2026-11-29, the dig sites' new fields). A bare `vite build` deletes that bundle: `pnpm build`, or
+`node scripts/build-save-worker.mjs` after it.
 
 - **`pnpm install` / `pnpm add` must run outside the sandbox** (`! pnpm install`): pnpm 12 fails to
   take its store lock (`pnpm-store-operation-locks: Operation not permitted`) even with the store in

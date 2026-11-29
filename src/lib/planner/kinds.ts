@@ -1,4 +1,5 @@
 import type { BuildingNeeds } from '#lib/buildingWays.ts';
+import type { FederationPlan } from '#lib/federationLaws.ts';
 import { contactStage } from '#lib/format.ts';
 import { colonyActiveBuildings } from '#lib/buildings.ts';
 import { MEGA_RULES, stagePrefix } from '#lib/megastructures.ts';
@@ -24,6 +25,7 @@ export const GROUPS = [
 	{ id: 'focus', name: 'Focus' },
 	{ id: 'situations', name: 'Frontier & situations' },
 	{ id: 'government', name: 'Government & ethics' },
+	{ id: 'federation', name: 'Federation' },
 	{ id: 'other', name: 'Other' }
 ] as const;
 export type Group = (typeof GROUPS)[number]['id'];
@@ -57,6 +59,7 @@ export type PlanCtx = {
 		| 'civicAuthority'
 		| 'perkTrees'
 		| 'perkRules'
+		| 'federations'
 	>;
 	possible: (t: GameData['techRequirements'][string]['potential']) => boolean | null;
 	reach: string[]; // techs within reach (`inReach`)
@@ -70,6 +73,8 @@ export type PlanCtx = {
 	// no condition known (a data DB before 2026-11-27)
 	buildingNeeds?: (building: string) => BuildingNeeds | null;
 	techCost?: (tech: string) => number | null; // what a tech costs this empire now (`techCost`)
+	// our federation's laws, types and offers as the federation tab reads them (latest save only)
+	federation?: FederationPlan;
 	// what the branch's saves listed at any time (for "seen, then gone": anomalies, dig sites …)
 	seen: { anomalies: number[]; digSites: number[]; situations: string[]; contacts: number[] };
 };
@@ -692,6 +697,85 @@ export const KINDS: Record<string, Kind> = {
 					? { state: 'done' }
 					: { state: 'open' }
 	},
+	federation_law: {
+		group: 'federation',
+		name: 'federation law in force',
+		fields: ['law'],
+		label: (t, c) => c.data.federations.laws[s(t, 'law')]?.name ?? pretty(s(t, 'law')),
+		check: (t, c) => {
+			const fed = c.latest.federation;
+			if (!fed) return { state: 'blocked', why: 'not in a federation' };
+			const law = s(t, 'law');
+			const cat = c.data.federations.laws[law]?.category;
+			if (cat && fed.laws[cat] === law) return { state: 'done' };
+			const st = c.federation?.laws[law];
+			if (!st) return { state: 'blocked', why: 'not a law of our federation’s type' };
+			const why = st.outlook ?? undefined;
+			switch (st.state) {
+				case 'in_force':
+					return { state: 'done' };
+				case 'cooldown':
+					return { state: 'open', waiting: true, why: `category on cooldown until ${st.until}` };
+				case 'centralization':
+					return { state: 'open', waiting: true, why: `needs centralization ${st.needs}` };
+				case 'level':
+					return { state: 'open', waiting: true, why: `needs federation level ${st.needs}` };
+				case 'blocked':
+					return { state: 'blocked', why: st.why ?? 'not possible now' };
+				case 'unknown':
+					return { state: 'open', why: why ? `may be possible; ${why}` : 'may be possible' };
+				case 'proposable':
+					return { state: 'open', why };
+			}
+		}
+	},
+	federation_type: {
+		group: 'federation',
+		name: 'federation type',
+		fields: ['type'],
+		label: (t, c) => c.data.federations.types[s(t, 'type')]?.name ?? pretty(s(t, 'type')),
+		check: (t, c) => {
+			const fed = c.latest.federation;
+			if (fed?.type === s(t, 'type')) return { state: 'done' };
+			if (c.federation?.typeAllowed[s(t, 'type')] === false)
+				return { state: 'blocked', why: 'not open to us' };
+			if (!fed) return { state: 'open', why: 'form a federation of this type' };
+			return c.federation?.president === false
+				? { state: 'blocked', why: 'only the president proposes a new type' }
+				: { state: 'open', why: 'a unanimous vote of the members' };
+		}
+	},
+	federation_level: {
+		group: 'federation',
+		name: 'federation level',
+		fields: ['tier'],
+		label: (t) => `level ${n(t, 'tier')}`,
+		check: (t, c) => {
+			const fed = c.latest.federation;
+			if (!fed) return { state: 'blocked', why: 'not in a federation' };
+			if (fed.level >= n(t, 'tier')) return { state: 'done' };
+			const next = c.federation?.nextLevel;
+			return next && next.level === n(t, 'tier') && next.experience > 0
+				? { state: 'progress', percent: Math.min(99, (100 * fed.experience) / next.experience) }
+				: { state: 'open', why: `level ${fed.level} now` };
+		}
+	},
+	federation_member: {
+		group: 'federation',
+		name: 'federation member',
+		fields: ['country'],
+		label: (t, c) => c.country(n(t, 'country')),
+		check: (t, c) => {
+			const fed = c.latest.federation;
+			if (fed?.members.includes(n(t, 'country'))) return { state: 'done' };
+			const o = c.federation?.offers[n(t, 'country')];
+			const how = fed ? 'invite them' : 'form a federation with them';
+			return {
+				state: 'open',
+				why: o ? `${how}: ≈ ${o.total > 0 ? '+' : ''}${Math.round(o.total)} acceptance` : how
+			};
+		}
+	},
 	free: {
 		group: 'other',
 		name: 'anything (ticked off by hand)',
@@ -837,7 +921,10 @@ const SOURCE: Record<string, string> = {
 	'building.planet': 'colonies',
 	'station_building.building': 'starbaseBuildings',
 	'station_module.module': 'modules',
-	'government_type.key': 'govtype'
+	'government_type.key': 'govtype',
+	'federation_law.law': 'fedlaw',
+	'federation_type.type': 'fedtype',
+	'federation_level.tier': 'fedlevel'
 };
 export const sourceOf = (kind: string, field: string) => SOURCE[`${kind}.${field}`] ?? field;
 

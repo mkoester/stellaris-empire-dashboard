@@ -4,6 +4,93 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.4] - 2026-11-29
+
+### Added
+
+- A **Federation tab**: our federation's type, level, cohesion, president and members, and every
+  law by category — in force, open to a vote, on cooldown, or waiting for more centralization — with
+  an estimate (≈) of how each member would vote, the favours that would carry a member against it,
+  and what passing or failing costs in cohesion. With the new spoiler switch "Federation: whom to
+  invite …" (⚙, Diplomacy and trade) it ranks the empires we talk to by how they would take an
+  invitation, a new federation or our request to join theirs. The estimates need the data of
+  extraction 0.1.29 or later.
+- The federation tab's candidates: every empire we talk to in a sortable table — whether we could
+  invite it or offer it association and how it would take it, its federation or overlord,
+  authority, ethics, ideology, size and strength in each area, each as far as our intel goes, with
+  a filter for those we surely cannot offer anything. A new cheat switch shows their exact numbers.
+- The federation tab's history: law votes passed (and ≈ failed), presidents, levels and members,
+  by date; with the companion mod (0.16.2) each vote is dated to its day and names its proposer.
+- The federation tab says when a perk already grants a pact (a Research Cooperative's research
+  agreements) and warns that passing its "Disabled" law switches that off.
+- The candidates highlight the authority, ethics and ideology we share, and the opposing ethics.
+- The `all` tab's new Waylines panel (nomads): each wayline with its systems, Logistics Hub, what
+  it collects a month, what it holds and how full it is.
+- The `all` tab: a nomad's arkships are listed as shipyards, and its starbases split into
+  arkships and waystations — each waystation with its wayline, Logistics Hub and what it collects
+  a month — with the logistic ships under way and their cargo.
+- The federation tab names our delegates and what they bring, lists our associates with how each
+  would take an invite, says when the presidency changes next and in how many months the
+  federation's next level comes.
+- The frontier tab's dig sites say whether we may excavate each one now, and why not: another
+  empire digging there, or a system in an empire's space without Frontier Archaeology, a research
+  agreement with it or it being our subject; a checkbox hides the ones we cannot dig.
+- The federation tab lists each perk with what it does — for every member, the president, the
+  federation, each envoy — and sums what of it reaches us.
+- Planner goals for federations: a law in force, a federation type, a level, an empire as a member.
+- Upcoming lists when the federation's presidency changes next and, where the succession law says
+  (rotation, or random with one other member), who takes over; and when it gains or loses a level
+  at its present cohesion.
+- An event waiting for your choice: the frontier tab's Events panel shows the event window open in
+  the latest save, with the empire asking and the species it is about. With the new spoiler switch
+  "Show what an event's options do" (⚙, Events) it shows what each offered option does, hidden
+  effects included: the Growth Splinter's Genetic Entertainment lists the traits each modification
+  can draw, the negative ones in red.
+- All tab, the last two panels: **Events resolved**, each event window a save caught open with the
+  option chosen in it, and how many other choices no save named; and **Upcoming events**, a cheat
+  (⚙, Events): what the save has scheduled for your empire and its planets, with dates and what each
+  will do. Needs the data of extraction 0.1.29 or later.
+- The species tab lists the choices that change a species (the Alien Box's three solutions,
+  Genetic Entertainment, Ability Retained, …), the one open now first, each read against your
+  empire. Needs the data of extraction 0.1.29 or later.
+- Outcomes of anomalies, projects, dig sites and events tell the whole story: the windows after a
+  choice and what they do (C.A.R.E.: the cure project and its relic, or influence and a hostile
+  planet with six armies), buildings, traditions, civics, a planet changing hands and other changes
+  to the world, and a further choice's own options. A conversation's repeated window titles are
+  folded away. Relics have a card: passives for your empire, the triumph and its cooldown. A folded
+  level's summary has the same popups as its lines; new pops say how many and whose species, a
+  change of owner whether a planet or ship and, on hover, to whom; a condition with one branch reads
+  "only if …", since what stands beside it comes either way. Needs the data of extraction 0.1.29
+  or later.
+
+- Saves in Steam Cloud: `/setup` finds Steam's cloud save folder and offers it for the saves,
+  while the user folder (Documents\Paradox Interactive\Stellaris) stays where the game keeps its
+  settings, logs, mods and the launcher's data. Picking the cloud folder as the user folder is
+  refused with where to put it instead.
+- The warning for a game the release was not built for also goes by the campaign's saves: a save
+  written by another game version (a 4.1.7 save in Steam Cloud) says so above every page, and
+  reading a save from before 4.5 says so in the log.
+- Saves are read in parallel: `/setup` sets how many save-reading workers (default 2) and how
+  many other campaigns are read at once (default 2). While the latest campaign is read, every
+  other campaign gets one worker at most and the latest the rest; afterwards they are shared by
+  saves left. Each start logs what it reads with, the machine's cores and threads, and where to
+  change it; `/setup` shows the cores too. A first start over 130 saves took 59 s with 7 workers
+  instead of 258 s.
+
+### Fixed
+
+- Research due dates: a field's speed bonus and its stored research count for a tech just started
+  (it took the bare output: 83 months where the game said 25), stored research that has run out
+  no longer counts, and each tech's own speed comes first (a bonus can hold for one tech alone).
+  Stored research is added unboosted, as the game does; the game's own months remaining count it
+  boosted and come out too soon while research is stored.
+- The tech tab shows what a tech costs this empire (empire size, difficulty, the technology
+  slider), as the game does, instead of its base cost.
+- A save with an empty value in it (a key with nothing after its `=`) is read instead of skipped;
+  the log names the keys it filled.
+- A missing or unreadable launcher database is said once, in one line, instead of a stack trace
+  at every reading.
+
 ## [0.2.3] - 2026-11-28
 
 ### Added

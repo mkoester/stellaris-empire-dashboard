@@ -160,3 +160,19 @@ on_pop_group_resettled = {
 		sdash.31
 	}
 }
+
+# 0.16.2. A federation law vote passed or failed: This = the federation's president, From = the
+# country that proposed it (4.6 00_on_actions.txt; vanilla's fedvote.1/.2 and others keep firing —
+# on_actions merge additively). The law is in neither scope: the dashboard pairs the line with the
+# law change or category cooldown the next save shows.
+on_federation_law_vote_succeed = {
+	events = {
+		sdash.32
+	}
+}
+
+on_federation_law_vote_failed = {
+	events = {
+		sdash.33
+	}
+}

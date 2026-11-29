@@ -1,22 +1,66 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 // Where the dashboard keeps its own files, and which game folders it reads. Environment variables
 // win (the dev setup in AGENTS.md), then `config.json` in the app data folder, written by /setup.
 
-/** The two folders a player picks; everything else follows from them. */
+/** The folders a player picks; everything else follows from them. */
 export type Config = {
 	/** the game's install folder (holds `launcher-settings.json`), read by the extraction */
 	gameDir?: string;
-	/** the game's user folder (holds `save games/`, `logs/`, `mod/`) */
+	/** the game's user folder (holds `save games/`, `logs/`, `mod/`, the launcher's DB) */
 	userDir?: string;
+	/**
+	 * the saves, where not `<userDir>/save games`: Steam Cloud keeps a cloud save in
+	 * `Steam/userdata/<id>/281990/remote/save games`, everything else stays in the user folder
+	 */
+	saveDir?: string;
 	/** the companion mod's `game.log`; default `<userDir>/logs/game.log` */
 	gameLog?: string;
+	/** Maximum simultaneous save parsers. */
+	parallelWorkers?: number;
+	/** Maximum campaigns with catch-up work dispatched at once. */
+	parallelCampaigns?: number;
 };
+
+export const DEFAULT_PARALLEL_WORKERS = 2;
+export const DEFAULT_PARALLEL_CAMPAIGNS = 2;
+export const MAX_PARALLELISM = 8;
+
+export function configuredParallelism(config: Config) {
+	return {
+		parallelWorkers: bounded(config.parallelWorkers, DEFAULT_PARALLEL_WORKERS),
+		parallelCampaigns: bounded(config.parallelCampaigns, DEFAULT_PARALLEL_CAMPAIGNS)
+	};
+}
+
+function bounded(value: number | undefined, fallback: number) {
+	return valid(value) ? value! : fallback;
+}
+
+const valid = (value: unknown) =>
+	Number.isInteger(value) && (value as number) >= 1 && (value as number) <= MAX_PARALLELISM;
+
+/** What in a (hand-edited) config.json is ignored for the defaults, as log lines. */
+export function parallelismProblems(config: Config): string[] {
+	const used = configuredParallelism(config);
+	return (['parallelWorkers', 'parallelCampaigns'] as const)
+		.filter((key) => config[key] !== undefined && !valid(config[key]))
+		.map(
+			(key) =>
+				`config.json: "${key}": ${JSON.stringify(config[key])} is not a whole number from 1 to ${MAX_PARALLELISM}, using ${used[key]}`
+		);
+}
+
+/** Where the reading settings are changed, for the start's log. */
+export const parallelismHint = (appDir: string) =>
+	`change them on the dashboard's /setup page ("Save reading performance"), or in ${join(appDir, 'config.json')}: "parallelWorkers" and "parallelCampaigns", 1 to ${MAX_PARALLELISM} each; then restart the dashboard`;
 
 export type Paths = {
 	dashboardDb: string;
 	saveDir: string;
+	/** the user folder: mods, the launcher's DB and `dlc_load.json` (a dev run: the saves' parent) */
+	userDir: string;
 	/** the extraction's SQLite; unset = extract from `gameDir` */
 	dataDb?: string;
 	gameDir?: string;
@@ -41,13 +85,15 @@ export const saveDirOf = (userDir: string) => join(userDir, 'save games');
 
 /** The paths to run with, or null while a folder is still missing (→ /setup). */
 export function resolvePaths(env: Env, config: Config, appDir: string): Paths | null {
-	const saveDir = env.STELLARIS_SAVE_DIR || (config.userDir && saveDirOf(config.userDir));
+	const saveDir =
+		env.STELLARIS_SAVE_DIR || config.saveDir || (config.userDir && saveDirOf(config.userDir));
 	const dataDb = env.STELLARIS_DATA_DB || undefined;
 	const gameDir = env.STELLARIS_GAME_DIR || config.gameDir;
 	if (!saveDir || (!dataDb && !gameDir)) return null;
 	return {
 		dashboardDb: env.DASHBOARD_DB || join(appDir, 'dashboard.sqlite'),
 		saveDir,
+		userDir: (!env.STELLARIS_SAVE_DIR && config.userDir) || dirname(saveDir),
 		dataDb,
 		gameDir,
 		// The companion mod writes to the user folder's game.log: read it whenever the saves come

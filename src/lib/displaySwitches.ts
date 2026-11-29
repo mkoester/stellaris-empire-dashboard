@@ -34,6 +34,7 @@ export const SWITCH_GROUPS = [
 	'Expansion',
 	'Government and ethics',
 	'Frontier',
+	'Events',
 	'Diplomacy and trade',
 	'What-ifs'
 ] as const;
@@ -176,6 +177,23 @@ export const SWITCHES: Switch[] = [
 		label: 'Show what a dig site’s chapters give'
 	},
 	{
+		key: 'eventSpoilers',
+		group: 'Events',
+		kind: 'spoiler',
+		label: 'Show what an event’s options do',
+		note: 'the event open in your latest save (overview), and the events that change a species (species tab): the traits each option can give, hidden effects included',
+		tags: 'choice option trait alien box fallen empire splinter genetic'
+	},
+	{
+		key: 'upcomingEvents',
+		group: 'Events',
+		// the user's ask 2026-11-29: an event and its outcome sit in the save before the game shows them
+		kind: 'cheat',
+		label: 'Upcoming events: what the save has scheduled for your empire, and what each will do',
+		note: 'a panel at the end of the all tab; the game shows an event only when it fires',
+		tags: 'delayed scheduled future event'
+	},
+	{
 		key: 'precursorsAll',
 		group: 'Frontier',
 		// the user's ask 2026-11-20; which precursors a galaxy has is the game's secret until found
@@ -227,6 +245,26 @@ export const SWITCHES: Switch[] = [
 			'Pacts: whom to offer a research agreement or commercial pact, ranked by what it brings, and who would accept',
 		note: 'the game shows the acceptance only when you propose, and no intel level lists another empire’s techs',
 		tags: 'research agreement commercial pact recommendation acceptance'
+	},
+	{
+		key: 'federationAdvice',
+		group: 'Diplomacy and trade',
+		kind: 'spoiler',
+		intel: true,
+		label:
+			'Federation: whom to invite, form a federation with or ask to join, ranked by how they would take it',
+		note: 'the game shows an empire’s acceptance only when you open the offer to it',
+		tags: 'federation invite join form acceptance recommendation'
+	},
+	{
+		key: 'federationNumbers',
+		group: 'Diplomacy and trade',
+		kind: 'cheat',
+		intel: true,
+		label:
+			'Federation candidates: each empire’s military, economy and tech power, systems, colonies and pops as numbers',
+		note: 'the game compares power only as Pathetic … Overwhelming, and shows size only as far as your intel goes',
+		tags: 'federation invite associate candidate power size pops'
 	},
 	{
 		key: 'subjectNumbers',

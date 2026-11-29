@@ -1,5 +1,7 @@
+import { beforeOldest, OLDEST } from '#lib/gameNote.ts';
 import { bypassList, historyReading, stationOwner } from './world.ts';
 import { readZipEntry } from './zip.ts';
+import { fillEmptyValues, isEmptyValueError } from './save/emptyValues.ts';
 import { bypassLinks, distances, graph, type Graph } from '#lib/galaxyGraph.ts';
 import { readSetup } from '#lib/galaxySetup.ts';
 import { START_YEAR } from '#lib/series.ts';
@@ -58,6 +60,7 @@ import {
 	contracts,
 	externalBuildings,
 	galacticCommunity,
+	ourFederation,
 	subjects,
 	tradeDeals,
 	wars
@@ -67,6 +70,7 @@ import {
 	capitalSystem,
 	civilianShips,
 	megaShipyards,
+	logisticShips,
 	militaryFleets,
 	orbitalStations,
 	ownSystems,
@@ -180,6 +184,9 @@ export type RawSave = {
 	patronRelations: Record<string, Raw>; // top-level patron_relations: every empire's patrons
 	exhibits: Record<string, Raw>; // top-level exhibits: every empire's Grand Archive specimens
 	ideologies: Record<string, Raw>; // ideologies.ideologies: every ideology (4.6)
+	playerEvents: Raw[]; // top-level player_event: every player's open event windows
+	lastEventId: number | null; // top-level last_event_id: the newest event window's number
+	eventHistory: Raw[]; // open_player_event_selection_history.selected: the windows' choices
 	tenets: Record<string, Raw>; // top-level tenets: every codified tenet (4.6)
 	aiIntel: AiIntel[]; // empires we have communications with: their view of us and their economy
 	traderEnclaves: TraderEnclave[]; // trader enclaves we have communications with
@@ -191,15 +198,39 @@ let parser: Promise<Jomini> | undefined;
  * The save file as plain objects. Countries are named while the file is read, so the prescripted
  * names are needed here already — the same `data` `toSnapshot` is handed.
  */
-export async function readSave(zip: Uint8Array, data: ReadingData): Promise<RawSave> {
+export async function readSave(
+	zip: Uint8Array,
+	data: ReadingData,
+	name = 'a save'
+): Promise<RawSave> {
 	const jomini = await (parser ??= Jomini.initialize());
-	return withNames(data.prescriptedNames, () => query(jomini, zip));
+	const meta = readZipEntry(zip, 'meta');
+	const gamestate = readZipEntry(zip, 'gamestate');
+	let raw: RawSave;
+	try {
+		raw = withNames(data.prescriptedNames, () => query(jomini, meta, gamestate));
+	} catch (e) {
+		// a key with nothing after its `=`: read again with `""` there (`save/emptyValues.ts`)
+		if (!isEmptyValueError(e)) throw e;
+		const m = fillEmptyValues(meta);
+		const g = fillEmptyValues(gamestate);
+		console.warn(
+			`${name}: ${m.count + g.count} empty values read as "" (keys: ${[...new Set([...m.keys, ...g.keys])].join(', ')})`
+		);
+		raw = withNames(data.prescriptedNames, () => query(jomini, m.text, g.text));
+	}
+	// a save of a game no release was built for: said in the log a player pastes (4.1.7, 2026-11-29)
+	if (beforeOldest(raw.meta.version))
+		console.warn(
+			`${name}: written by ${raw.meta.version}, before ${OLDEST}: expect gaps and errors`
+		);
+	return raw;
 }
 
-function query(jomini: Jomini, zip: Uint8Array): RawSave {
+function query(jomini: Jomini, metaText: Uint8Array, gamestate: Uint8Array): RawSave {
 	const opts = { typeNarrowing: 'unquoted' as const };
-	const meta = jomini.parseText(readZipEntry(zip, 'meta'), opts);
-	return jomini.parseText(readZipEntry(zip, 'gamestate'), opts, (q) => {
+	const meta = jomini.parseText(metaText, opts);
+	return jomini.parseText(gamestate, opts, (q) => {
 		const countryId = Number(first(q.at('/player'))?.country ?? 0);
 		const allCountries: Record<string, Raw> = q.at('/country') ?? {};
 		const fleetOwner: Record<string, number> = {};
@@ -253,7 +284,12 @@ function query(jomini: Jomini, zip: Uint8Array): RawSave {
 				authority: strOrNull(c.government?.authority),
 				civics: items(c.government?.civics).map(String),
 				governmentType: strOrNull(c.government?.type),
-				origin: strOrNull(c.government?.origin)
+				origin: strOrNull(c.government?.origin),
+				size: {
+					empireSize: numOrNull(c.empire_size),
+					pops: numOrNull(c.num_sapient_pops),
+					colonies: items(c.controlled_colonies).length
+				}
 			};
 		}
 		const colonies = q.at('/colony') ?? {};
@@ -327,6 +363,9 @@ function query(jomini: Jomini, zip: Uint8Array): RawSave {
 			patronRelations: q.at('/patron_relations') ?? {},
 			exhibits: q.at('/exhibits') ?? {},
 			ideologies: q.at('/ideologies/ideologies') ?? {},
+			playerEvents: items(q.at('/player_event')),
+			lastEventId: numOrNull(q.at('/last_event_id')),
+			eventHistory: items(q.at('/open_player_event_selection_history/selected')),
 			tenets: q.at('/tenets') ?? {},
 			aiIntel,
 			traderEnclaves,
@@ -355,7 +394,7 @@ function query(jomini: Jomini, zip: Uint8Array): RawSave {
 
 // The reader's version. Bump it whenever toSnapshot's output changes (with the new field's default
 // in upgrade()): a save on disk is read again only when READER (or the data DB) changed since.
-export const READER = '83'; // 83: the Ancient Highway's repair under way, forced-open gates, story fragments; 82: the Ancient Highway mod (feature/highway's 57); 81: event chains from the country's `events` block (never found before: precursors, the L-Cluster, contract progress); 80: an ambition's level from level 2 (the save repeats `level`); 79: ideologies, tenets and every empire's stand, every empire's ambition (4.6); 78: first contacts' difficulty +2 for a xenophobe, and its parts; 77: first contacts' difficulty with the companion mod's export of the country's part (0.16.0); 76: first contacts' difficulty as the game shows it (the country's cautious protocol, +2); 75: scope-command placeholders in names ("Fellnoll Commune"); 74: names with parts inside a prescripted name part (a fallen hive's fragments, "Indomitable Myrran Aggression"); 73: every empire's Grand Archive specimens, the specimen trade flag; 72: precursor intel, galaxy-wide (the frontier tab's cheat); 71: 71: our event chains (precursors, the L-Cluster); 70: 70: cosmic storms, prescripted name templates filled (`AofB` from the data DB), situations' flags; 69: transport contracts' pickup and drop-off systems; 68: dig sites excavated only by our fleets; 67: contract passengers aboard our arkships (fleet flags); 66: contracts completed (the reward's scaling); 65: the Edict Fund's modifiers (companion mod 0.14.0); 64: every contact's techs we lack (research agreement advice); 63: name templates (`AofB`: "Pact of Fellnoll"); 62: FirstContact-MeaningfulLabels' contact names ("Voidworms (fauna)"); 61: the home system's bodies count as surveyed (surveyed_deposit_holders); 60: waystations' stockpile and fill, a waystation no longer owns its system (nor makes it ours); 59: every planet flag (carrier flags for planet decisions); 58: dig sites' chapter; 57: prescripted empires' names where countries are named while the file is read (they followed the save read before); 56: the save's player count (multiplayer only from two players); 55: subjects' renegotiation dates, stance and numbers; 54: jobs' automated workforce; 53: ship designs (saved and unofficial), fleets' designs; 52: Nomads contracts; 51: pops per species per colony, every species' rights (not the founder's alone); 50: the Slave Market and the slave trade bans; 49: the progress of techs switched away from; 48: no multiplayer from an Ironman save's account name; 47: our species in every empire we talk to; 46: jobs' efficiency workforce and species; 45: research partners' tech gaps, commercial pact trade, species by empire; 44: multiplayer; 43: branch offices and holdings, the history reading; 42: the galaxy setup; 41: our arkships, the capital's system by its colony; 40: our shipset; 39: no shipyard without a shipyard queue, arkships placed by their ship; 38: civilian ships' size, fleets' and arkships' system id; 37: systems' entry events; 36: the mod's colony stability; 35: the founder species' class (34: leaders' home colony; 33: leaders' experience; 32: difficulty-adjusted tech costs, leaders' assignments and the pool's details; 31: Wanderlust; 30: the leader pool; 29: ascension tier and governor skill per colony; 28: amenities, crime, approval; 27: disabled buildings; 26: leaders' ethic and governors; 25: situation stages and their ends; 24: our pops' ethics; 23: capital, rights and insult cooldowns; 22: fleet ids, roll cycles; 21: timed flags, reform and focus cooldowns)
+export const READER = '89'; // 89: starbases' station ship, our logistic ships; 88: 88: every empire's size (sprawl, pops, colonies), our federation's envoys by leader; 87: dig sites' excavating empire and whether they show to us; 86: our federation (laws, cohesion, members, cooldowns), every empire's federation, associate status and power; 85: events scheduled for us, the latest windows' choices, the open window's number; 84: the event windows open for us (`player_event`); 83: the Ancient Highway's repair under way, forced-open gates, story fragments; 82: the Ancient Highway mod (feature/highway's 57); 81: event chains from the country's `events` block (never found before: precursors, the L-Cluster, contract progress); 80: an ambition's level from level 2 (the save repeats `level`); 79: ideologies, tenets and every empire's stand, every empire's ambition (4.6); 78: first contacts' difficulty +2 for a xenophobe, and its parts; 77: first contacts' difficulty with the companion mod's export of the country's part (0.16.0); 76: first contacts' difficulty as the game shows it (the country's cautious protocol, +2); 75: scope-command placeholders in names ("Fellnoll Commune"); 74: names with parts inside a prescripted name part (a fallen hive's fragments, "Indomitable Myrran Aggression"); 73: every empire's Grand Archive specimens, the specimen trade flag; 72: precursor intel, galaxy-wide (the frontier tab's cheat); 71: 71: our event chains (precursors, the L-Cluster); 70: 70: cosmic storms, prescripted name templates filled (`AofB` from the data DB), situations' flags; 69: transport contracts' pickup and drop-off systems; 68: dig sites excavated only by our fleets; 67: contract passengers aboard our arkships (fleet flags); 66: contracts completed (the reward's scaling); 65: the Edict Fund's modifiers (companion mod 0.14.0); 64: every contact's techs we lack (research agreement advice); 63: name templates (`AofB`: "Pact of Fellnoll"); 62: FirstContact-MeaningfulLabels' contact names ("Voidworms (fauna)"); 61: the home system's bodies count as surveyed (surveyed_deposit_holders); 60: waystations' stockpile and fill, a waystation no longer owns its system (nor makes it ours); 59: every planet flag (carrier flags for planet decisions); 58: dig sites' chapter; 57: prescripted empires' names where countries are named while the file is read (they followed the save read before); 56: the save's player count (multiplayer only from two players); 55: subjects' renegotiation dates, stance and numbers; 54: jobs' automated workforce; 53: ship designs (saved and unofficial), fleets' designs; 52: Nomads contracts; 51: pops per species per colony, every species' rights (not the founder's alone); 50: the Slave Market and the slave trade bans; 49: the progress of techs switched away from; 48: no multiplayer from an Ironman save's account name; 47: our species in every empire we talk to; 46: jobs' efficiency workforce and species; 45: research partners' tech gaps, commercial pact trade, species by empire; 44: multiplayer; 43: branch offices and holdings, the history reading; 42: the galaxy setup; 41: our arkships, the capital's system by its colony; 40: our shipset; 39: no shipyard without a shipyard queue, arkships placed by their ship; 38: civilian ships' size, fleets' and arkships' system id; 37: systems' entry events; 36: the mod's colony stability; 35: the founder species' class (34: leaders' home colony; 33: leaders' experience; 32: difficulty-adjusted tech costs, leaders' assignments and the pool's details; 31: Wanderlust; 30: the leader pool; 29: ascension tier and governor skill per colony; 28: amenities, crime, approval; 27: disabled buildings; 26: leaders' ethic and governors; 25: situation stages and their ends; 24: our pops' ethics; 23: capital, rights and insult cooldowns; 22: fleet ids, roll cycles; 21: timed flags, reform and focus cooldowns)
 
 /**
  * What reading a save takes from the game data: the prescripted empires' names (data DB
@@ -420,6 +459,7 @@ function snapshot(raw: RawSave, campaign: string, entryEvents: EntryEvent[]): Sn
 			military: num(raw.country?.military_power)
 		},
 		fleets: militaryFleets(raw),
+		logistics: logisticShips(raw),
 		designs: shipDesigns(raw),
 		idleLeaders: idleLeaders(raw),
 		traditions: items(raw.country?.traditions).map(String),
@@ -490,6 +530,7 @@ function snapshot(raw: RawSave, campaign: string, entryEvents: EntryEvent[]): Sn
 		wars: wars(raw),
 		subjects: subjects(raw),
 		galcom: galacticCommunity(raw),
+		federation: ourFederation(raw),
 		factions: factions(raw),
 		ethics: ethics(raw.country, colonyPlaces(raw)),
 		combats: combats(raw),

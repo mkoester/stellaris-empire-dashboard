@@ -75,10 +75,20 @@ export const LAYOUT = [
 			{ id: 'fleet-movement', label: 'Fleet movement' },
 			{ id: 'civilian-ships', label: 'Civilian ships' },
 			{ id: 'starbases', label: 'Starbases' },
+			{ id: 'waylines', label: 'Waylines (nomads)' },
 			{ id: 'shipyards', label: 'Shipyards' },
 			{ id: 'research-tiers', label: 'Research tiers' },
 			{ id: 'species', label: 'Species' },
 			{ id: 'expansion', label: 'Expansion' }
+		]
+	},
+	{
+		// always last: the choices made beside what is scheduled (the latter a cheat, absent when
+		// off), stacked below 1280 px
+		cols: 'grid items-start gap-6 xl:grid-cols-2',
+		panels: [
+			{ id: 'events-resolved', label: 'Events resolved' },
+			{ id: 'events-upcoming', label: 'Upcoming events (cheat)' }
 		]
 	}
 ] as const satisfies { cols: string; panels: { id: string; label: string; wide?: true }[] }[];

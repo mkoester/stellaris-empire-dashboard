@@ -30,6 +30,12 @@ import { display } from './settings.ts';
 // the viewer may see: the galaxy as discovered and surveyed (`campaignGalaxy`, `discovered`).
 
 const PLANNED = /^waystation:system=(\d+)$/;
+export const LOGISTICS_HUB = 'waystation_logistics_hub';
+const sumResources = (xs: Resources[]): Resources => {
+	const out: Resources = {};
+	for (const x of xs) for (const [k, v] of Object.entries(x)) out[k] = (out[k] ?? 0) + (v ?? 0);
+	return out;
+};
 const PLANNED_MODULE = /^station_module:module=(\w+),system=(\d+)$/; // goalKey sorts the fields
 
 export type WayPick = Pick<
@@ -66,6 +72,8 @@ export type WayStation = {
 	fill: number | null;
 	collecting: boolean;
 	worth: number; // what its modules collect a month now, in trade (planned: once built)
+	collects: Resources; // what its built modules collect a month (≈: the game's figure is not in the save)
+	hub: boolean; // a Logistics Hub collects its whole wayline here (`waystation_logistics_hub`)
 	line: number; // index of its wayline in `waylines`
 	next: WayPick[]; // for its free slots
 	// planned, not built: a Waystation I with the modules planned for it (none planned: the best
@@ -76,7 +84,8 @@ export type WayStation = {
 export type Wayline = {
 	systems: number[]; // built and planned
 	built: number;
-	point: number | null; // where a Logistics Hub collects the whole line
+	point: number | null; // where a Logistics Hub would best collect the whole line
+	hub: number | null; // the system of the station that has one, if any
 	modules: { key: string; name: string; have: boolean; maybe: boolean }[]; // wayline modules
 };
 
@@ -97,7 +106,9 @@ export function waylinesOf(
 	save: Snapshot,
 	plannedKeys: string[],
 	arkshipSystems: number[],
-	values: Resources
+	values: Resources,
+	// the sites worth a waystation (all of the galaxy): the roaming tab's; the Starbases panel needs none
+	opts: { sites: boolean } = { sites: true }
 ) {
 	const game = getGameData();
 	const g = campaignGalaxy(save.campaign);
@@ -181,6 +192,8 @@ export function waylinesOf(
 			fill: s.fill ?? null,
 			collecting: s.collecting ?? false,
 			worth: picks.filter((p) => p.built).reduce((t, p) => t + p.worth, 0),
+			collects: sumResources(picks.filter((p) => p.built).map((p) => p.collects)),
+			hub: s.modules.includes(LOGISTICS_HUB),
 			line: lineOf(s.systemId!),
 			next: bestModules(picks, free).map(pick),
 			planned: false
@@ -216,6 +229,8 @@ export function waylinesOf(
 			fill: null,
 			collecting: false,
 			worth: (modules.length ? got : next).reduce((t, p) => t + p.worth, 0),
+			collects: sumResources(got.map((p) => p.collects)),
+			hub: modules.includes(LOGISTICS_HUB),
 			line: lineOf(id),
 			next: next.map(pick),
 			planned: true
@@ -228,6 +243,9 @@ export function waylinesOf(
 			systems: l,
 			built: builtOn(i).length,
 			point: collectionPoint(next, l),
+			hub:
+				own.find((s) => l.includes(s.systemId!) && s.modules.includes(LOGISTICS_HUB))?.systemId ??
+				null,
 			modules: mods
 				.filter((m) => m.part.modifiers.some((x) => x.scope.startsWith('waystation_network')))
 				.map((m) => ({
@@ -257,7 +275,7 @@ export function waylinesOf(
 	const taken = new Set(
 		galaxy.filter((s) => s.waystation !== undefined && s.waystation !== me).map((s) => s.id)
 	);
-	const sites: WaySite[] = galaxy.flatMap((s) => {
+	const sites: WaySite[] = (opts.sites ? galaxy : []).flatMap((s) => {
 		// ours and planned ones are in `stations`
 		if (!s.bodies || ownIds.includes(s.id) || planned.includes(s.id)) return [];
 		const dep = deposits(s.id);

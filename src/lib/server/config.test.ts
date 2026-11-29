@@ -2,7 +2,41 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { appDataDir, readConfig, resolvePaths, writeConfig } from './config.ts';
+import {
+	appDataDir,
+	configuredParallelism,
+	parallelismProblems,
+	readConfig,
+	resolvePaths,
+	writeConfig
+} from './config.ts';
+
+describe('configuredParallelism', () => {
+	it('defaults old configs to two workers and two campaigns, and rejects invalid values', () => {
+		expect(configuredParallelism({})).toEqual({ parallelWorkers: 2, parallelCampaigns: 2 });
+		expect(configuredParallelism({ parallelWorkers: 0, parallelCampaigns: 99 })).toEqual({
+			parallelWorkers: 2,
+			parallelCampaigns: 2
+		});
+		expect(configuredParallelism({ parallelWorkers: 4, parallelCampaigns: 3 })).toEqual({
+			parallelWorkers: 4,
+			parallelCampaigns: 3
+		});
+	});
+});
+
+describe('parallelismProblems', () => {
+	it('names each hand-edited value it ignores, and the value used instead', () => {
+		expect(parallelismProblems({})).toEqual([]);
+		expect(parallelismProblems({ parallelWorkers: 4, parallelCampaigns: 8 })).toEqual([]);
+		expect(
+			parallelismProblems({ parallelWorkers: 12, parallelCampaigns: '3' as unknown as number })
+		).toEqual([
+			'config.json: "parallelWorkers": 12 is not a whole number from 1 to 8, using 2',
+			'config.json: "parallelCampaigns": "3" is not a whole number from 1 to 8, using 2'
+		]);
+	});
+});
 
 describe('appDataDir', () => {
 	it('uses APPDATA on Windows', () => {
@@ -36,8 +70,17 @@ describe('resolvePaths', () => {
 		expect(resolvePaths({}, { userDir: '/u', gameDir: '/g' }, app)).toEqual({
 			dashboardDb: '/app/dashboard.sqlite',
 			saveDir: '/u/save games',
+			userDir: '/u',
 			dataDb: undefined,
 			gameDir: '/g',
+			gameLog: '/u/logs/game.log'
+		});
+	});
+	it("reads the saves from Steam Cloud's folder, everything else from the user folder", () => {
+		const p = resolvePaths({}, { userDir: '/u', gameDir: '/g', saveDir: '/cloud/save games' }, app);
+		expect(p).toMatchObject({
+			saveDir: '/cloud/save games',
+			userDir: '/u',
 			gameLog: '/u/logs/game.log'
 		});
 	});
@@ -56,6 +99,7 @@ describe('resolvePaths', () => {
 		expect(resolvePaths(env, { userDir: '/u', gameDir: '/g' }, app)).toEqual({
 			dashboardDb: '/d.sqlite',
 			saveDir: '/s',
+			userDir: '/',
 			dataDb: '/data.sqlite',
 			gameDir: '/g',
 			gameLog: '/game.log'

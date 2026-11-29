@@ -58,10 +58,13 @@ export const ALL_PANEL_TITLES: Record<PanelId, string | null> = {
 	'fleet-movement': 'Fleets underway',
 	'civilian-ships': 'Civilian ships',
 	starbases: 'Starbases',
+	waylines: 'Waylines',
 	shipyards: 'Shipyards',
 	'research-tiers': 'Research tiers',
 	species: 'Species',
-	expansion: 'Expansion'
+	expansion: 'Expansion',
+	'events-resolved': 'Events resolved',
+	'events-upcoming': 'Upcoming events (cheat)'
 };
 
 export const PAGES: readonly PageDef[] = [
@@ -225,7 +228,7 @@ export const PAGES: readonly PageDef[] = [
 		]
 	},
 	{ name: 'leaders', path: '/leaders', panels: ['Leader modifiers from the empire'] },
-	{ name: 'species', path: '/species', panels: [] },
+	{ name: 'species', path: '/species', panels: ['Choices that change a species'] },
 	{
 		name: 'contacts',
 		path: '/contacts',
@@ -251,6 +254,20 @@ export const PAGES: readonly PageDef[] = [
 		name: 'galcom',
 		path: '/galcom',
 		panels: ['In force', 'Our diplomatic weight', 'Proposed', 'Proposable']
+	},
+	{
+		name: 'federation',
+		path: '/federation',
+		panels: [
+			'Our federation',
+			'Members',
+			'Perks',
+			'Laws',
+			'Laws: votes and treaties',
+			'History',
+			'Candidates',
+			'Federation types'
+		]
 	},
 	{
 		name: 'diplomacy',

@@ -6,8 +6,11 @@ import { traitBudget } from '#lib/species.ts';
 import { facts } from '#lib/government.ts';
 import { rightRows } from '#lib/rights.ts';
 import { livingStandardWhatIfs } from '#lib/server/whatIfs.ts';
+import { choiceEvents } from '#lib/server/outcomes.ts';
+import { display } from '#lib/server/settings.ts';
 
-// The species with pops in the empire: class, traits, pops, trait budget.
+// The species with pops in the empire: class, traits, pops, trait budget. Below them the choice
+// events that change a species, what their options give behind a spoiler switch.
 export function load({ url }) {
 	const b = branch(url);
 	if (!b) error(404, 'no save yet');
@@ -20,8 +23,11 @@ export function load({ url }) {
 		(a, b) => Number(b.name === founder) - Number(a.name === founder) || b.pops - a.pops
 	);
 	const f = last ? facts(last, data.scriptedTriggers, { shipKinds: data.shipKinds }) : null;
+	const opts = display();
 	return {
 		...rest,
+		eventSpoilers: opts.eventSpoilers,
+		choices: choiceEvents(data, opts, f, last ?? null).species,
 		species: species.map((s) => {
 			const rights =
 				f && last?.speciesRights?.[s.id]

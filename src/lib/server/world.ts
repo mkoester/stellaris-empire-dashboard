@@ -17,6 +17,9 @@ import type {
 	StationSighting,
 	Storm,
 	EventChains,
+	OpenEvent,
+	DelayedEvent,
+	EventPicks,
 	PrecursorIntel,
 	HistoryReading
 } from '#lib/types.ts';
@@ -360,7 +363,8 @@ const yes = (v: Raw) => v === true || v === 'yes';
 /**
  * Every country but the `other` kind, with its relations to the others among them: the truth,
  * whatever we know — `#lib/diplomacy.ts` decides what our intel shows. Federations: top-level
- * `federation.<id> = { name … }`, the country's `federation=<id>` — not yet seen in a save.
+ * `federation.<id> = { name members associates … }`, the country's `federation=<id>` (4.6,
+ * Roaming Cybergang 2243.08.02: three, ours among them).
  */
 export function diplomacy(
 	raw: Pick<RawSave, 'countryBlocks' | 'federations' | 'planets' | 'situations'>
@@ -378,6 +382,20 @@ export function diplomacy(
 	const diplomatic = new Set(
 		kept.filter(([, c]) => DIPLOMATIC.includes(kindOf(String(c.type)))).map(([id]) => Number(id))
 	);
+	// associate members: listed on the federation (`associates`), not on the country
+	const associateOf = new Map(
+		Object.entries(raw.federations ?? {}).flatMap(([fid, f]) =>
+			items(f?.associates).map((c) => [Number(c), Number(fid)] as const)
+		)
+	);
+	const power = (c: Raw) =>
+		typeof c.military_power === 'number' || typeof c.economy_power === 'number'
+			? {
+					military: numOrNull(c.military_power) ?? 0,
+					economy: numOrNull(c.economy_power) ?? 0,
+					tech: numOrNull(c.tech_power) ?? 0
+				}
+			: null;
 	return kept.map(([id, c]) => {
 		const fed = idOrNull(c.federation);
 		return {
@@ -388,6 +406,9 @@ export function diplomacy(
 				fed === null
 					? null
 					: displayName(raw.federations[String(fed)]?.name) || `federation ${fed}`,
+			federationId: fed,
+			associate: associateOf.get(Number(id)) ?? null,
+			power: power(c),
 			nomadic: nomads.has(Number(id)),
 			relations: diplomatic.has(Number(id))
 				? items(c.relations_manager?.relation)
@@ -542,7 +563,8 @@ export function specialProjects(raw: Pick<RawSave, 'country' | 'planets'>): Proj
 
 /** Archaeological sites (`archaeological_sites.sites`) in systems we visited. Excavated: by a
  * fleet of ours — other empires dig at sites we see too (2226.08.01, Roaming Cyber Gang: ten sites
- * with an `excavator_fleet`, one of them ours). */
+ * with an `excavator_fleet`, one of them ours); `excavatorId` names whose fleet digs, ours or
+ * another's. */
 export function digSites(
 	raw: Pick<RawSave, 'archSites' | 'planets' | 'fleetOwner' | 'countryId'>,
 	visited: Set<number>
@@ -565,7 +587,12 @@ export function digSites(
 				excavating: ((f) => f !== null && raw.fleetOwner[String(f)] === raw.countryId)(
 					idOrNull(s.excavator_fleet)
 				),
-				chapter: s.index === undefined ? null : num(s.index) + 1
+				chapter: s.index === undefined ? null : num(s.index) + 1,
+				excavatorId: ((f) => (f === null ? null : (raw.fleetOwner[String(f)] ?? null)))(
+					idOrNull(s.excavator_fleet)
+				),
+				// `visible_to`: the countries the site shows to; a site without it shows to nobody
+				visible: list(s.visible_to).includes(raw.countryId)
 			}
 		];
 	});
@@ -593,6 +620,76 @@ export function eventChains(raw: Pick<RawSave, 'country'>): EventChains {
 				: []
 		),
 		completed: [...new Set(items(ev?.completed_event_chain).map(String))]
+	};
+}
+
+/** The event windows open for us: top-level `player_event = { id event="bio.3220" scope = { … }
+ * country=0 }`, one per window (4.6.1). Its scope nests `from = { … }` scopes, each with its
+ * `saved_event_target`s (`{ type=species id=16777224 name="boring_species" }`), kept by id: the
+ * page names them under the contact rules (`choiceEvents()`). */
+export function openEvents(raw: Pick<RawSave, 'playerEvents' | 'countryId'>): OpenEvent[] {
+	return (raw.playerEvents ?? []).flatMap((e) =>
+		e && typeof e.event === 'string' && Number(e.country) === raw.countryId
+			? [{ id: e.event, instance: num(e.id), targets: scopeTargets(e.scope, []) }]
+			: []
+	);
+}
+
+/** The `saved_event_target`s of a scope and the `from` scopes nested in it, once per name. */
+function scopeTargets(scope: Raw, out: OpenEvent['targets']): OpenEvent['targets'] {
+	if (!scope || typeof scope !== 'object') return out;
+	for (const t of items(scope.saved_event_target))
+		if (
+			typeof t?.name === 'string' &&
+			typeof t?.type === 'string' &&
+			typeof t?.id === 'number' &&
+			!out.some((x) => x.name === t.name)
+		)
+			out.push({ name: t.name, type: t.type, id: t.id });
+	return scopeTargets(scope.from, out);
+}
+
+/** The events scheduled for us: `country.modules.standard_event_module.delayed_event = { event
+ * days scope }` per event (Roaming Cybergang 2240.01.01: seven, `leviathans.322` in 36 days), and
+ * the same block on each of our planets. The dashboard mod's own `sdash.*` are left out. */
+export function delayedEvents(
+	raw: Pick<RawSave, 'country' | 'countryId' | 'planets'>
+): DelayedEvent[] {
+	const read = (block: Raw, planetId: number | null): DelayedEvent[] =>
+		items(block).flatMap((d) =>
+			d && typeof d.event === 'string' && !d.event.startsWith('sdash.')
+				? [{ id: d.event, days: num(d.days), planetId }]
+				: []
+		);
+	return [
+		...read(raw.country?.modules?.standard_event_module?.delayed_event, null),
+		...Object.entries(raw.planets ?? {}).flatMap(([id, p]) =>
+			p &&
+			typeof p === 'object' &&
+			Number(p.owner) === raw.countryId &&
+			p.delayed_event !== undefined
+				? read(p.delayed_event, Number(id))
+				: []
+		)
+	].sort((a, b) => a.days - b.days);
+}
+
+/** How many of the newest windows' choices a snapshot keeps: a window seen open is answered within
+ * months (Roaming Cybergang: about 30 windows a year), and the whole history is 850 entries. */
+export const PICKS_KEPT = 60;
+
+/** The newest windows' choices (`open_player_event_selection_history.selected = { { player_event=1725
+ * human=1 option=0 } … }`) and the newest window's number (`last_event_id`). */
+export function eventPicks(raw: Pick<RawSave, 'lastEventId' | 'eventHistory'>): EventPicks | null {
+	if (raw.lastEventId === null) return null;
+	const from = raw.lastEventId - PICKS_KEPT;
+	return {
+		last: raw.lastEventId,
+		picks: (raw.eventHistory ?? []).flatMap((h) =>
+			h && typeof h.player_event === 'number' && h.player_event > from
+				? [{ instance: h.player_event, option: num(h.option), human: num(h.human) }]
+				: []
+		)
 	};
 }
 

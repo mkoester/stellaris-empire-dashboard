@@ -10,6 +10,8 @@ import {
 import { storageRows } from '#lib/storage.ts';
 import { getExplanations, getGameData } from './app.ts';
 import { recommendationOptions } from './whatIfs.ts';
+import { resolvedEvents, upcomingEvents } from './outcomes.ts';
+import { facts } from '#lib/government.ts';
 import { pick } from './explain.ts';
 import { empireSwaps, swapExplanations } from '#lib/swaps.ts';
 import { expansionOf, expansionRows, habitatData, speciesChoices } from './expansion.ts';
@@ -26,6 +28,10 @@ import {
 	speciesSizeMult
 } from '#lib/empireSize.ts';
 import { pretty } from '#lib/format.ts';
+import { nomadic } from '#lib/planner/kinds.ts';
+import { arkshipsOf } from './mapSystems.ts';
+import { valuesOf } from './unitCosts.ts';
+import { waylinesOf } from './waylines.ts';
 import type { Explanation, Snapshot } from '#lib/types.ts';
 import { traitBudget } from '#lib/species.ts';
 import { techTiers } from '#lib/techTiers.ts';
@@ -78,7 +84,10 @@ export function empireData(url: URL) {
 			empireSwaps(latest, getGameData())
 		),
 		government,
+		// a nomad's waystations by wayline, with what each collects (the Starbases panel)
+		waystations: nomadStations(snaps),
 		recommendations: recommendationOptions(b),
+		...eventPanels(b.snaps, latestSave(b.snaps)),
 		// what each civilian ship's current order counts to (anomalies need the game data's levels)
 		shipTotals: Object.fromEntries(
 			(latest.civilianShips ?? []).map((s) => [
@@ -287,3 +296,44 @@ const sourceKind = (id: string): EffectKind =>
 	id === 'ethic:ethic_gestalt_consciousness' ? 'gestalt' : (id.split(':')[0] as EffectKind);
 
 export type EmpireData = Extract<ReturnType<typeof empireData>, { empty: false }>;
+
+const latestSave = (snaps: Snapshot[]) => snaps.findLast((s) => s.kind === 'save') ?? null;
+
+/**
+ * A nomad's built waystations as the roaming tab reads them (`waylinesOf`): what each collects a
+ * month (≈), its wayline and whether its Logistics Hub collects that line; null for a settled
+ * empire. Only what the Starbases panel shows leaves the server.
+ */
+function nomadStations(snaps: Snapshot[]) {
+	const save = latestSave(snaps);
+	if (!save || !nomadic(save)) return null;
+	const arkSystems = arkshipsOf(snaps).flatMap((a) => (a.systemId === null ? [] : [a.systemId]));
+	const w = waylinesOf(save, [], arkSystems, valuesOf(snaps), { sites: false });
+	if (!w) return null;
+	const name = (id: number | null) => w.stations.find((s) => s.id === id)?.name ?? null;
+	return {
+		stations: w.stations
+			.filter((s) => !s.planned)
+			.map((s) => ({
+				systemId: s.id,
+				collects: s.collects,
+				worth: s.worth,
+				hub: s.hub,
+				line: s.line
+			})),
+		waylines: w.waylines.map((l) => ({ built: l.built, hub: name(l.hub) }))
+	};
+}
+
+/** The all tab's last two panels: the event windows a save showed and what was chosen in them,
+ * and — a cheat, null while off — what the save has scheduled for us. */
+function eventPanels(snaps: Snapshot[], save: Snapshot | null) {
+	const data = getGameData();
+	const opts = display();
+	const f = save ? facts(save, data.scriptedTriggers, { shipKinds: data.shipKinds }) : null;
+	return {
+		eventsResolved: resolvedEvents(snaps, data, opts, f, save),
+		eventsUpcoming: opts.upcomingEvents ? upcomingEvents(data, f, save) : null,
+		eventSpoilers: opts.eventSpoilers
+	};
+}

@@ -9,12 +9,14 @@
 		duration,
 		effectRef,
 		effectText,
+		effectTitle,
 		condNote,
 		headOf,
 		ifHead,
 		isChoice,
 		markers,
 		monthsParts,
+		otherwiseNothing,
 		type Now,
 		outcomeText,
 		paints,
@@ -51,10 +53,8 @@
 	// a node with structure below it; a level holding only effects opens by itself
 	const STRUCTURED = new Set(['event', 'random', 'if', 'later', 'chapter', 'project']);
 	const flat = (l: OutcomeNode[]) => l.every((n) => !STRUCTURED.has(n.t));
-	const brief = (l: OutcomeNode[]) => {
-		const r = rewards(prune(l), now).map((x) => x.text);
-		return r.length ? ` — ${r.slice(0, 2).join(' · ')}${r.length > 2 ? ' …' : ''}` : '';
-	};
+	// a folded level's first two rewards, each with its popup (`briefOf`)
+	const brief = (l: OutcomeNode[]) => rewards(prune(l), now);
 </script>
 
 {#snippet list(l: OutcomeNode[], depth: number)}
@@ -66,7 +66,22 @@
 {#snippet leaf(n: OutcomeNode)}
 	{@const text = effectText(n, now)}
 	{@const ref = effectRef(n)}
-	{#if n.t === 'months'}{@const m = monthsParts(n, now)}<Painted
+	{#if n.t === 'trait_tag'}<span
+			title="the game draws one of these when the event opens; it leaves out traits the species cannot take (opposites, ones it has), and the option's tooltip in game names the one drawn"
+		>
+			a random {n.tag} trait{n.traits.length ? ', one of' : ''}
+		</span>{#each n.traits as t, i (t.k)}{#if i}<span>,</span>{/if}<span class="ml-1">
+				<InfoPopup ref={`trait:${t.k}`}>
+					<span
+						class={(t.cost ?? 0) < 0 ? 'text-red-600' : (t.cost ?? 0) > 0 ? 'text-green-700' : ''}
+						title={t.cost === undefined
+							? undefined
+							: `${t.cost < 0 ? 'negative' : 'positive'} trait, ${t.cost} points`}
+					>
+						{t.name ?? t.k}
+					</span>
+				</InfoPopup>
+			</span>{/each}{:else if n.t === 'months'}{@const m = monthsParts(n, now)}<Painted
 			text={m.main}
 			marks={paints(n, now)}
 		/>{#if m.now}<span title="≈ at this month's gross income">
@@ -82,6 +97,11 @@
 				title="every deposit on the planet, blockers and features, is removed (clear_deposits)"
 			>
 				{text}
+			</span>{:else if effectTitle(n)}<span
+				class="cursor-help underline decoration-dotted underline-offset-2"
+				title={effectTitle(n)}
+			>
+				<Painted {text} marks={paints(n, now)} />
 			</span>{:else}<Painted
 				{text}
 				marks={paints(n, now)}
@@ -89,6 +109,17 @@
 			{@render chip(f, false)}
 		</span>{/each}
 {/snippet}
+
+{#snippet briefOf(l: OutcomeNode[])}{@const r = brief(l)}{#if r.length}<span class="mx-1">
+			—
+		</span>{#each r.slice(0, 2) as x, i (i)}{#if i}<span class="mx-1">
+					·
+				</span>{/if}{#if x.ref}<InfoPopup ref={x.ref}>
+					<Painted text={x.text} marks={paints(x.n, now)} />
+				</InfoPopup>{:else}<Painted
+					text={x.text}
+					marks={paints(x.n, now)}
+				/>{/if}{/each}{#if r.length > 2}<span class="ml-1"> … </span>{/if}{/if}{/snippet}
 
 {#snippet chip(f: Flag, tinted: boolean)}<span
 		class="rounded border px-1 text-[11px] leading-4 whitespace-nowrap"
@@ -109,7 +140,7 @@
 	>
 		<summary class="cursor-pointer">
 			{@render head()}<span class="text-gray-400">
-				{#if off}{` (${NOT_OURS})`}{:else}<Painted text={brief(body)} />{/if}
+				{#if off}{` (${NOT_OURS})`}{:else}{@render briefOf(body)}{/if}
 			</span>
 		</summary>
 		{@render list(body, depth + 1)}
@@ -131,7 +162,7 @@
 		>
 			<summary class="cursor-pointer">
 				{@render head()}<span class="text-gray-400">
-					{#if n.off}{` (${NOT_OURS})`}{:else}<Painted text={brief([n])} />{/if}
+					{#if n.off}{` (${NOT_OURS})`}{:else}{@render briefOf([n])}{/if}
 				</span>
 			</summary>
 			{#if n.e.length}{@render list(n.e, depth + 1)}{/if}
@@ -191,7 +222,7 @@
 					{@render branchIf()}<span class="ml-1 text-gray-400">nothing</span>
 				</div>{/if}
 		{/each}
-		{#if !n.else}<div class="text-gray-400">otherwise: nothing</div>{/if}
+		{#if otherwiseNothing(n)}<div class="text-gray-400">otherwise: nothing</div>{/if}
 	{:else if n.t === 'later'}
 		{#snippet laterHead()}<span class="text-sky-600">after {duration(n.days)}:</span>{/snippet}
 		{@render fold(laterHead, n.e, depth, false, null)}
@@ -206,7 +237,7 @@
 			</b>{/snippet}
 		<details open={!done && (depth === 0 || flat(n.e))} class={done ? 'opacity-50' : ''}>
 			<summary class="cursor-pointer">
-				{@render chapterHead()}<span class="text-gray-400"><Painted text={brief(n.e)} /></span>
+				{@render chapterHead()}<span class="text-gray-400">{@render briefOf(n.e)}</span>
 			</summary>
 			{@render list(n.e, depth + 1)}
 		</details>

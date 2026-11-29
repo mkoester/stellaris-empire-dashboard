@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
 	branchLabels,
+	changesSpecies,
+	speciesChoices,
 	displayList,
 	effectText,
 	condHead,
 	condNote,
 	effectRef,
+	effectTitle,
+	otherwiseNothing,
 	mergeComplements,
 	opposite,
 	optionCond,
@@ -24,6 +28,8 @@ import {
 	segments,
 	techFlags,
 	techMarkFlags,
+	sameWindows,
+	withEvents,
 	withProjects,
 	withSpecimens,
 	type Now,
@@ -120,6 +126,111 @@ describe('withProjects', () => {
 		const loop: OutcomeNode[] = [{ t: 'project', k: 'A', name: null }];
 		const [a] = withProjects(loop, { A: loop });
 		expect(a.t === 'project' && a.sub?.[0].t === 'project' && a.sub[0].sub).toBeUndefined();
+	});
+});
+
+// C.A.R.E. (ancrel.2062, data DB of 2026-11-29, shortened): option b's follow-up windows, inlined
+// by the extractor; a choice leading to a choice is a ref to that one's row
+const care: OutcomeNode[] = [
+	{
+		t: 'event',
+		id: 'ancrel.2064',
+		title: 'The C.A.R.E Interactive Interface',
+		e: [],
+		o: [
+			{
+				name: 'Crew, dismantle that machine!',
+				cond: false,
+				e: [
+					{ t: 'res', r: 'influence', n: 100 },
+					{
+						t: 'owner',
+						to: 'other',
+						what: 'planet',
+						target: 'event_target:mechanocalibrator_country'
+					},
+					{ t: 'pops', n: 100, species: 'other' },
+					{ t: 'building', k: 'building_machine_capital', name: 'Administrative Array' },
+					{ t: 'hostile' },
+					{ t: 'army', mine: false, n: 6 }
+				]
+			}
+		]
+	}
+];
+
+describe('withEvents', () => {
+	const ref = (id: string): OutcomeNode => ({ t: 'ref', id, title: null });
+	const choice = (id: string, e: OutcomeNode[]): OutcomeNode[] => [
+		{ t: 'event', id, title: id, e: [], o: [{ name: 'a', cond: false, e }] }
+	];
+	it('puts in the row of a ref, not past the depth or round a loop', () => {
+		const rows = { 'x.1': choice('x.1', [ref('x.2')]), 'x.2': choice('x.2', [ref('x.1')]) };
+		const [a] = withEvents([ref('x.1')], rows, 5);
+		expect(a.t === 'event' && a.id).toBe('x.1');
+		const b = a.t === 'event' ? a.o[0].e[0] : null;
+		expect(b?.t === 'event' && b.id).toBe('x.2');
+		// x.1 again: seen higher up
+		expect(b?.t === 'event' ? b.o[0].e[0] : null).toEqual(ref('x.1'));
+		expect(withEvents([ref('x.1')], rows, 0)).toEqual([ref('x.1')]);
+		// no row, or a shared side event: stays
+		expect(withEvents([ref('y.1')], rows)).toEqual([ref('y.1')]);
+		const shared: OutcomeNode = { t: 'ref', id: 'x.1', title: null, shared: true };
+		expect(withEvents([shared], rows)).toEqual([shared]);
+	});
+});
+
+describe('sameWindows', () => {
+	const win = (title: string, e: OutcomeNode[], extra = {}): OutcomeNode => ({
+		t: 'event',
+		id: title,
+		title,
+		e: [],
+		o: [{ name: 'OK', cond: false, e }],
+		...extra
+	});
+	it('folds a window repeating the one before it, not one with a delay or another title', () => {
+		const xp: OutcomeNode = { t: 'xp', n: 1 };
+		const [root] = sameWindows([win('C.A.R.E', [win('C.A.R.E', [xp])])]);
+		expect(root.t === 'event' && root.o[0].e).toEqual([xp]);
+		const kept = [win('C.A.R.E', [win('C.A.R.E', [xp], { delay: 400 }), win('Other', [xp])])];
+		expect(sameWindows(kept)).toEqual(kept);
+	});
+});
+
+describe('the world an outcome changes', () => {
+	it('texts, popups and the risk', () => {
+		const o = care[0].t === 'event' ? care[0].o[0].e : [];
+		expect(o.map((n) => effectText(n))).toEqual([
+			'+100 influence',
+			'the planet goes to another empire',
+			'100 new pops of another species',
+			'building Administrative Array',
+			'a faction turns hostile to you',
+			'6 armies (not yours)'
+		]);
+		expect(effectRef(o[3])).toBe('building:building_machine_capital');
+		expect(effectTitle(o[1])).toBe(
+			'set_owner = event_target:mechanocalibrator_country: the event’s “mechanocalibrator country”, a country the chain made or picked'
+		);
+		expect(effectText({ t: 'pops' })).toBe('new pops');
+		expect(effectText({ t: 'hostile', war: true })).toBe('war is declared');
+		expect(effectRef({ t: 'relic', k: 'r_the_defragmentor', name: 'The Defragmentor' })).toBe(
+			'relic:r_the_defragmentor'
+		);
+		expect(markers(care)).toEqual(['fixed', 'risk']);
+		expect(effectText({ t: 'modifier', k: 'm', name: 'Unrest', remove: true })).toBe(
+			'modifier Unrest removed'
+		);
+		expect(effectText({ t: 'government' })).toBe('the government changes at random');
+	});
+	it('what is removed is no reward', () => {
+		const badges = rewardBadges([
+			{ t: 'trait', k: 'trait_x', name: 'X', remove: true },
+			{ t: 'modifier', k: 'm', name: 'M', remove: true },
+			{ t: 'owner', to: 'us' }
+		]).map((b) => b.label);
+		expect(badges).toEqual(['a planet becomes yours']);
 	});
 });
 
@@ -357,7 +468,19 @@ describe('resolve and prune', () => {
 		expect(ifHead(n, 2).label).toBe('otherwise:');
 		expect(ifHead(resolve(orb, us)[1] as typeof n, 0).label).toBe('for your empire:');
 		const bare: typeof n = { t: 'if', b: [[{ t: 'xp', n: 1 }]], else: false };
-		expect(ifHead(bare, 0).label).toBe('depending on the planet, ship or empire:');
+		// one branch, no else: what comes beside it comes either way
+		expect(ifHead(bare, 0).label).toBe('only on a condition of the planet, ship or empire:');
+		expect(otherwiseNothing(bare)).toBe(false);
+		const two: typeof n = { ...bare, b: [...bare.b, [{ t: 'xp', n: 2 }]] };
+		expect(ifHead(two, 0).label).toBe('depending on the planet, ship or empire:');
+		expect(otherwiseNothing(two)).toBe(true);
+		const relic: typeof n = {
+			t: 'if',
+			b: [[{ t: 'relic', k: 'r_the_defragmentor', name: 'The Defragmentor' }]],
+			else: false,
+			c: [{ op: 'not', args: [{ leaf: 'has_relic', value: 'r_the_defragmentor' }] }]
+		};
+		expect(ifHead(relic, 0).label).toBe('only if not relic r the defragmentor:');
 	});
 	it('a condition on us says which parts hold now', () => {
 		const dlc = { leaf: 'host_has_dlc', value: 'Distant Stars Story Pack' };
@@ -536,5 +659,99 @@ describe('rewardBadges', () => {
 		expect(labels([ev([[{ t: 'leader' }], []])])).toEqual(['leader offered']);
 		expect(labels([ev([[{ t: 'leader' }]])])).toEqual(['leader granted']);
 		expect(labels([ev([[{ t: 'leader' }], []]), { t: 'leader' }])).toEqual(['leader granted']);
+	});
+});
+
+describe('species choices', () => {
+	// shaped like bio.3220 (Genetic Entertainment) and distar.3055 (Alien Box Opened), 4.6.1
+	const draw: OutcomeNode = {
+		t: 'trait_tag',
+		tag: 'necroid',
+		not: 'special',
+		traits: [
+			{ k: 'trait_brittle', name: 'Brittle', cost: -3 },
+			{ k: 'trait_shelled', name: 'Shelled', cost: 3 }
+		]
+	};
+	const genetic: OutcomeNode[] = [
+		{
+			t: 'event',
+			id: 'bio.3220',
+			title: 'Genetic Entertainment',
+			e: [],
+			o: [
+				{ name: 'Give us the necroid modification.', cond: true, e: [draw] },
+				{
+					name: 'We won’t change a species on your whim!',
+					cond: false,
+					e: [{ t: 'opinion', k: 'opinion_refused_fallen_empire_request', name: 'Refused Request' }]
+				}
+			]
+		}
+	];
+	const box = (id: string): OutcomeNode[] => [
+		{
+			t: 'event',
+			id,
+			title: 'Alien Box Opened',
+			e: [],
+			o: [
+				{
+					name: 'Use the red solution.',
+					cond: false,
+					e: [{ t: 'species', add: [{ k: 'trait_social_pheromones', name: 'Social Pheromones' }] }]
+				},
+				{ name: 'Sell them.', cond: false, e: [] }
+			]
+		}
+	];
+	const plain: OutcomeNode[] = [
+		{
+			t: 'event',
+			id: 'x.1',
+			title: 'Plain',
+			e: [],
+			o: [
+				{ name: 'a', cond: false, e: [{ t: 'species' }] }, // an older data DB: no traits named
+				{ name: 'b', cond: false, e: [] }
+			]
+		}
+	];
+
+	it('texts', () => {
+		expect(effectText(draw)).toBe('a random necroid trait (one of Brittle, Shelled)');
+		expect(
+			effectText({
+				t: 'species',
+				add: [{ k: 'trait_a', name: 'A' }],
+				remove: [{ k: 'trait_bad_b', name: null }]
+			})
+		).toBe('species traits +A, −bad b');
+		expect(effectText({ t: 'species' })).toBe('species modified');
+		expect(effectText({ t: 'opinion', k: 'o', name: 'Refused Request' })).toBe(
+			'opinion Refused Request'
+		);
+	});
+
+	it('a draw is random, and a risk with a negative trait among it', () => {
+		expect(markers([draw])).toEqual(['random', 'risk']);
+		expect(markers([{ ...draw, traits: [draw.traits[1]] }])).toEqual(['fixed']);
+	});
+
+	it('finds the events that change a species, one per title', () => {
+		expect(changesSpecies(genetic)).toBe(true);
+		expect(changesSpecies(box('distar.3055'))).toBe(true);
+		expect(changesSpecies(plain)).toBe(false);
+		expect(
+			speciesChoices({
+				'x.1': plain,
+				'distar.3055': box('distar.3055'),
+				'bio.3220': genetic,
+				'distar.3050': box('distar.3050')
+			})
+		).toEqual([
+			{ title: 'Alien Box Opened', ids: ['distar.3050', 'distar.3055'] },
+			{ title: 'Genetic Entertainment', ids: ['bio.3220'] }
+		]);
 	});
 });

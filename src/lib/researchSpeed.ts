@@ -3,8 +3,10 @@
 // nothing, the stored points' growth ÷ that output (UNE 2, 2201.02–06: +14.32 a month on 14.04 =
 // ×1.02, the Head of Research at level 1). Planetforgers 2213–2214: 1.48 in every area and month;
 // Roaming Korinth 1.19 then 1.24; Yorphia 0.94 — each 1 + the sum of its speed bonuses
-// (#lib/researchBonuses.ts). Stored research is drawn on top of a tech's progress, unboosted
-// (2214.02: 2.48 = 1.48 + 1 while points were stored), so such a month is not measured.
+// (#lib/researchBonuses.ts). Stored research is drawn on top of a tech's progress, unboosted: each
+// month the base output, or what is left (2214.02: 2.48 = 1.48 + 1 while points were stored; Roaming
+// Cyber Gang 2237.09 → 10, physics: 258.30 = 84.41 × 2.06 + 84.41 drawn, 151.2 → 66.79 stored), so
+// that draw is taken off the progress before dividing.
 
 import { toDays } from './events.ts';
 import type { Snapshot } from './types.ts';
@@ -32,9 +34,10 @@ export function researchSpeed(history: Snapshot[]): Record<string, SpeedReading>
 			const before = a.progress!.research.find((x) => x.area === r.area && x.tech === r.tech);
 			const output = a.income?.[`${r.area}_research`] ?? 0;
 			// an area without stored points is absent from the save's list; null: not read (old reader)
-			if (!before || output <= 0 || a.techStored === null || (a.techStored[r.area] ?? 0) > 0)
-				continue;
-			out[r.area] = { factor: (r.progress - before.progress) / output, date: b.date, tech: r.tech };
+			if (!before || output <= 0 || a.techStored === null) continue;
+			const drawn = Math.min(a.techStored[r.area] ?? 0, output);
+			const factor = (r.progress - before.progress - drawn) / output;
+			if (factor > 0) out[r.area] = { factor, date: b.date, tech: r.tech };
 		}
 	}
 	return out;

@@ -3,7 +3,13 @@
 Upcoming events, cooldowns and expiries, popups, tabs and settings, the `all` and custom tabs, the time window, colours, and the profile switches for spoilers and cheats. Read before working on the layout, ⚙, a popup or a chart shared by tabs. Where the tab list says a tab is described "below", its notes are in the `tabs-*.md` file that `AGENTS.md`, "Tabs", lists for it. _Moved verbatim from `AGENTS.md` on 2026-11-14._
 
 **Upcoming events** (`events.ts`, pure): research per field, next tradition, council agenda, build
-queue items, the next election and **deficits** (`deficits()`: when a stockpile runs empty at its
+queue items, the next election, the federation's next president (`nextPresident()` in
+`#lib/federationLaws.ts`, ≈: the term's years × 360 days from `last_succession_date`; named under
+Rotation — the next in `members` — and under Random with one other member; Roaming Cybergang
+2243.08.02: Slerpanoran Hegemony on 2272.02.12), when the federation gains or loses a level
+(`levelChange()`, ≈: `FEDERATION_COHESION_TO_XP` × cohesion XP a month, 10 at cohesion 100 as the
+game's level tooltip says, losing below 0, against the cumulative thresholds; cohesion taken as
+constant, `federation_experience_add` not counted) and **deficits** (`deficits()`: when a stockpile runs empty at its
 monthly balance, or "in deficit" once empty — the game applies `<resource>_deficit` then, 4.5.2
 `09_static_modifiers_deficit.txt`, without warning ahead; the row's popup shows its effects),
 sorted by due date. Checked 2026-10-19: at 2210.01.01 (24.65 energy, −30.56/month) it gave
@@ -42,8 +48,8 @@ saves, so its run-out row is often missed.
 `relic_activation_cooldown`: one row "A relic triumph available again" — `ACTION_GROUPS` names
 a timer that blocks more than three actions of one kind), diplomatic actions (Satisfying Insults:
 gated in the effect's own `limit` — role `bonus`: Insult stays possible, the row reads "Satisfying
-Insult available again · with the next Insult", as the game's tooltip has it), federation laws (their timers sit on the federation, not
-read yet) and enclave deals.
+Insult available again · with the next Insult", as the game's tooltip has it), federation laws (their timers sit on the federation: read for the
+federation tab since READER 86, not listed here yet) and enclave deals.
 
 **Market prices back to normal** (`marketRecoveries()` in `#lib/events.ts`, `priceRecovery()` in
 `#lib/market.ts`; the user's ask 2026-11-19, after buying 1000 food with the monthly order at 1):

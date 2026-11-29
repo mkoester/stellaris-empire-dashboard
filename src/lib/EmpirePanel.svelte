@@ -3,6 +3,8 @@
 	import type { ComponentProps } from 'svelte';
 	import { resolve } from '$app/paths';
 	import Chart from './Chart.svelte';
+	import ResolvedEvents from './panels/ResolvedEvents.svelte';
+	import UpcomingEvents from './panels/UpcomingEvents.svelte';
 	import Flows from './Flows.svelte';
 	import Jobs from './Jobs.svelte';
 	import SortTable from './SortTable.svelte';
@@ -32,6 +34,7 @@
 	import Score from './panels/Score.svelte';
 	import ResearchTiers from './panels/ResearchTiers.svelte';
 	import Sectors from './panels/Sectors.svelte';
+	import WaylineSummary from './panels/WaylineSummary.svelte';
 	import Shipyards from './panels/Shipyards.svelte';
 	import Starbases from './panels/Starbases.svelte';
 	import Ships from './panels/Ships.svelte';
@@ -448,11 +451,20 @@
 		)}
 	/>
 {:else if id === 'starbases'}
-	<Starbases stations={data.latest.stations ?? []} date={data.latest.date} />
+	<Starbases
+		stations={data.latest.stations ?? []}
+		date={data.latest.date}
+		waystations={data.waystations ?? null}
+		logistics={data.latest.logistics ?? []}
+	/>
+{:else if id === 'waylines' && data.waystations}
+	<WaylineSummary waystations={data.waystations} stations={data.latest.stations ?? []} />
 {:else if id === 'shipyards'}
 	<Shipyards
 		stations={data.latest.stations ?? []}
 		megas={data.latest.megaShipyards ?? []}
+		arkships={data.latest.arkships ?? []}
+		colonies={data.latest.colonies ?? []}
 		researched={data.latest.progress?.researched ?? []}
 		date={data.latest.date}
 	/>
@@ -474,6 +486,10 @@
 		rowLine={data.expansionRowLine}
 		compact
 	/>
+{:else if id === 'events-resolved'}
+	<ResolvedEvents {...data.eventsResolved} spoilers={data.eventSpoilers} />
+{:else if id === 'events-upcoming' && data.eventsUpcoming}
+	<UpcomingEvents rows={data.eventsUpcoming} />
 {/if}
 
 {#snippet numCell(c: Colony, id: string)}{fmt(

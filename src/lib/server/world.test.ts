@@ -11,7 +11,11 @@ import {
 	firstContacts,
 	precursorIntel,
 	surveyedPlanets,
-	wormholeLinks
+	wormholeLinks,
+	openEvents,
+	delayedEvents,
+	eventPicks,
+	PICKS_KEPT
 } from './world.ts';
 
 describe('stationsSeen', () => {
@@ -221,6 +225,46 @@ describe('digSites', () => {
 			[3, false]
 		]);
 	});
+	it('names the empire whose fleet digs, and whether the site shows to us', () => {
+		// Roaming Cybergang 2243.08.02: The Broken Gates (site 33) and Tiyanki Grave Mound (site 2,
+		// no `visible_to` at all), trimmed
+		const raw = {
+			countryId: 0,
+			archSites: {
+				33: {
+					location: { type: 2, id: 7 },
+					last_excavator_country: 16777225,
+					excavator_fleet: 3208,
+					type: 'broken_world_digsite',
+					index: 0,
+					clues: 5,
+					last_roll: 5,
+					days_left: 4,
+					difficulty: 2,
+					visible_to: [0, 5, 16777225, 16777234, 16777239, 16777241, 74]
+				},
+				2: {
+					location: { type: 2, id: 7 },
+					last_excavator_country: 4294967295,
+					excavator_fleet: 4294967295,
+					type: 'site_tiyanki_graveyard',
+					index: 0,
+					clues: 0,
+					last_roll: 0,
+					days_left: 90,
+					difficulty: 3
+				}
+			},
+			planets: { 7: { coordinate: { origin: 5 } } },
+			fleetOwner: { 3208: 16777225 }
+		};
+		expect(
+			digSites(raw as never, new Set([5])).map((d) => [d.id, d.excavatorId, d.visible])
+		).toEqual([
+			[2, null, false],
+			[33, 16777225, true]
+		]);
+	});
 });
 
 describe('storms', () => {
@@ -286,6 +330,119 @@ describe('eventChains', () => {
 		expect(eventChains({ country: {} })).toEqual({ active: [], completed: [] });
 		// not on the country itself: where the reader wrongly looked until READER 81
 		expect(eventChains({ country: country.events }).active).toEqual([]);
+	});
+});
+
+describe('openEvents', () => {
+	// Roaming Cybergang 2240.01.01_mod (4.6.1): the Growth Splinter's Genetic Entertainment, as
+	// jomini parses the top-level block (one window: an object, not a list)
+	const block = {
+		id: 1726,
+		event: 'bio.3220',
+		date: '2242.04.01',
+		scope: {
+			type: 'country',
+			id: 0,
+			opener_id: 4294967295,
+			random: [0, 1028726716],
+			random_allowed: true,
+			from: {
+				type: 'country',
+				id: 0,
+				opener_id: 4294967295,
+				random: [0, 3907820609],
+				random_allowed: true,
+				from: {
+					type: 'country',
+					id: 0,
+					opener_id: 4294967295,
+					random: [0, 3919248221],
+					random_allowed: true,
+					saved_event_target: [
+						{ type: 'country', id: 34, opener_id: 4294967295, name: 'FallenEmpireTaskOrigin' },
+						{ type: 'species', id: 16777224, opener_id: 4294967295, name: 'boring_species' }
+					]
+				}
+			}
+		},
+		country: 0
+	};
+	it('reads our open windows with the targets of their nested scopes', () => {
+		expect(openEvents({ playerEvents: [block], countryId: 0 })).toEqual([
+			{
+				id: 'bio.3220',
+				instance: 1726,
+				targets: [
+					{ name: 'FallenEmpireTaskOrigin', type: 'country', id: 34 },
+					{ name: 'boring_species', type: 'species', id: 16777224 }
+				]
+			}
+		]);
+	});
+	it("leaves out another player's window", () => {
+		expect(openEvents({ playerEvents: [{ ...block, country: 3 }], countryId: 0 })).toEqual([]);
+		expect(openEvents({ playerEvents: [], countryId: 0 })).toEqual([]);
+	});
+});
+
+describe('delayedEvents', () => {
+	// Roaming Cybergang 2240.01.01_mod (4.6.1), as jomini parses them: the country's
+	// standard_event_module (scopes cut to their first level) and planet 293's, an AI's
+	const scope = {
+		type: 'country',
+		id: 0,
+		opener_id: 1,
+		random: [0, 2222376895],
+		random_allowed: true
+	};
+	const country = {
+		modules: {
+			standard_event_module: {
+				delayed_event: [
+					{ event: 'leviathans.315', days: 1062, scope },
+					{ event: 'arkship.1', days: 241, scope },
+					{ event: 'leviathans.322', days: 36, scope },
+					{ event: 'sdash.2', days: 1, scope }
+				]
+			}
+		}
+	};
+	const theirs = {
+		owner: 16777236,
+		delayed_event: { event: 'cstorms.1705', days: 26, scope: { type: 'planet', id: 293 } }
+	};
+	it("reads ours, soonest first, without the dashboard mod's own", () => {
+		expect(delayedEvents({ country, countryId: 0, planets: { '293': theirs } })).toEqual([
+			{ id: 'leviathans.322', days: 36, planetId: null },
+			{ id: 'arkship.1', days: 241, planetId: null },
+			{ id: 'leviathans.315', days: 1062, planetId: null }
+		]);
+	});
+	it('and those on our planets', () => {
+		expect(delayedEvents({ country: {}, countryId: 16777236, planets: { '293': theirs } })).toEqual(
+			[{ id: 'cstorms.1705', days: 26, planetId: 293 }]
+		);
+	});
+});
+
+describe('eventPicks', () => {
+	// open_player_event_selection_history.selected, Roaming Cybergang 2240.01.01_mod: 850 entries,
+	// windows 524 to 1725; -22 an option code of older ones
+	const history = [
+		{ player_event: 525, human: -1, option: 0 },
+		{ player_event: 690, human: -1, option: -22 },
+		{ player_event: 1723, human: 1, option: 0 },
+		{ player_event: 1725, human: 1, option: 15 }
+	];
+	it(`keeps the newest ${PICKS_KEPT} windows' choices`, () => {
+		expect(eventPicks({ lastEventId: 1726, eventHistory: history })).toEqual({
+			last: 1726,
+			picks: [
+				{ instance: 1723, option: 0, human: 1 },
+				{ instance: 1725, option: 15, human: 1 }
+			]
+		});
+		expect(eventPicks({ lastEventId: null, eventHistory: history })).toBeNull();
 	});
 });
 

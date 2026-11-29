@@ -60,6 +60,8 @@ export type Display = {
 	anomalySpoilers: boolean; // frontier and map tabs: what an anomaly can turn into
 	projectSpoilers: boolean; // frontier and map tabs: what a special project leads to
 	digSiteSpoilers: boolean; // frontier and map tabs: what a dig site's chapters give
+	eventSpoilers: boolean; // what an event's options do: the one open in the save, species choices
+	upcomingEvents: boolean; // all tab: the events the save has scheduled for us, and what they do (cheat)
 	contactStations: boolean; // first contact map: whose station each visited system has
 	wholeGalaxy: boolean; // maps and megastructure sites: every system, not only the discovered
 	unknownStars: boolean; // maps: the undiscovered systems too, without their hyperlanes
@@ -89,6 +91,8 @@ export type Display = {
 	precursorBadges: boolean; // frontier tab: a Precursor badge on what leads to one, and which (spoiler)
 	pactIntel: boolean; // pacts tab: what intel shows of partners — tech counts, trade at economy intel 3 (spoiler)
 	pactAdvice: boolean; // pacts tab: whom to offer a research agreement or commercial pact, ranked (spoiler)
+	federationAdvice: boolean; // federation tab: whom to invite or ask, ranked by acceptance (spoiler)
+	federationNumbers: boolean; // federation tab: candidates' power, size and pops as numbers (cheat)
 	subjectNumbers: boolean; // subjects tab: a subject's power, fleet, size and pops as numbers (cheat)
 	pactAll: boolean; // pacts tab: partners' techs and trade whatever our intel, tech hints (cheat)
 	contractSpoilers: boolean; // contracts: offers from issuers we do not talk to (nomad), others' near our border (settled) (spoiler)
@@ -110,6 +114,8 @@ export const DEFAULT_DISPLAY: Display = {
 	anomalySpoilers: false,
 	projectSpoilers: false,
 	digSiteSpoilers: false,
+	eventSpoilers: false,
+	upcomingEvents: false,
 	contactStations: false,
 	wholeGalaxy: false,
 	unknownStars: false,
@@ -140,6 +146,8 @@ export const DEFAULT_DISPLAY: Display = {
 	precursorBadges: false,
 	pactIntel: false,
 	pactAdvice: false,
+	federationAdvice: false,
+	federationNumbers: false,
 	subjectNumbers: false,
 	pactAll: false,
 	contractSpoilers: false,
@@ -221,6 +229,8 @@ export function parseDisplay(v: unknown): Display {
 		anomalySpoilers: o.anomalySpoilers === true,
 		projectSpoilers: o.projectSpoilers === true,
 		digSiteSpoilers: o.digSiteSpoilers === true,
+		eventSpoilers: o.eventSpoilers === true,
+		upcomingEvents: o.upcomingEvents === true,
 		contactStations: o.contactStations === true,
 		wholeGalaxy: o.wholeGalaxy === true,
 		unknownStars: o.unknownStars === true,
@@ -252,6 +262,8 @@ export function parseDisplay(v: unknown): Display {
 		precursorBadges: o.precursorBadges === true,
 		pactIntel: o.pactIntel === true,
 		pactAdvice: o.pactAdvice === true,
+		federationAdvice: o.federationAdvice === true,
+		federationNumbers: o.federationNumbers === true,
 		subjectNumbers: o.subjectNumbers === true,
 		pactAll: o.pactAll === true,
 		contractSpoilers: o.contractSpoilers === true,

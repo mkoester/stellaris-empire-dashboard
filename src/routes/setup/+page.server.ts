@@ -1,9 +1,11 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { configure, setupState, status } from '#lib/server/app.ts';
-import { discover, isGameDir, isUserDir } from '#lib/server/locate.ts';
+import { existsSync, statSync } from 'node:fs';
+import { discover, isCloudDir, isGameDir, isUserDir } from '#lib/server/locate.ts';
 import type { Actions } from './$types';
 
-// Picks the game's two folders: offers what `discover()` finds, takes any typed path that holds
+// Picks the game's folders — the install, the user folder and, where the saves are elsewhere
+// (Steam Cloud), the saves —: offers what `discover()` finds, takes any typed path that holds
 // the game's files, stores them (`config.json`) and starts the dashboard.
 export function load() {
 	return { ...setupState(), found: discover() };
@@ -14,19 +16,61 @@ export const actions: Actions = {
 		const form = await request.formData();
 		const gameDir = String(form.get('gameDir') ?? '').trim();
 		const userDir = String(form.get('userDir') ?? '').trim();
+		// empty: the user folder's own `save games`
+		const saveDir = String(form.get('saveDir') ?? '').trim();
+		const parallelWorkers = Number(form.get('parallelWorkers'));
+		const parallelCampaigns = Number(form.get('parallelCampaigns'));
+		const isFolder = (d: string) => existsSync(d) && statSync(d).isDirectory();
 		const errors = {
 			gameDir: isGameDir(gameDir)
 				? undefined
 				: 'no Stellaris install here (launcher-settings.json and common/)',
-			userDir: isUserDir(userDir)
-				? undefined
-				: 'no Stellaris user folder here (save games/ or settings.txt)'
+			userDir: isCloudDir(userDir)
+				? "this is Steam Cloud's folder, which holds only the saves: pick it under Saves below, and here the user folder (Documents\\Paradox Interactive\\Stellaris), where the game keeps its settings, logs, mods and the launcher's data"
+				: isUserDir(userDir)
+					? undefined
+					: 'no Stellaris user folder here (save games/ or settings.txt)',
+			saveDir:
+				saveDir && !isFolder(saveDir)
+					? "no such folder (the one holding your campaigns' folders)"
+					: undefined,
+			parallelWorkers:
+				Number.isInteger(parallelWorkers) && parallelWorkers >= 1 && parallelWorkers <= 8
+					? undefined
+					: 'choose between 1 and 8 save-reading workers',
+			parallelCampaigns:
+				Number.isInteger(parallelCampaigns) && parallelCampaigns >= 1 && parallelCampaigns <= 8
+					? undefined
+					: 'choose between 1 and 8 parallel campaigns'
 		};
-		if (errors.gameDir || errors.userDir) return fail(400, { errors, gameDir, userDir });
+		if (
+			errors.gameDir ||
+			errors.userDir ||
+			errors.saveDir ||
+			errors.parallelWorkers ||
+			errors.parallelCampaigns
+		)
+			return fail(400, { errors, gameDir, userDir, saveDir, parallelWorkers, parallelCampaigns });
 
-		const { restart } = await configure({ ...setupState().config, gameDir, userDir });
+		const { saveDir: _old, ...kept } = setupState().config;
+		const { restart } = await configure({
+			...kept,
+			gameDir,
+			userDir,
+			parallelWorkers,
+			parallelCampaigns,
+			...(saveDir ? { saveDir } : {})
+		});
 		if (restart) return { restart: true };
-		if (status() !== 'running') return fail(500, { error: setupState().error, gameDir, userDir });
+		if (status() !== 'running')
+			return fail(500, {
+				error: setupState().error,
+				gameDir,
+				userDir,
+				saveDir,
+				parallelWorkers,
+				parallelCampaigns
+			});
 		redirect(303, '/');
 	}
 };

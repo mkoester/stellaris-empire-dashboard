@@ -36,13 +36,20 @@ run-out cooldown dismissed on a reloaded branch. Still open:
    holds (3600), and their end against the game's tooltip.
 3. **Shroud / psionic**: a delve (`last_delve_date`, `shroud_cooldown*`), a Shroud power or covenant
    used, a calling refreshed (`CALLINGS_REFRESH_COOLDOWN_DAYS` 360).
-4. **Engine cooldowns left**: a federation law change (its timers sit on the federation, not read
-   yet), the jump drive (`jump_drive_cooldown`).
+4. **Engine cooldowns left**: a federation law change (its timers are read since READER 86 and
+   shown on the federation tab, not yet among the cooldowns), the jump drive (`jump_drive_cooldown`).
 5. **Rolls**: an envoy on a first contact and a science ship on a dig site — the next roll's date
    against `days_left`, and the cycle after a roll (`last_roll`). The frontier tab's dig-site
    time (`#lib/frontierTime.ts`) assumes a roll every 90 days (`ARCHAEOLOGICAL_SITE_DISCOVERY_DAYS`),
    the skill bonus = the scientist's level, and clues reset per chapter: the game's breakthrough
    tooltip ("current score before dice roll") and the days between two rolls settle all three.
+   **Can dig** (the frontier tab, `#lib/digAccess.ts`, 2026-11-29): Ruined Station (Ajandis,
+   Thembolon Accord's space, a research agreement) reads "yes" but was missing from the game's
+   Findings list in Roaming Cybergang 2243.08.02 — start an excavation there; and one in our
+   subject's space (seen only for Under the Ice, begun 2242.06.01).
+   **Federation candidates** (2026-11-29): whether the game shows another empire's ideology at
+   government intel (the tab assumes so), its colony count from economy intel 1, and an
+   association offer's acceptance against the tab's ≈ (same engine terms as an invite assumed).
 6. **Days per jump**: a military fleet and a science ship over a known number of jumps, with a
    manual save each few days — calibrates `DEFAULT_DAYS_PER_JUMP` (10, a placeholder).
 
@@ -511,6 +518,10 @@ cheats — tooltips set up, not sent — not in a throwaway game. Open:
 
 ### 7. Stored research — tech tab
 
+**Settled 2026-11-28** (Roaming Cyber Gang 2237.09–10.02, `docs/open-points.md` → "Stored
+research"): the draw is the base gain, added unboosted; the game's tooltip and months remaining
+count it boosted.
+
 `docs/open-points.md` → "Stored research". The 4-day puzzle is solved (a monthly chunk after the
 1st's autosave), and the game's tooltip shows stored research adding the modified monthly gain
 while drawing the base. Left: confirm the draw per month equals the _base_ gain over a few months,
@@ -830,4 +841,4 @@ lifts our intel to at least 30 (`INTEL_FROM_RESEARCH_AGREEMENT`): hover again a 
 - 6 → add P for each newly measured resource to `WORTH` (`#lib/aiTrade.ts`) and its tooltips to
   the test; then gift → opinion, monthly deals by length, and the produce tab's trade-deal
   option.
-- 7 → the tech tab's "≈ N months at double speed" (stored ÷ base gain) stands if the draw is the base gain.
+- 7 → done 2026-11-28: the stored months (stored ÷ base gain) stand; due dates add the draw unboosted.

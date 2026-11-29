@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	researchRate,
+	techSpeed,
 	researchTicks,
 	techCost,
 	techCostFactor,
@@ -22,6 +23,7 @@ import {
 	upcoming,
 	type GameData
 } from './events.ts';
+import { NO_FEDERATION_DATA } from './federationData.ts';
 import type { Progress, Snapshot } from './types.ts';
 
 // The UNE 3 campaign at 2200.03.01 and 2200.04.01, checked against the in-game screens.
@@ -42,7 +44,7 @@ const data: GameData = {
 	eventChains: {},
 	projects: {},
 	anomalyCategories: {},
-	outcomeTrees: { anomaly: {}, project: {}, dig_site: {} },
+	outcomeTrees: { anomaly: {}, project: {}, dig_site: {}, event: {} },
 	outcomeFlags: { anomaly: {}, project: {}, dig_site: {} },
 	digSiteTypes: {},
 	actionTimers: {},
@@ -78,6 +80,7 @@ const data: GameData = {
 	resolutionCategories: {},
 	resolutionGroups: {},
 	resolutions: {},
+	federations: NO_FEDERATION_DATA,
 	resolutionCostMult: {},
 	shroud: { patrons: {}, callings: {}, deeds: {} },
 	habitatEffects: {},
@@ -231,6 +234,27 @@ describe('upcoming', () => {
 		expect(researchTicks('2212.03.05', '2212.03.30')).toBe(0);
 	});
 
+	it('measures a tech’s own speed over its last chunk, stored research taken off', () => {
+		// Roaming Cyber Gang 2237.10.01 → 10.02, society: +322.68 on 119.07 output, 119.07 drawn
+		const at = (date: string, p: number, stored: number) =>
+			({
+				...snap(date, {
+					...progress(0, 0),
+					research: [{ area: 'society', tech: 'tech_galactic_administration', progress: p }]
+				}),
+				income: { society_research: 119.07 },
+				techStored: { society: stored }
+			}) as Snapshot;
+		const before = at('2237.10.01', 0, 5774.74);
+		const now = at('2237.10.02', 322.68, 5655.67);
+		expect(techSpeed('tech_galactic_administration', now, [before])).toBeCloseTo(1.71, 2);
+		expect(techSpeed('tech_galactic_administration', before, [])).toBeNull();
+		// two chunks apart: not measured (the draw over two months is unknown)
+		expect(
+			techSpeed('tech_galactic_administration', at('2237.11.02', 700, 0), [before])
+		).toBeNull();
+	});
+
 	it('scales tech costs by tier and difficulty (game: cadet 1575, 1312, 2200, 2750; admiral 1875)', () => {
 		const cadet = {
 			technology: 1,
@@ -290,6 +314,13 @@ describe('researchDue', () => {
 		expect(researchDue('2236.01.02', 10, 50)?.date).toBe('2236.02.02'); // the 2nd's chunk is in
 		expect(researchDue('2236.12.15', 10, 50)?.date).toBe('2237.01.02');
 		expect(researchDue('2236.01.08', 100, 50)?.months).toBeCloseTo(54 / 30);
+	});
+	it('adds stored research, up to the base output a month, while it lasts', () => {
+		// Roaming Cyber Gang 2237.10.02, engineering: 6825 at 82.33 × 1.71 + 82.33 from 4140 stored
+		// (the game says 25 months: it counts the stored part boosted)
+		expect(researchDue('2237.10.02', 6825, 140.78, 4140.43, 82.33)?.date).toBe('2240.05.02');
+		// 100 stored: one full draw, then 17.67 left, then none
+		expect(researchDue('2236.01.08', 400, 100, 100, 82.33)?.date).toBe('2236.04.02');
 	});
 	it('now when nothing is left, null without a rate', () => {
 		expect(researchDue('2236.01.08', 0, 50)).toEqual({ date: '2236.01.08', months: 0 });

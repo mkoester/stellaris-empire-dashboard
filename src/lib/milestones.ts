@@ -1,4 +1,5 @@
 import { sideSummary } from './deals.ts';
+import { federationChanges } from './federationHistory.ts';
 import { nameOf, pretty } from './format.ts';
 import { addGameDays, gameYear } from './series.ts';
 import { entryLabel, firstEntries } from './systemEvents.ts';
@@ -38,6 +39,7 @@ export const KINDS = [
 	{ kind: 'trade-deal', label: 'trade deals' },
 	{ kind: 'agenda', label: 'agendas passed' },
 	{ kind: 'galcom', label: 'Galactic Community: proposals, votes, withdrawals' },
+	{ kind: 'federation', label: 'federation: laws, votes, presidents, levels, members' },
 	{ kind: 'leader', label: 'leaders' },
 	{ kind: 'leader-pool', label: 'recruitable leaders refreshed' },
 	{ kind: 'wanderlust', label: 'Wanderlust: systems explored by an arkship' },
@@ -75,6 +77,7 @@ type Names = Pick<
 	| 'names'
 	| 'identityNames'
 	| 'diploNames'
+	| 'federations'
 >;
 // `on`: the day it happened, where the save tells (else the save's date)
 type Found = Omit<Milestone, 'date' | 'x'> & { on?: string };
@@ -376,6 +379,25 @@ const DETECTORS = [
 			return out;
 		}
 	),
+	// our federation, with the names of the empires we talk to (milestones reach every page)
+	field(
+		(s) =>
+			s.federation
+				? {
+						fed: s.federation,
+						names: new Map(
+							(s.relations ?? [])
+								.filter((r) => r.communications)
+								.map((r) => [r.countryId, r.name] as const)
+						),
+						self: s.countryId
+					}
+				: null,
+		(a, b, names) =>
+			federationChanges(a.fed, b.fed, names.federations, (id) =>
+				id === b.self ? 'us' : (b.names.get(id) ?? a.names.get(id) ?? 'an empire')
+			).map(({ label, on }) => ({ kind: 'federation' as const, label, ...(on && { on }) }))
+	),
 	field(
 		(s) => s.ruler,
 		(a, b) => (a.id !== b.id ? [{ kind: 'ruler' as const, label: `new ruler: ${b.name}` }] : [])
@@ -446,9 +468,13 @@ const DETECTORS = [
  * A mod event as the milestone it re-dates: its kind, the text a diffed label of that kind must
  * contain to be the same event, and the label to show when no save shows it.
  */
-function fromLog(
-	e: LogEvent
-): { kind: EventKind; match: string | null; label: string; alone?: false } | null {
+function fromLog(e: LogEvent): {
+	kind: EventKind;
+	match: string | null;
+	label: string;
+	alone?: false;
+	amend?: (label: string) => string; // what the mod adds to the diffed milestone it dates
+} | null {
 	const [a, b, c, d, system] = e.fields;
 	switch (e.kind) {
 		case 'colony':
@@ -474,6 +500,17 @@ function fromLog(
 		// every first entry is logged, most fire nothing: it only dates a system's entry event
 		case 'system-entered':
 			return { kind: 'system-event', match: `${a}: `, label: a, alone: false };
+		// the law is in neither scope: it dates the law change or cooldown the save shows, which
+		// then is sure (no ≈)
+		case 'fed-vote': {
+			const passed = a === 'passed';
+			return {
+				kind: 'federation',
+				match: passed ? 'law passed' : 'vote failed',
+				label: `federation vote ${passed ? 'passed' : 'failed'} (proposed by ${b})`,
+				amend: (l) => `${l.replace(/^≈ /, '')} (proposed by ${b})`
+			};
+		}
 		default: // spending, shown on the resources tab
 			return null;
 	}
@@ -497,7 +534,7 @@ export function milestones(snaps: Snapshot[], names: Names): Milestone[] {
 		.flatMap((e): Milestone[] => {
 			const found = fromLog(e);
 			if (!found) return [];
-			const { kind, match, label } = found;
+			const { kind, match, label, amend } = found;
 			const until = addGameDays(e.date, LOG_WINDOW_DAYS);
 			const same = diffed
 				.filter(
@@ -512,7 +549,10 @@ export function milestones(snaps: Snapshot[], names: Names): Milestone[] {
 				.sort((p, q) => p.x - q.x)[0];
 			if (same) taken.add(same);
 			else if (found.alone === false) return [];
-			return [{ ...(same ?? { kind, label }), date: e.date, x: gameYear(e.date) }];
+			const base = same
+				? { ...same, label: amend ? amend(same.label) : same.label }
+				: { kind, label };
+			return [{ ...base, date: e.date, x: gameYear(e.date) }];
 		});
 	return [...diffed.filter((m) => !taken.has(m)), ...logged].sort((a, b) => a.x - b.x);
 }

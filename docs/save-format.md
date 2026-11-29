@@ -191,7 +191,14 @@ type="swaystation_<kind>"`, `modules` only, `variables.waystation_collection_fil
   `4294967295` (no primary starbase) or its owner's starbase first, then the waystation — it is
   not the system's owner (READER 60). Waylines: top-level `waystation_networks.<i>.waystations = {
 <starbase ids> }` and per country `waystation_networks_manager = { waystation_networks = { <i> }
-connected_countries = { … } }`; every network was waystations one hyperlane apart. Mega Shipyards: `megastructures.<id> =
+connected_countries = { … } }`; every network was waystations one hyperlane apart. **Logistic
+  ships** (2243.08.02, READER 89): ours carry `variables.logistic_drop_off_fill` (0…1, set monthly by
+  `nomads.9035`) and their cargo as the ship's `resources`; six of one design, four laden, in fleets
+  of `ship_class=shipclass_constructor`. A starbase's `station` is its station ship: an arkship's
+  `Arkship.shipId`. **A federation's settings** (`federation_progression`: `research_agreement`,
+  `commercial_pact`, `free_migration`, `research_sharing`) are what is in effect, whichever way: the
+  Research Cooperative 2243.08.02 has `research_agreement=yes` from its passive perk and no
+  `law_category_research_pact` in `laws`. Mega Shipyards: `megastructures.<id> =
 { type owner }` — not yet seen in a save, so how its ship queue is located is a guess.
 - **Ship designs** (UNE 6 2208.01.01, 4.5.3; READER 53): the top-level `ship_design` is global
   (2389 entries, **no owner**); the player's saved designs are
@@ -375,6 +382,19 @@ opponents }`; only the one voted on has `voting = { <country>=<date> }`, the vot
   if no save along the branch lists it as passed (snapshots before READER 13 have no passed list:
   2208.01.01 had shown The Readied Shield "failed"). Names and effects from the data DB (`resolution`, its
   effects = the static modifier of the same key, `resolution:<key>` popups).
+- Federations (4.6.1 beta, Roaming Cybergang 2243.08.02, READER 86), top-level:
+  `federation.<id> = { name federation_progression = { … } members associates leader start_date }`
+  In `federation_progression`: `federation_type`, `experience` (cumulative: 1124.36 at level 1,
+  20000 for the fallen empires' level 5), `cohesion` (−100…100), `base_cohesion`, `laws` (category
+  → law), `action_settings` (vote type per action), `envoy` (leader ids), `levels` (the level),
+  `perks` (`{ level type }` each), `timed_modifier.items` (`{ modifier days }` each: the law
+  category cooldowns `federation_law_category_<x>_cooldown`, 1715 days left), `succession_type`,
+  `succession_term`, `last_succession_date`, `flags` (`enable_federation_cooldowns`), and the
+  settings `equal_voting_power`, `failed_vote_half_price`, `free_migration`, `research_agreement`,
+  `commercial_pact` … The country has `federation=<id>`; an associate is listed only in the
+  federation's `associates`. Each country's `military_power`, `economy_power` and `tech_power` sit
+  on the country (`DiploCountry.power`). Not seen yet: a law vote under way, the date a law was last
+  proposed (FEDERATION_VOTE_RESUBMIT_DELAY, 180 days).
 - Claims (2026-10-19): on the system, `galactic_object.<id>.claims = { { owner date claims } }`
   — `owner` is the claimant, `claims` the strength. The game's claims view lists only ours (with
   the next claim's influence cost, not stored); others' claims on our systems reach us as
@@ -547,7 +567,10 @@ type progress last_month_progress approach stage }`. Anomalies: `country.events.
 { <planet ids> }`, category in `planets.planet.<id>.anomaly`. Special projects
   `country.events.special_project = { id special_project carrier = { type=planet reference } }`,
   no progress. Dig sites `archaeological_sites.sites.<id> = { location = { type=2 id=<planet> }
-type index clues difficulty days_left excavator_fleet completed = { { country date } } }`;
+type index clues difficulty days_left excavator_fleet last_excavator_country completed = { { country date } }
+visible_to = { <country ids> } }`; `excavator_fleet` is any empire's (its owner by
+  `fleets_manager`, READER 87), and a site without `visible_to` shows to nobody (Tiyanki Grave
+  Mound, 2243.08.02);
   **`index` = the chapters done** = the entries of `completed`, one per chapter with its date
   (confirmed on four sites, Roaming Cybergang 2226.08.01: Space Shanty 3 of 5, Star Petal 4 of 4, Cut
   to Fit and Lost Moments 3 each). **An excavated site stays in the save** with `index` at its
@@ -565,6 +588,28 @@ type index clues difficulty days_left excavator_fleet completed = { { country da
   finished one (a contract chain repeats). Their counters' maximum is in the files
   (`common/event_chains`, data DB `event_chain`): precursors 6 artifacts, the L-Cluster 7 clues (also
   the variable `num_lcluster_clues`).
+- **Open event windows** (Roaming Cybergang 2240.01.01_mod, 4.6.1 beta, READER 84): top-level
+  `player_event = { id=1726 event="bio.3220" date="2242.04.01" scope = { … } country=0 }`, one per
+  window and player (`country`). The scope nests `from = { … }` twice; the innermost holds the
+  targets, `saved_event_target = { type=species id=16777224 name="boring_species" }` and the
+  Splinter as `FallenEmpireTaskOrigin` (`type=country id=34`). `date` was 27 months
+  after the save's date: not read, meaning unknown. The window's `immediate` has run: the flags its
+  options test are set (`boring_*_choice` on the country), and the game's tooltip already names the
+  trait a random draw gives (the user, 2026-11-29: Nascent Stage twice and Brittle), so the draw is
+  fixed when the window opens. `fired_event_ids` holds only about ten fire-once events: no record
+  of which choices an empire made.
+- **Scheduled events and the choice history** (Roaming Cybergang 2240.01.01_mod, 4.6.1 beta,
+  READER 85): `country.modules.standard_event_module.delayed_event` holds
+  `{ event="leviathans.322" days=36 scope = { … } }` per event the country has scheduled (seven there, two the dashboard mod's
+  `sdash.*`); a planet holds the same block (planet 293, an AI's: `cstorms.1705`). A scope's saved
+  targets travel with it: `paragon.999`, a leader event 1629 days ahead, carried bio.3220's
+  Splinter and species, so they say nothing about the scheduled event. The choices:
+  `open_player_event_selection_history.selected = { { player_event=1725 human=1 option=0 } … }`, one
+  per window with a choice (850 for windows 524–1725; 24 among the newest 60 numbers). `option` is
+  the index among the event's `option` blocks (bio.3220 has 16, the refusal is 15), `-22` an older
+  code; `human` 1 in recent windows, -1 in older ones, meaning unconfirmed. `last_event_id` is the
+  newest window's number (1726, the open one). No event id is kept: a window is named only while
+  open (`player_event.id`).
 - **Precursors** (Roaming Cybergang 2226.08.01, READER 72): the galaxy setup's
   `galaxy.disabled_precursors = { "precursor_3" "precursor_baol_1" … }` names those switched off (8 of
   9 there: only `precursor_5`, the Cybrex, on); the systems that can give a classic precursor's

@@ -2,7 +2,43 @@
 
 What is open, assumed, or confirmed in game, with dates and screenshots. Read before an in-game check and before calling a number verified; the numbered checks are in `open-checks.md`. _Moved verbatim from `AGENTS.md` on 2026-11-14._
 
+## To discuss
+
+- **A mod disabled in the playset stays in a campaign's data until the next save** (2026-11-29,
+  the user: "we might need to discuss this"). The data DB is extracted with the mods of the
+  campaign's latest save (`setup-and-data.md`, "Mods in the game data"), the playset only gives the
+  order. Roaming Cybergang 2243.08.02 lists 35 mods; its playset "4.5 changes" enables 34 of 43 —
+  Better Faction Info was switched off after that save, so the start still extracted "with 35 mods"
+  and kept its stale federation texts. Deliberate (the data matches what the save was played with),
+  but it surprises: the dashboard could say so at start ("Better Faction Info: in the save, disabled
+  in the playset"), or follow the playset for the campaign being played. Undecided.
+
+## Open (waiting on a player)
+
+- **Which key a 4.5 save leaves empty** (2026-11-28, a Windows player on 0.1.32, Steam Cloud saves):
+  jomini refused some of their saves, "encountered '}' for object value" deep in the gamestate
+  (byte 39–60 M, also at 2200.10.01), so a key has nothing after its `=`. 0.1.34 / 0.2.4 read such
+  saves with `""` there and log `<save>: N empty values read as "" (keys: …)`. Asked for that line
+  and one save (`zamonianunion_-985039211/autosave_2201.01.01.sav`) on Discord: find what writes it
+  (likely a mod), then decide whether the stopgap (`server/save/emptyValues.ts`) is enough.
+  2026-11-29, a player on 0.1.34 (`clanoftheeldar_-621287445/autosave_2274.04.01.sav`, Steam
+  Cloud): the save is **4.1.7** (`version="Lyra v4.1.7"` in `meta` and `gamestate`), not 4.5. Its
+  one empty value is a blank vassal term, `{ key= value= }` in `agreements.agreements.0.term_data.discrete_terms`
+  (between `subject_ver_species_policy` and `subject_ver_capital`); the log names only `value`,
+  because `key=` is followed by `value`. Read with the stopgap, jomini makes it `{ key: "value", "": "" }`,
+  so `terms` gains a harmless `value → "undefined"`. Open: is the first player's save 4.1 too,
+  and did `gameNote` warn this player (it reads the install's version, not the save's)? Since
+  2026-11-29 (unreleased, both lines) the note also goes by the campaign's newest save
+  (`server/saveNote.ts`) and the log says `<save>: written by <version>, before 4.5`.
+
 ## Open (needs a running game on Linux)
+
+- **Event choices (2026-11-29, Roaming Cybergang, the all tab's "Events resolved")**: (1) answer
+  Genetic Entertainment (bio.3220, window 1726), save, and check the panel names the option picked:
+  `pickedOption()` assumes the history's `option` is the index among the event's `option` blocks
+  (refusal = 15); (2) what `human=-1` (older windows) and `option=-22` mean; (3) what
+  `player_event.date` means (27 months after the window opened: a deadline?); (4) whether replaying
+  from the month before rolls the five-year pulse differently (`docs/vanilla-behaviour.md`).
 
 - **Specimens (2026-11-21, the archive tab and the trade tab's specimens)**: (1) where the save
   keeps stored specimens — move one to storage (or fill an exhibition past 9) and grep `exhibits`
@@ -164,7 +200,16 @@ screen, trade calibration, stored research, releases).
 - **Faction Approval shows `+0.1`, not `+10%`**: `isPercentModifier` (`modifiers.ts`, copied from
   the planner's `civics.ts`) does not know `faction_approval`. Fix both copies together.
 
-- **Stored research — partly understood** (the user's question 2026-10-22: event research "never
+- **Stored research — settled 2026-11-28** (Roaming Cyber Gang, 4.6.1 beta, 2237.09.01 → 10.02,
+  screenshot `screenshot_2026-11-28_16-31-11`): each month the field's **base** output is drawn
+  from stored (or what is left) and added to the progress **unboosted** — physics 09 → 10: 151.2 →
+  66.79 stored, +258.30 = 84.41 × 2.06 + 84.41; 10.01 → 10.02: +240.68 = 173.88 + the last 66.79;
+  society 10.01 → 10.02: +322.68 = 119.07 × 1.71 + 119.07. The game's tooltip shows "Stored
+  Research +140.78" (the _boosted_ gain, 82.32 × 1.71) and its "months remaining" count that, so
+  they run short while research is stored (society 20 vs. 25, engineering 25 vs. 31). The due
+  dates now project it (`researchDue()`, `techSpeed()` in `events.ts`; `researchSpeed()` takes the
+  draw off instead of skipping such months). The history below is how it got here.
+- **Stored research — history** (the user's question 2026-10-22: event research "never
   seemed applied", so they skipped such rewards; their hypothesis: it applies when the next tech
   starts). The game's own text (4.5.2 `concepts_l_english.yml` `concept_research_shared`): "Stored
   Research is received from certain events or when no research is selected. Each month, Stored
@@ -183,8 +228,8 @@ screen, trade calibration, stored research, releases).
     _after_ the autosave on the 1st (society +34.8, engineering +46.0 in the same 4 days — one
     month each), so that window holds March's chunk: 59.34 drawn from stored. The game's research
     tooltip at 03.05 (screenshot `2026_10_22_5`): "+168.07 progress/month" = base 59.60 × 1.41
-    (+84.04) plus "Stored Research: +84.03" — stored adds the _modified_ monthly gain while
-    drawing the base from the stock. `researchRate()` (`events.ts`) now measures per chunk; it had
+    (+84.04) plus "Stored Research: +84.03" — the tooltip shows the _modified_ monthly gain, but
+    the progress gets the base (settled above). `researchRate()` (`events.ts`) now measures per chunk; it had
     scaled 4 days to a month (+1072.6/month, "due in 1 month"; the game: 5). Confirmed by the
     next autosave: 03.05 → 04.01 left progress (753.42 / 1315.66 / 774.72) and stored (1310.66)
     unchanged — April's chunk comes after it.
@@ -250,9 +295,31 @@ screen, trade calibration, stored research, releases).
   game's diplomacy screen shows at which intel is from the files only. Check: a screenshot of an
   empire's diplomacy view at intel < 50 (no pacts expected) and one ≥ 50 against the tab; at the
   first intel drop (lost embassy or pact), whether the tab marks its facts "unverified since".
-  Federations, first seen 2026-11-22 (Roaming Cybergang, 2227–2234):
-  `federation.0 = { name = { key="NAME_FE_Federation" } federation_progression = { federation_type cohesion laws … } members = { <ids> } leader }`
-  — three fallen empires, each with `federation=0`.
+  Federations, first seen 2026-11-22 (Roaming Cybergang, 2227–2234), read since READER 86: the
+  save shape is in `save-format.md`.
+- **Federation votes** (the federation tab): the per-member number is confirmed (2026-11-29,
+  `docs/tabs-galaxy.md` "Federation tab"). Still open: what a favour adds (+5 assumed; the vote
+  dialog's favour buttons), how a tie ends, whether subjects vote with their overlord, a real vote's
+  outcome against the tab's, the 180-day resubmit delay in the save, whether a failed vote starts
+  its category's cooldown (the history's "≈ vote failed"; mod 0.16.2's `fed-vote` line settles it), and an invite's acceptance
+  tooltip against the Offers terms (shared threat, conqueror difference and crisis not counted).
+  `relative_power`: the game rates fleet, economy and tech each on its own (Slerpanoran Hegemony
+  against us: Equivalent, Pathetic, Inferior — economy 846 vs 2008 Pathetic, tech 780 vs 2020 only
+  Inferior, so not one ratio threshold); the laws' combined step is shown nowhere, and the tab's
+  "equivalent" (1.47×) agreed with the −24 (no "Is less powerful" +25).
+- **Subjects' numbers reach every page** (found 2026-11-29, not fixed): `pageLatest()` keeps
+  `subjects`, so each subject's `power` (military, economy, tech, pops, colonies, sprawl) is in every
+  page's data whatever the `subjectNumbers` spoiler says — the subjects tab gates only what it
+  renders. Strip it in `pageLatest()` like `countries[].size`, and grep a page's `__data.json`.
+- **Opinion is not `relation_current`** (2026-11-29, screenshot `screenshot_2026-11-29_18-25-34`):
+  the game's tooltip shows "Relations: Positive Relations (+702)" — `relation_current` — and
+  "Their Opinion of Us: +364", the sum of the relation's `modifier` values (269.6 in the save) and
+  engine terms the save does not hold (Trust +100, Infidel Unbelievers −100, Mutual Rivals +50,
+  Federation +50, Mutual Threats +5, Xenophile Diplomacy +10, Materialist Fools −20). Every
+  "opinion" the dashboard shows or weighs is `relation_current` (`save/country.ts`,
+  `save/diplomacy.ts`, `world.ts`): the contacts and diplomacy tabs, pact acceptance (whose sum ran
+  far above the game's, open-checks 10), the GalCom opinion factor. Federation law votes do not
+  use it.
 - **Diplomacy tab, ethics**: check the chips against the game's contacts screen (ethics column)
   for two or three empires, and `federation fit` against a real federation's cohesion tooltip
   ("Opposing ethics(N)", the defines' lines) — how a fanatic ethic and a gestalt count.

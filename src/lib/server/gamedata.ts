@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { attractionSources } from '#lib/ethicSources.ts';
 import { VARIANT_SOURCES } from '#lib/costs.ts';
 import { parseTrigger } from '#lib/triggers.ts';
+import { federationData } from './federationData.ts';
 import type { OutcomeNode } from '#lib/outcomes.ts';
 import type {
 	ActionKind,
@@ -300,6 +301,7 @@ export function loadGameData(file: string): GameData {
 			specialists: specialists(rows),
 			specimens: specimens(rows),
 			...ideologyData(rows),
+			federations: federationData(rows),
 			ambitionPaths: ambitionPaths(rows),
 			resolutions: Object.fromEntries(
 				rows<{
@@ -396,7 +398,11 @@ export function loadGameData(file: string): GameData {
 					 UNION ALL SELECT key, name FROM origin WHERE name IS NOT NULL
 					 UNION ALL SELECT key, name FROM authority WHERE name IS NOT NULL
 					 UNION ALL SELECT key, label FROM ethic WHERE label IS NOT NULL
-					 UNION ALL SELECT key, name FROM government_type WHERE name IS NOT NULL`
+					 UNION ALL SELECT key, name FROM government_type WHERE name IS NOT NULL` +
+						// a relic, for an outcome's `has_relic` (extractor 0.1.29; older: precursors' only)
+						(rows("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'relic'").length
+							? ' UNION ALL SELECT key, name FROM relic WHERE name IS NOT NULL'
+							: ' UNION ALL SELECT relic_key, name FROM precursor_relic WHERE name IS NOT NULL')
 				).map((r) => [r.key, r.name])
 			),
 			dlcs: rows<{
@@ -531,7 +537,12 @@ export function loadGameData(file: string): GameData {
 			...(() => {
 				const has = (t: string) =>
 					rows(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = '${t}'`).length > 0;
-				const trees: GameData['outcomeTrees'] = { anomaly: {}, project: {}, dig_site: {} };
+				const trees: GameData['outcomeTrees'] = {
+					anomaly: {},
+					project: {},
+					dig_site: {},
+					event: {}
+				};
 				const flags: GameData['outcomeFlags'] = { anomaly: {}, project: {}, dig_site: {} };
 				// flags_json since the data DB of 2026-11-17: a player's zip may bundle an older one
 				const withFlags =
@@ -549,7 +560,9 @@ export function loadGameData(file: string): GameData {
 						if (r.kind === 'anomaly' || r.kind === 'project' || r.kind === 'dig_site') {
 							trees[r.kind][r.key] = JSON.parse(r.tree_json) as OutcomeNode[];
 							if (r.flags_json) flags[r.kind][r.key] = JSON.parse(r.flags_json) as OutcomeFlag[];
-						}
+						} else if (r.kind === 'event')
+							// every choice event (data DBs since 2026-11-29): for the save's open one
+							trees.event[r.key] = JSON.parse(r.tree_json) as OutcomeNode[];
 				return {
 					outcomeTrees: trees,
 					outcomeFlags: flags,

@@ -80,7 +80,8 @@ const EVENT_FIELDS: Record<LogEvent['kind'], number> = {
 	'megastructure-started': 1, // system
 	'system-entered': 1, // mod 0.10.0: the system a ship of ours entered first
 	'slave-sold': 4, // mod 0.12.0: species, pops sold, buyer, seller (every sale in the galaxy)
-	resettled: 4 // mod 0.16.0: from, to (colony names), pops, species — ours only
+	resettled: 4, // mod 0.16.0: from, to (colony names), pops, species — ours only
+	'fed-vote': 2 // mod 0.16.2: passed | failed, the proposer — our federation's law votes
 };
 
 /**
@@ -343,6 +344,7 @@ export function toLogSnapshot(m: Month, campaign: string): Snapshot {
 		wars: null,
 		subjects: null,
 		galcom: null,
+		federation: null,
 		claims: null,
 		factions: null,
 		ethics: null,
@@ -375,6 +377,9 @@ export function toLogSnapshot(m: Month, campaign: string): Snapshot {
 		digSites: null,
 		storms: null,
 		eventChains: null,
+		openEvents: null,
+		delayedEvents: null,
+		eventPicks: null,
 		precursorIntel: null,
 		archives: null,
 		ideologies: null,

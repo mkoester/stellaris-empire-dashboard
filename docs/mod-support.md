@@ -83,5 +83,10 @@ BPVR's third city zone shows once one is built. Starbase slots: above.
   file's definition of a key wins, in `scripted_variables` the first (the mods' `zzz_` and `!!`
   prefixes rely on it); `on_actions`, `defines`, `inline_scripts` merge. `replace_path` drops the
   earlier files of that folder only, not its subfolders — unconfirmed.
+- **A mod's stale copy of a vanilla localisation file blanks what vanilla added since**, in game
+  and in the data alike (a file replaces the same path): Better Faction Info (Workshop 2816453449)
+  ships a 4.3-era `federations_l_english.yml` (2026-04-03) that lacks 72 of 4.6.1's keys, among
+  them `law_category_commercial_pact` and `law_category_research_pact` — the game shows the raw
+  key (seen 2026-11-29). The federation tab falls back to the key, readable ("Commercial Pact").
 - Windows: symlinks need developer mode, so files are hard-linked or copied and folders joined —
   not run on Windows yet.

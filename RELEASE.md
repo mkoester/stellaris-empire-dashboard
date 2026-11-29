@@ -20,8 +20,11 @@ version's `CHANGELOG.md` section.
    `## [X.Y.Z] - <date>` (own commit) — the release notes come from that section. Feature
    commits do not always add to it: write what is missing from `git log vX.Y.Z-1..develop`
    (0.1.26 had no `Unreleased` at all, 2026-11-17).
-3. `git checkout main && git merge --ff-only origin/main && git merge --no-ff develop -m "Release
-vX.Y.Z (merge develop)"`, then `git tag vX.Y.Z`. The local `main` lags `origin/main` after a
+3. Merge into `main` in a short-lived worktree — the main checkout stays on `develop` (workspace
+   `AGENTS.md`): `git worktree add ../worktrees/stellaris-empire-dashboard@main main`, there
+   `git merge --ff-only origin/main && git merge --no-ff develop -m "Release vX.Y.Z (merge develop)"
+&& git tag vX.Y.Z`, then `git worktree remove` it (v0.2.3, 2026-11-28; the local `main` exists,
+   so no `-b`). The local `main` lags `origin/main` after a
    release tagged in a clone (step 4): on 2026-11-15 it still sat at v0.1.15, 7 commits behind.
 4. Optional, before pushing: `node scripts/package.mjs --os linux` on that clean `main` and a smoke
    test (unzip into a temp dir, `XDG_DATA_HOME=<temp> ./start.sh`, pick the folders, open a few
@@ -87,9 +90,22 @@ workflow accepts a tag on `main` or on any `maint/*` branch, and publishes a `ma
 regular release **never marked "Latest"** (`--latest=false`): the in-app update check offers
 "Latest" to everyone, and it must stay the current game's line (2026-11-28).
 
+**What `maint/4.5` can take** (the 0.1.33 backport, 2026-11-28): its extractor pin v0.1.24 has no
+per-empire costs (`resource_variant`), readable outcome conditions or `situation_block`, so "costs
+follow the empire", the planner's progress, due time and tradition unity built on it, and the
+frontier's readable conditions stay on 0.2.x unless an extractor `maint` tag carries those tables.
+4.6-only: ideologies, ambitions, the ethic axis change and the ethics map on it, Ancient Highway
+(the mod needs 4.6). A backport drops those pages from `#lib/sitemap.ts` and `#lib/menu.ts`
+(`sitemap.test.ts` names any panel that differs) and numbers `READER` above the line's own (78 → 79
+for the event chains, not `develop`'s 81). Work it out in a clone in `$TMPDIR`: cherry-pick oldest
+first, keep the line's side of `CHANGELOG.md`, `AGENTS.md` and `docs/` (the line writes its own),
+rewrite the clone's committer to the user's identity before the worktree pulls from it.
+
 A fix meant for both lines goes on `develop` as a commit of code and tests only: `CHANGELOG.md`
 and `AGENTS.md` differ between the lines, so they go in a commit of their own on each, and the
-cherry-pick (`-x`) applies cleanly. Check the patch beforehand on a copy, never in the worktree:
+cherry-pick (`-x`) applies cleanly. A cherry-pick that carries `CHANGELOG.md` anyway puts its
+entry under the line's last released version, which has no `Unreleased` section (the save-version
+note, 2026-11-29, also conflicting on imports the lines no longer share). Check the patch beforehand on a copy, never in the worktree:
 `git archive maint/<game X.Y>` into `$TMPDIR` with the worktree's `node_modules` symlinked in,
 `git apply`, then vitest and eslint. svelte-check fails in such a copy with hundreds of
 "Cannot find module './$types.js'" errors, which come from the copy, not the patch (the live-stream

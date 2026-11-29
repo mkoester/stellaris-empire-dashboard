@@ -273,6 +273,20 @@ export type Station = {
 	stockpile?: Resources;
 	fill?: number | null;
 	collecting?: boolean;
+	stationShip?: number; // its station ship (`station`): an arkship's `Arkship.shipId`; READER 89
+};
+
+/**
+ * A nomad's logistic ship (READER 89): any ship of ours with `variables.logistic_drop_off_fill`,
+ * which the game sets monthly (nomads.9035) — what it carries (`resources`), how full (0…1) and
+ * where its fleet goes. Roaming Cybergang 2243.08.02: six, one design, four laden.
+ */
+export type LogisticShip = {
+	fleetId: number;
+	name: string;
+	cargo: Resources;
+	fill: number;
+	route: Route;
 };
 
 /**
@@ -444,6 +458,7 @@ export type Snapshot = {
 	traderEnclaves: TraderEnclave[] | null; // since READER 11
 	score: Score | null;
 	fleets: Fleet[] | null; // military fleets
+	logistics?: LogisticShip[] | null; // a nomad's logistic ships; READER 89
 	designs: ShipDesign[] | null; // our saved designs and those our ships use (READER 53)
 	idleLeaders: { id: number; class: string; name: string }[] | null; // hired, without a post
 	traditions: string[] | null; // adopted traditions, in pick order (adopt and finish included)
@@ -490,6 +505,7 @@ export type Snapshot = {
 	wars: War[] | null; // wars the country takes part in
 	subjects: Subject[] | null; // subject agreements, either side; null before 2026-10-19
 	galcom: GalacticCommunity | null; // null before it forms, and before 2026-10-19
+	federation: Federation | null; // ours; null outside one, and before READER 86
 	claims: Claim[] | null; // ours, and on our systems; null before 2026-10-19
 	factions: Faction[] | null; // ours; null before 2026-10-19
 	ethics: EthicsState | null; // our pops' ethics and attraction; null before READER 24
@@ -532,6 +548,9 @@ export type Snapshot = {
 	digSites: DigSite[] | null; // archaeological sites in visited systems
 	storms: Storm[] | null; // cosmic storms, every one in the galaxy (the game shows them all); READER 70
 	eventChains: EventChains | null; // our situation log's chains (precursors, the L-Cluster); READER 71
+	openEvents: OpenEvent[] | null; // event windows open for us in the save; READER 84 (instance: 85)
+	delayedEvents: DelayedEvent[] | null; // events scheduled for our country and planets; READER 85
+	eventPicks: EventPicks | null; // the latest windows' choices; READER 85
 	precursorIntel: PrecursorIntel | null; // everything on precursors, galaxy-wide (a cheat); READER 72
 	// every empire's Grand Archive specimens, galaxy-wide (pageLatest keeps ours); READER 73
 	archives: ArchiveHolding[] | null;
@@ -547,7 +566,7 @@ export type Snapshot = {
 	techPermanent: string[] | null; // options kept until researched (`always_available_tech`); since 2026-10-22
 	techKept: Record<string, number> | null; // tech → progress kept after switching away from it; READER 49
 	// stored research per field (`stored_techpoints`): from events or while nothing is researched;
-	// each month up to the monthly gain of it is used on top, so research runs at up to double speed
+	// each month up to the field's base output of it is added on top, unboosted by research speed
 	techStored: Record<string, number> | null; // since 2026-10-22
 	leaderList: LeaderInfo[] | null; // every hired leader
 	// the recruitable leaders (`country.modules.standard_leader_module.leaders`), each with the date
@@ -589,7 +608,14 @@ export type Snapshot = {
 };
 
 export type MilestoneLogKind =
-	'colony' | 'war-started' | 'war-ended' | 'leader-died' | 'ruler' | 'combat' | 'system-entered'; // mod 0.10.0: a ship's first entry into a system
+	| 'colony'
+	| 'war-started'
+	| 'war-ended'
+	| 'leader-died'
+	| 'ruler'
+	| 'combat'
+	| 'system-entered' // mod 0.10.0: a ship's first entry into a system
+	| 'fed-vote'; // mod 0.16.2: a federation law vote passed or failed, and who proposed it
 /** Spending the budget does not book (mod 0.3.0): what and where, not the item or its cost. */
 export type SpendLogKind =
 	| 'district-queued'
@@ -729,6 +755,9 @@ export type CountryInfo = {
 	civics: string[];
 	governmentType: string | null;
 	origin: string | null;
+	// its size as the save has it, whatever we know (the federation tab gates it by intel);
+	// absent before READER 88
+	size?: { empireSize: number | null; pops: number | null; colonies: number } | null;
 };
 
 /**
@@ -773,6 +802,10 @@ export type DiploCountry = {
 	capitalSystem: number | null;
 	overlord: number | null;
 	federation: string | null; // its federation's name
+	federationId?: number | null; // READER 86
+	associate?: number | null; // the federation it is an associate of (`associates`); READER 86
+	// `military_power`, `economy_power`, `tech_power`: what `relative_power` weighs; READER 86
+	power?: { military: number; economy: number; tech: number } | null;
 	nomadic: boolean;
 	// to other countries kept here, with communications; only between the diplomatic kinds
 	// (empires, fallen, enclaves, traders, marauders) — fauna and pre-FTL civilisations have none
@@ -845,6 +878,12 @@ export type DigSite = {
 	// the next chapter, 1-based (`index` + 1: `index` = chapters done); past the last once the site
 	// is excavated, which stays in the save (`digSiteDone()`); absent before READER 58
 	chapter?: number | null;
+	// the country whose fleet excavates it (`excavator_fleet`'s owner), ours included; null: nobody
+	// or a fleet the save does not place; absent before READER 87
+	excavatorId?: number | null;
+	// shown to us (`visible_to` holds our id): the game's Findings list leaves the others out;
+	// absent before READER 87
+	visible?: boolean;
 };
 
 /** Our event chains: `country.event_chain = { event_chain="<key>" counter = { <name>=N } }`, and
@@ -852,6 +891,48 @@ export type DigSite = {
 export type EventChains = {
 	active: { key: string; counters: Record<string, number> }[];
 	completed: string[];
+};
+
+/** A choice event as a page shows it: its title (no spoiler: the game shows it), the event targets
+ * the save names (an open one's), and what its options do — behind `eventSpoilers`, read against
+ * this empire (`resolve()`); null when switched off or the data DB has no row for it
+ * (`choiceEvents()`, server/outcomes.ts). */
+export type ChoiceEventView = {
+	id: string;
+	title: string;
+	// named only where the page may: us, an empire we know (its name as we know it), our species
+	targets: { name: string; type: string; label: string | null }[];
+	open: boolean; // open in the save now
+	hidden?: boolean; // a script event without a window: its tree is what it does
+	tree: OutcomeNode[] | null;
+};
+
+/** An event window open for us (top-level `player_event`, `country` ours): its id and the event
+ * targets saved in its scope by id (`boring_species`: the species it is about;
+ * `FallenEmpireTaskOrigin`: the splinter asking). Named on the page, under the contact rules. */
+export type OpenEvent = {
+	id: string;
+	instance: number; // the window's number (`player_event.id`), as the choice history names it
+	targets: { name: string; type: string; id: number }[];
+};
+
+/** An event the save has scheduled for us (`delayed_event`, on our country or one of our
+ * planets): its id and the days until it fires. Its scope's saved targets are not kept: they
+ * travel with the scope from whatever scheduled it (paragon.999, a leader event, carried bio.3220's
+ * Splinter and species, Roaming Cybergang 2240.01.01). */
+export type DelayedEvent = {
+	id: string;
+	days: number;
+	planetId: number | null; // on one of our planets, else on our country
+};
+
+/** The choices made in the latest event windows (`open_player_event_selection_history.selected`):
+ * the window's number, the option's index among the event's `option` blocks, `human` as saved
+ * (1 in recent windows; -1 in older ones, meaning unconfirmed). `last`: the newest window's number
+ * (`last_event_id`). Only the newest `PICKS_KEPT` windows' choices are kept. */
+export type EventPicks = {
+	last: number;
+	picks: { instance: number; option: number; human: number }[];
 };
 
 /** What the save holds on every precursor (the frontier tab's cheat): which the galaxy setup
@@ -1075,6 +1156,37 @@ export type ResolutionVote = {
  * community_formed … }` (4.5.2, first seen 2026-10-19). `days` and `election` are not understood
  * yet and left out.
  */
+/**
+ * Our federation: top-level `federation.<id> = { name federation_progression = { federation_type
+ * experience cohesion laws = { <category> = <law> } levels perks timed_modifier flags
+ * equal_voting_power failed_vote_half_price succession_* … } members associates leader
+ * start_date }` (4.6, Roaming Cybergang 2243.08.02: we preside over a research federation).
+ */
+export type Federation = {
+	id: number;
+	name: string;
+	type: string; // federation_type key
+	level: number; // `levels`
+	experience: number;
+	cohesion: number; // −100…100
+	laws: Record<string, string>; // law category → the law in force
+	members: number[]; // country ids, ours included
+	associates: number[];
+	president: number; // `leader`
+	envoys: number; // envoys assigned to it
+	envoyIds?: number[]; // the leaders assigned to it as envoys (`envoy`), every member's; READER 88
+	perks: string[];
+	flags: string[];
+	cooldowns: { modifier: string; until: string }[]; // timed modifiers (law category cooldowns)
+	equalVoting: boolean | null; // `equal_voting_power`: one vote each, else diplomatic weight
+	failedVoteHalfPrice: boolean;
+	// what is in effect, whichever way (a law, or a perk such as the Research Cooperative's
+	// `research_federation_passive`, which sets `research_agreement` itself); READER 89
+	settings?: { researchAgreement: boolean; commercialPact: boolean; freeMigration: boolean };
+	succession: { type: string | null; term: string | null; last: string | null };
+	start: string | null;
+};
+
 export type GalacticCommunity = {
 	formed: string | null;
 	members: string[];
@@ -1536,6 +1648,7 @@ export type GameData = {
 			aiWeight: AiWeight | null; // how an AI weighs it (#lib/votes.ts)
 		}
 	>;
+	federations: import('./federationData.ts').FederationData; // empty from an older data DB
 	resolutionCostMult: Record<string, number>; // `tradition:<key>`, `modifier:<key>` → resolutions_cost_mult
 	shroud: {
 		patrons: Record<
@@ -1643,7 +1756,8 @@ export type GameData = {
 	>;
 	anomalyCategories: Record<string, { name: string; level: number | null; outcomes: Outcome[] }>;
 	// what each leads to, followed down to the effects (`#lib/outcomes.ts`); empty on an older data DB
-	outcomeTrees: Record<'anomaly' | 'project' | 'dig_site', Record<string, OutcomeNode[]>>;
+	// `event`: every choice event by id (data DBs since 2026-11-29), for the save's open one
+	outcomeTrees: Record<'anomaly' | 'project' | 'dig_site' | 'event', Record<string, OutcomeNode[]>>;
 	// the country flags each sets on the way (`ch`: a dig site's chapter), for telling a finished one
 	// from a lost one (`#lib/inferDone.ts`); empty on a data DB before 2026-11-17
 	outcomeFlags: Record<'anomaly' | 'project' | 'dig_site', Record<string, OutcomeFlag[]>>;

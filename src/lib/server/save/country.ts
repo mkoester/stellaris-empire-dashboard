@@ -4,6 +4,9 @@ import {
 	digSites,
 	storms,
 	eventChains,
+	openEvents,
+	delayedEvents,
+	eventPicks,
 	precursorIntel,
 	diplomacy,
 	firstContacts,
@@ -155,6 +158,9 @@ export function world(raw: RawSave) {
 		digSites: digSites(raw, visited),
 		storms: storms(raw),
 		eventChains: eventChains(raw),
+		openEvents: openEvents(raw),
+		delayedEvents: delayedEvents(raw),
+		eventPicks: eventPicks(raw),
 		precursorIntel: precursorIntel(raw),
 		stationsSeen: stationsSeen(raw, own)
 	};

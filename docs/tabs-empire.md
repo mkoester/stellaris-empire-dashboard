@@ -295,6 +295,30 @@ with the trade tab; every kind any specimen gives (`allKinds()`) always shown, t
 pops, military, space fauna, other — resources in the top bar's order) fades the exhibits that give
 none of the kinds picked and leaves such stored ones out.
 
+**Choice events** (2026-11-29, the user's Genetic Entertainment): the frontier's **Events** panel
+shows the event window open in the latest save (`Snapshot.openEvents`, READER 84, top-level
+`player_event`) and the species tab a panel **Choices that change a species**: every choice event
+whose options add, remove or draw a species trait (`changesSpecies()`, 32 events under ~20 titles
+in 4.6.1, one row per title, the open variant if one is open). Both through `choiceEvents()`
+(`server/outcomes.ts`) and `#lib/ChoiceEvent.svelte`; the data DB's `outcome` rows of kind `event`
+(extraction 0.1.29). Title and targets always; what the options do behind the spoiler
+`eventSpoilers` (the Alien Box's colours are the game's secret). An open window's options are the
+ones on offer (`offered()`: a condition false now drops the option; its `immediate` set the flags),
+elsewhere read as the frontier's trees (`resolve()`). A target is named only under the contact
+rules (`targetLabel()`: us, an empire met by the name we know, a species living with us); the
+snapshot keeps ids, so `latest` names no one. A random trait draw (`trait_tag`) lists every
+candidate, negative ones red: the game leaves out what the species cannot take, and its tooltip
+names the trait drawn, so in game the hover is the last word. The `all` tab ends with two panels
+(the user, 2026-11-29: the outcomes of a window that has fired are a spoiler, a reload shows them
+all; an event that sits in the save before it fires is a cheat): **Events resolved**
+(`resolvedEvents()`): each window a save caught open (`openEvents`, its `instance`) with the option
+chosen, named through `pickedOption()` from a later save's `eventPicks` (the newest `PICKS_KEPT` = 60
+windows' choices, READER 85), plus the count of choices after the first save read in windows no
+save caught; **Upcoming events** (`upcomingEvents()`, cheat `upcomingEvents`, absent when off): the
+save's `delayedEvents` (ours and our planets', not `sdash.*`), soonest first, with every tree
+shown. Side by side from 1280 px (the user, 2026-11-29: "slimmer, so they fit next to each
+other"), stacked below; each intro is one line, the rest on hover.
+
 **Frontier tab** (`/frontier`; the situations tab until 2026-11-15 — renamed because situations and
 events are the game's own terms for one panel each, `/situations` redirects; `#lib/situations.ts` pure,
 readers in `server/world.ts`). Two columns on a wide window (first contacts, stations seen,
@@ -368,7 +392,16 @@ source chip's click unfolds its kind's panel first when folded (Panel's bindable
 scrolls to the row.
 Stations seen hides an empire we talk to by the system's owner now, not the one at the sighting
 (Aphris, seen 2219 under another empire). The first-contacts table scrolls sideways inside its
-column; anomalies, dig sites and special projects fold by their title (`Panel`'s `collapse`, kept
+column. **Can dig** (the user's ask 2026-11-29: "only a few are available for my nomadic empire";
+`#lib/digAccess.ts` pure): yes, no with the reason, or ? — excavated; not shown to us (`visible_to`);
+being excavated by another empire (named once we talk to it); otherwise by the game rule
+`can_excavate_outside_borders` (`common/game_rules/00_rules.txt`): our own excavation anywhere,
+unclaimed space for a nomad or with Frontier Archaeology, an empire's space for a nomad with
+Frontier Archaeology or a research agreement with it, and our subject's space (not in the rule;
+Under the Ice began there 2242.06.01). Cross-checked on every excavation of Roaming Cybergang by
+the save it began in. Not modelled: chain sites gated on a country flag. The game's Findings list
+is not this list (it left out Ruined Station, `docs/open-checks.md`). Rows that cannot be dug fade;
+"only sites we can dig" hides them (kept per browser, `frontier-dig-only-open`). Anomalies, dig sites and special projects fold by their title (`Panel`'s `collapse`, kept
 per browser). Stations seen: each shipset in a colour of its own, and "group by likely empire"
 (the Owner column's territories: a known empire, or a guess — one shipset within `GUESS_JUMPS`
 jumps; clusters of one shipset far apart are numbered, `SeenRow.group`). Still to gain: each
@@ -425,7 +458,20 @@ holding; open: …)" — with every part ✓ ✗ ? on hover. The frontier's fact
 one** (`mergeComplements()`, in `outcomeTrees()`): consecutive single-branch ifs whose conditions
 are exact opposites by a truth table over their tests (up to 10) become an if/else, or what both
 give where it is the same; until then Star Crazy read as two "(not your empire’s) … otherwise:
-nothing", though one of them always holds. **A contract's project** shows the contract's reward
+nothing", though one of them always holds. **Every window and what it does** (the user's report
+2026-11-29, C.A.R.E.'s ancrel.2062: each option read "→ The C.A.R.E Interactive Interface", the
+special project, influence and hostile planet unseen): the extractor follows one-option windows
+inline and the new effect kinds (buildings, districts, traditions, civics, government, removed
+modifiers, a planet changing hands, armies, hostility…: `extractor/outcomes.py`'s docstring);
+`withEvents()` puts in a referenced choice event's own row, two levels deep (a loop stays a ref);
+`sameWindows()` folds a one-option window titled like the one before it into that one, the
+conversation's repeated headings gone. A one-branch `if` without else reads "only if …:" and has no
+"otherwise: nothing" (`otherwiseNothing()`; the user's question 2026-11-29: was C.A.R.E.'s modifier
+beside the relic's `if` the alternative?). Folded levels show their first two rewards with popups
+(`briefOf`); `effectTitle()` says on hover who gets a planet, how many pops, who turns hostile. Relics have cards (`relic:<key>`, data DB `relic`,
+extractor 0.1.29): passives by condition on the empire (`CardVariants.modifiersWhen`), the
+triumph as `after`; a condition's `has_relic` is named (`identityNames`). Not followed yet: what
+an on_action fires later (conquering C.A.R.E.'s planet, ancrel.2068). **A contract's project** shows the contract's reward
 (the contracts tab's `contractDetail()`, ≈ at least), whether it is ongoing and since when, its
 steps done (the first counter of its event chain, `ContractType.eventChain`), the work left
 (steps left × the project's time, ≈) and the days until its time to complete runs out. Until then every branch read

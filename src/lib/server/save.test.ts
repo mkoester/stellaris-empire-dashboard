@@ -35,6 +35,7 @@ import {
 	expansion,
 	habitatSites,
 	hops,
+	logisticShips,
 	militaryFleets,
 	shipDesigns,
 	sectorBySystem,
@@ -57,6 +58,7 @@ import {
 	subjects,
 	sumSources,
 	galacticCommunity,
+	ourFederation,
 	factions,
 	combats,
 	toSnapshot,
@@ -116,6 +118,9 @@ const raw: RawSave = {
 	patronRelations: {},
 	exhibits: {},
 	ideologies: {},
+	playerEvents: [],
+	lastEventId: null,
+	eventHistory: [],
 	tenets: {},
 	aiIntel: [],
 	traderEnclaves: [],
@@ -1527,6 +1532,41 @@ describe('empire overview', () => {
 		]);
 	});
 
+	it('reads a logistic ship: its cargo and how full it is', () => {
+		// Roaming Cybergang 2243.08.02: ship 6753 of fleet 3506 (a constructor-class fleet), trimmed;
+		// ship 6754 of fleet 3507 carries nothing and has no `resources`
+		const ships = logisticShips({
+			planets: {},
+			systems,
+			country: {
+				fleets_manager: { owned_fleets: [{ fleet: 3506 }, { fleet: 3507 }, { fleet: 9 }] }
+			},
+			fleets: {
+				'3506': {
+					ship_class: 'shipclass_constructor',
+					name: { key: 'NECROID1_SHIP_Stevedore' },
+					ships: [6753],
+					movement_manager: { coordinate: { origin: 380 } }
+				},
+				'3507': { ship_class: 'shipclass_constructor', ships: [6754] },
+				'9': { ship_class: 'shipclass_military', ships: [10] }
+			},
+			ships: {
+				'6753': {
+					fleet: 3506,
+					resources: { minerals: 2994.375, volatile_motes: 755.625 },
+					variables: { logistic_drop_off_fill: 1 }
+				},
+				'6754': { fleet: 3507, variables: { logistic_drop_off_fill: 0 } },
+				'10': { fleet: 9 }
+			}
+		});
+		expect(ships.map((x) => [x.fleetId, x.cargo, x.fill, x.route.at])).toEqual([
+			[3506, { minerals: 2994.375, volatile_motes: 755.625 }, 1, 'Sol'],
+			[3507, {}, 0, '']
+		]);
+	});
+
 	it('names fleets from their %SEQ% template and keeps military ones', () => {
 		const fleets = militaryFleets({
 			planets: { '2669': { coordinate: { origin: 135 } } },
@@ -1767,7 +1807,8 @@ describe('stations', () => {
 				queue: [],
 				slots: 1,
 				shipyard: null,
-				arkship: false
+				arkship: false,
+				stationShip: 16778307 // its station ship: an arkship's is its `Arkship.shipId`
 			}
 		]);
 	});
@@ -2316,6 +2357,78 @@ describe('milestone fields', () => {
 		expect(recess?.voteEnds).toBeNull();
 		expect(recess?.nextVote).toBe(addGameDays('2214.01.01', 719));
 		expect(galacticCommunity({ ...raw, galcom: undefined })).toBeNull();
+	});
+
+	it('reads our federation: laws, cohesion, members, cooldowns', () => {
+		// 4.6, Roaming Cybergang 2243.08.02 (`federation.1`, abridged: action_settings, the
+		// ship designs and the name's variables left out); jomini reads `yes` as true
+		const fed1 = {
+			name: { key: '%ADJ%' },
+			federation_progression: {
+				federation_type: 'research_federation',
+				experience: 1124.36,
+				base_cohesion: 0,
+				cohesion: 100,
+				laws: {
+					law_category_succession_term: 'succession_term_years_40',
+					law_category_centralization: 'centralization_minimal',
+					law_category_voting_weight: 'vote_weight_equal'
+				},
+				envoy: [16777862, 83886435],
+				levels: 1,
+				perks: [{ level: 1, type: 'research_federation_passive' }],
+				timed_modifier: {
+					items: [{ modifier: 'federation_law_category_succession_term_cooldown', days: 1715 }]
+				},
+				succession_type: 'rotation',
+				succession_term: 'years_40',
+				last_succession_date: '2232.02.12',
+				flags: { no_federation_fleet: 63085464, enable_federation_cooldowns: 63085464 },
+				equal_voting_power: true,
+				failed_vote_half_price: false
+			},
+			members: [0, 16777241],
+			associates: [5],
+			start_date: '2232.02.12',
+			leader: 0
+		};
+		const raw = {
+			countryId: 0,
+			date: '2243.08.02',
+			federations: { '0': { members: [16777247, 33, 34], leader: 34 }, '1': fed1 }
+		};
+		expect(ourFederation(raw)).toEqual({
+			id: 1,
+			name: '%ADJ%',
+			type: 'research_federation',
+			level: 1,
+			experience: 1124.36,
+			cohesion: 100,
+			laws: {
+				law_category_succession_term: 'succession_term_years_40',
+				law_category_centralization: 'centralization_minimal',
+				law_category_voting_weight: 'vote_weight_equal'
+			},
+			members: [0, 16777241],
+			associates: [5],
+			president: 0,
+			envoys: 2,
+			envoyIds: [16777862, 83886435],
+			perks: ['research_federation_passive'],
+			flags: ['no_federation_fleet', 'enable_federation_cooldowns'],
+			cooldowns: [
+				{
+					modifier: 'federation_law_category_succession_term_cooldown',
+					until: addGameDays('2243.08.02', 1715)
+				}
+			],
+			equalVoting: true,
+			failedVoteHalfPrice: false,
+			settings: { researchAgreement: false, commercialPact: false, freeMigration: false },
+			succession: { type: 'rotation', term: 'years_40', last: '2232.02.12' },
+			start: '2232.02.12'
+		});
+		expect(ourFederation({ ...raw, countryId: 7 })).toBeNull();
 	});
 
 	it("reads our subject agreements, either side, with the subject's loyalty", () => {

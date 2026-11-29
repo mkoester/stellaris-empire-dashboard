@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gameNote, isBeta } from './gameNote.ts';
+import { beforeOldest, gameNote, isBeta } from './gameNote.ts';
 
 const TARGET = 'v4.6.*';
 
@@ -45,6 +45,21 @@ describe('gameNote', () => {
 	it('falls back to the branch when the version is unknown', () => {
 		expect(gameNote(null, 'stellaris_test', TARGET)?.text).toContain('beta branch');
 		expect(gameNote(null, 'public', TARGET)).toBeNull();
+	});
+	it("names the saves, not the game, for a campaign's saves (a 4.1.7 save, 2026-11-29)", () => {
+		const note = gameNote('Lyra v4.1.7', null, TARGET, 'save');
+		expect(note?.text).toContain("This campaign's saves are from the game's Lyra v4.1.7");
+		expect(note?.text).toContain('most likely not work');
+		expect(gameNote('Corona Borealis v4.6.1', null, TARGET, 'save')).toBeNull();
+	});
+});
+
+describe('beforeOldest', () => {
+	it('only a version before 4.5', () => {
+		expect(beforeOldest('Lyra v4.1.7')).toBe(true);
+		expect(beforeOldest('Cygnus v4.5.2')).toBe(false);
+		expect(beforeOldest('v4.6.0')).toBe(false);
+		expect(beforeOldest(null)).toBe(false);
 	});
 });
 

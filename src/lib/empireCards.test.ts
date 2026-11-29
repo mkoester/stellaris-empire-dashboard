@@ -27,7 +27,36 @@ const CENTER: Explanation & CardVariants = {
 	costOf: { source: 'building', key: 'building_augmentation_center' }
 };
 
+// r_the_defragmentor (data DB relic_modifier, 4.6.1 beta): a passive only machines get
+const DEFRAG: Explanation & CardVariants = {
+	title: 'The Defragmentor',
+	description: null,
+	modifiers: [],
+	text: null,
+	facts: ['relic'],
+	modifiersWhen: [
+		{
+			modifiers: [
+				{ key: 'planet_pops_robotics_upkeep_mult', value: -0.1, label: null, positiveIsGood: false }
+			],
+			when: null
+		},
+		{
+			modifiers: [
+				{ key: 'pop_housing_usage_mult', value: -0.1, label: null, positiveIsGood: false }
+			],
+			when: { leaf: 'is_machine_empire', value: 'yes' }
+		}
+	]
+};
+
 describe('cardFor', () => {
+	it('keeps a relic’s modifiers this empire gets', () => {
+		expect(cardFor(DEFRAG, (t) => (t ? false : true), null).modifiers.map((m) => m.key)).toEqual([
+			'planet_pops_robotics_upkeep_mult'
+		]);
+		expect(cardFor(DEFRAG, () => null, null).modifiers).toHaveLength(2);
+	});
 	it('leaves out the lines of other empires, keeps the unknown', () => {
 		expect(cardFor(GRID, (t) => t === tame, null).text).toBe('Unlocks Building: Energy Nexus');
 		expect(cardFor(GRID, () => null, null).text).toBe(GRID.text);

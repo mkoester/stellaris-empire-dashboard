@@ -3,18 +3,21 @@ import { forEmpire } from './costs.ts';
 import { pretty } from './format.ts';
 import { facts } from './government.ts';
 import { evaluate, type Trigger } from './triggers.ts';
-import type { Explanation, GameData, Resources, Snapshot } from './types.ts';
+import type { Explanation, GameData, Modifier, Resources, Snapshot } from './types.ts';
 
 // The popup cards as this empire sees them. A card built once per data DB (`server/explain.ts`)
 // may name what differs by empire: a tech's unlock lines the research card shows only for some
 // (`show_tech_unlock_if`, 4.6: the wilderness empire's Chloroplastic Cyst beside the Energy
 // Nexus), a building's or starbase module's cost (#lib/costs.ts), and how the empire gets a
-// building it cannot build yet (#lib/buildingWays.ts). Pure.
+// building it cannot build yet (#lib/buildingWays.ts), and a relic's passive modifiers, some only
+// for a machine empire (the Defragmentor). Pure.
 
 /** A card's parts that depend on the empire, kept beside what it shows. */
 export type CardVariants = {
 	lines?: { line: string; when: Trigger | null }[]; // `text`'s lines, each with its condition
 	costOf?: { source: 'building' | 'module'; key: string }; // the facts' costs come from there
+	// the card's modifiers by condition on the empire (null: always); `modifiers` holds them all
+	modifiersWhen?: { modifiers: Modifier[]; when: Trigger | null }[];
 };
 
 /** "800 Minerals, 8 Energy", as the cards list resources. */
@@ -30,8 +33,8 @@ export const costFacts = (c: { cost: Resources; upkeep: Resources }) => [
 ];
 
 /**
- * One card for an empire: unlock lines whose condition is false left out (unknown: kept), the
- * cost facts from `costs`. Without variants the card itself.
+ * One card for an empire: unlock lines and modifier groups whose condition is false left out
+ * (unknown: kept), the cost facts from `costs`. Without variants the card itself.
  */
 export function cardFor(
 	card: Explanation & CardVariants,
@@ -39,8 +42,11 @@ export function cardFor(
 	costs: GameData['costs'] | null,
 	more: string[] = [] // further facts for this empire (how it gets the building)
 ): Explanation {
-	const { lines, costOf, ...shown } = card;
-	if (!lines && !costOf) return card;
+	const { lines, costOf, modifiersWhen, ...shown } = card;
+	if (!lines && !costOf && !modifiersWhen) return card;
+	const modifiers = modifiersWhen
+		? modifiersWhen.filter((g) => holds(g.when) !== false).flatMap((g) => g.modifiers)
+		: shown.modifiers;
 	const text = lines
 		? lines
 				.filter((l) => holds(l.when) !== false)
@@ -54,7 +60,7 @@ export function cardFor(
 				...shown.facts.filter((f) => !f.startsWith('costs ') && !f.startsWith('upkeep '))
 			]
 		: shown.facts;
-	return { ...shown, text, facts: [...facts, ...more] };
+	return { ...shown, modifiers, text, facts: [...facts, ...more] };
 }
 
 // per card set: the ids with variants, and the result per answer pattern
@@ -73,14 +79,15 @@ export function cardsForEmpire(
 		index
 			.set(
 				all,
-				Object.keys(all).filter((k) => all[k].lines || all[k].costOf)
+				Object.keys(all).filter((k) => all[k].lines || all[k].costOf || all[k].modifiersWhen)
 			)
 			.get(all)!;
 	if (!ids.length) return all;
 	const f = facts(s, data.scriptedTriggers, { shipKinds: data.shipKinds });
 	const conditions = new Map<string, Trigger>();
 	for (const id of ids)
-		for (const l of all[id].lines ?? []) if (l.when) conditions.set(JSON.stringify(l.when), l.when);
+		for (const l of [...(all[id].lines ?? []), ...(all[id].modifiersWhen ?? [])])
+			if (l.when) conditions.set(JSON.stringify(l.when), l.when);
 	const answers = new Map([...conditions].map(([k, t]) => [k, evaluate(t, f)]));
 	const empire = forEmpire(data, s);
 	// how the empire gets each building it cannot build yet: flags and traditions change in play

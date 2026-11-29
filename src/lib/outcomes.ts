@@ -26,6 +26,9 @@ export type Branch = {
 export type Option = {
 	name: string | null;
 	cond: boolean;
+	// the indices of the event's `option` blocks it stands for, where alike ones were merged (data
+	// DBs since 2026-11-29); elsewhere its place is its index (`pickedOption()`)
+	n?: number[];
 	c?: Trigger;
 	d?: Trigger;
 	head?: IfHead;
@@ -37,11 +40,31 @@ export type OutcomeNode =
 	| { t: 'res'; r: string; n: number; scaled?: boolean }
 	| { t: 'months'; r: string; n?: number; min?: number; max?: number }
 	| ({ t: 'tech'; p?: number } & Named)
-	| ({ t: 'modifier'; days?: number } & Named)
+	// remove: remove_modifier / remove_deposit / remove_trait (data DBs since 2026-11-29)
+	| ({ t: 'modifier'; days?: number; remove?: boolean } & Named)
 	| ({ t: 'project'; sub?: OutcomeNode[] } & Named)
-	| ({ t: 'option' | 'deposit' | 'trait' | 'relic' | 'pc' | 'megastructure' } & Named)
+	| ({ t: 'deposit' | 'trait'; remove?: boolean } & Named)
+	| ({ t: 'option' | 'relic' | 'pc' | 'megastructure' } & Named)
+	// what an effect changes by name, and the world around (data DBs since 2026-11-29)
+	| ({ t: 'building' | 'district' | 'zone' | 'tradition' | 'ethic' } & Named)
+	| ({ t: 'civic'; remove?: boolean } & Named)
+	| { t: 'government'; authority?: Named } // no authority: a random one
+	// set_owner: a planet or ship (`what`, by its scope's name) changes hands; `target` as written
+	| { t: 'owner'; to: 'us' | 'other' | '?'; what?: 'planet' | 'ship'; target?: string }
+	// create_pop_group: `n` its size or the game's default, ± `random`; whose species where it says
+	| { t: 'pops'; n?: number; random?: number; species?: 'ours' | 'other' }
+	| { t: 'army'; mine: boolean; n: number }
+	| { t: 'planet_size' | 'trust'; n: number }
+	| { t: 'hostile'; war?: boolean } // a faction-type country attacks you; war: declare_war
+	| { t: 'country' | 'contact' | 'kill_pops' }
 	| ({ t: 'specimen'; cat?: string } & Named) // cat: its category (`withSpecimens()`)
-	| { t: 'clear_deposits' | 'leader' | 'pops' | 'species' | 'kill_leader' | 'destroy' }
+	| { t: 'clear_deposits' | 'leader' | 'kill_leader' | 'destroy' }
+	// the traits `modify_species` adds and removes (data DBs since 2026-11-29; before: neither)
+	| { t: 'species'; add?: Named[]; remove?: Named[] }
+	// a random species trait with `tag`, not `not`, from `traits` (cost < 0: a negative one); the
+	// game leaves out what the species cannot take (data DBs since 2026-11-29)
+	| { t: 'trait_tag'; tag: string; not?: string; traits: (Named & { cost?: number })[] }
+	| ({ t: 'opinion' } & Named) // add_opinion_modifier, whoever's of whom
 	| { t: 'xp'; n: number }
 	| { t: 'fleet'; mine: boolean }
 	| { t: 'note'; text: string }
@@ -168,7 +191,7 @@ export const MARKERS: Record<Marker, { label: string; title: string; color: stri
 	risk: {
 		label: 'risk',
 		title:
-			'Can cost a leader, a ship or resources, or bring a fleet that is not yours (in some branch)',
+			'Can cost a leader, a ship or resources, give a negative trait, or bring a fleet that is not yours (in some branch)',
 		color: '#e34948'
 	}
 };
@@ -204,6 +227,87 @@ export function withProjects(
 			}
 		});
 	return go(tree, seen);
+}
+
+/**
+ * Refs to an event with its own row (a choice event, data DBs since 2026-11-29) replaced by that
+ * row's event, `depth` levels deep: a choice leading to a choice shows both. An event seen higher
+ * up stays a ref (the game's chains loop back), and so does one deeper than `depth`.
+ */
+export function withEvents(
+	tree: OutcomeNode[],
+	events: Record<string, OutcomeNode[]>,
+	depth = 2,
+	seen: ReadonlySet<string> = new Set()
+): OutcomeNode[] {
+	const go = (list: OutcomeNode[], seen: ReadonlySet<string>, left: number): OutcomeNode[] =>
+		list.map((n): OutcomeNode => {
+			switch (n.t) {
+				case 'ref': {
+					const row = events[n.id]?.[0];
+					return row?.t === 'event' && !n.shared && left > 0 && !seen.has(n.id)
+						? go([row], new Set([...seen, n.id]), left - 1)[0]
+						: n;
+				}
+				case 'random':
+					return { ...n, b: n.b.map((b) => ({ ...b, e: go(b.e, seen, left) })) };
+				case 'if':
+					return { ...n, b: n.b.map((b) => go(b, seen, left)) };
+				case 'event': {
+					const inner = new Set([...seen, n.id]);
+					return {
+						...n,
+						e: go(n.e, inner, left),
+						o: n.o.map((o) => ({ ...o, e: go(o.e, inner, left) }))
+					};
+				}
+				case 'later':
+				case 'chapter':
+					return { ...n, e: go(n.e, seen, left) };
+				default:
+					return n;
+			}
+		});
+	return go(tree, seen, depth);
+}
+
+/**
+ * A window with one option and the title of the window before it spliced into that one: the
+ * game's conversations (C.A.R.E., ancrel.2062–2067) open the same titled window several times, and
+ * each heading would only repeat it. A window with a condition, a delay or a choice stays.
+ */
+export function sameWindows(tree: OutcomeNode[], title: string | null = null): OutcomeNode[] {
+	const go = (list: OutcomeNode[], title: string | null): OutcomeNode[] =>
+		list.flatMap((n): OutcomeNode[] => {
+			switch (n.t) {
+				case 'event': {
+					const inner = (l: OutcomeNode[]) => go(l, n.title);
+					if (
+						title !== null &&
+						n.title === title &&
+						!n.c &&
+						!n.delay &&
+						n.o.length <= 1 &&
+						!n.o.some((o) => o.cond)
+					)
+						return [...inner(n.e), ...n.o.flatMap((o) => inner(o.e))];
+					return [{ ...n, e: inner(n.e), o: n.o.map((o) => ({ ...o, e: inner(o.e) })) }];
+				}
+				case 'random':
+					return [{ ...n, b: n.b.map((b) => ({ ...b, e: go(b.e, title) })) }];
+				case 'if':
+					return [{ ...n, b: n.b.map((b) => go(b, title)) }];
+				case 'later':
+				case 'chapter':
+					return [{ ...n, e: go(n.e, title) }];
+				case 'project':
+					// a project's window is its own: its title starts afresh
+					return [n.sub ? { ...n, sub: go(n.sub, null) } : n];
+				default:
+					return [n];
+			}
+		});
+	return go(tree, title);
 }
 
 /** Specimen nodes with their category (`cat`), from the data DB's specimens. */
@@ -461,10 +565,22 @@ export function markers(tree: OutcomeNode[]): Marker[] {
 				found.add('risk');
 				break;
 			case 'fleet':
+			case 'army':
 				if (!n.mine) found.add('risk');
+				break;
+			case 'owner':
+				if (n.to === 'other') found.add('risk');
+				break;
+			case 'hostile':
+			case 'kill_pops':
+				found.add('risk');
 				break;
 			case 'res':
 				if (n.n < 0) found.add('risk');
+				break;
+			case 'trait_tag': // drawn at random, possibly a negative trait
+				if (n.traits.length !== 1) found.add('random');
+				if (n.traits.some((t) => (t.cost ?? 0) < 0)) found.add('risk');
 				break;
 			default:
 				break;
@@ -558,18 +674,29 @@ export function opposite(a: Trigger, b: Trigger): boolean {
  */
 export function ifHead(n: If, i: number): { label: string; note: string; title: string } {
 	const last = i === n.b.length - 1;
+	// one branch, no else: what is beside it comes either way (`otherwiseNothing()`)
+	const only = n.b.length === 1 && !n.else ? 'only ' : '';
 	if (n.taken?.[i] === true)
 		return { label: 'for your empire:', note: '', title: n.heads?.[i]?.why ?? '' };
 	if (n.else && last) return { label: 'otherwise:', note: '', title: 'when no branch above holds' };
 	const h = n.heads?.[i] ?? condHead(n.c?.[i], n.d?.[i]);
 	if (!h)
 		return {
-			label: i === 0 ? 'depending on the planet, ship or empire:' : 'or:',
+			label: only
+				? 'only on a condition of the planet, ship or empire:'
+				: i === 0
+					? 'depending on the planet, ship or empire:'
+					: 'or:',
 			note: '',
 			title: 'a condition the data does not make readable'
 		};
-	return { label: `if ${h.why}:`, ...condNote(h) };
+	return { label: `${only}if ${h.why}:`, ...condNote(h) };
 }
+
+/** Whether an `if` chain ends in "otherwise: nothing": several branches and no else. One branch
+ * says "only if" instead — "otherwise: nothing" under it read as if the effects beside it were
+ * the alternative (the user's question 2026-11-29, C.A.R.E.'s relic beside its modifier). */
+export const otherwiseNothing = (n: If) => !n.else && n.b.length > 1;
 
 /** How likely each branch of a random node is: percentages when no branch has conditions, else
  * the weights — a conditional one's while its conditions hold (the Mineral Cluster's outcomes
@@ -590,6 +717,8 @@ export function branchLabels(b: Branch[]): string[] {
 
 const resource = (r: string) => pretty(r);
 const name = (n: Named) => n.name ?? pretty(n.k);
+// a species trait without its text: its key without `trait_`, as the species tab shows it
+const traitName = (n: Named) => n.name ?? pretty(n.k.replace(/^trait_/, ''));
 const pct = (p: number) => `${fmt(p * 100)} %`;
 const NO_MAX = 100000; // the game's "no maximum" for months of income
 
@@ -772,7 +901,7 @@ export function rewardBadges(tree: OutcomeNode[], now?: Now | null): Flag[] {
 					xp += n.n;
 					break;
 				case 'trait':
-					traits.set(n.name ?? pretty(n.k), n.k);
+					if (!n.remove) traits.set(n.name ?? pretty(n.k), n.k);
 					break;
 				case 'leader':
 					leader = picked && leader !== 'granted' ? 'offered' : 'granted';
@@ -780,14 +909,24 @@ export function rewardBadges(tree: OutcomeNode[], now?: Now | null): Flag[] {
 				case 'fleet':
 					if (n.mine) other.add('fleet');
 					break;
+				case 'deposit':
+				case 'modifier':
+					if (!n.remove) other.add(n.t);
+					break;
 				case 'pops':
 				case 'relic':
 				case 'specimen':
-				case 'deposit':
-				case 'modifier':
 				case 'megastructure':
 				case 'pc':
+				case 'building':
+				case 'tradition':
 					other.add(n.t);
+					break;
+				case 'army':
+					if (n.mine) other.add('army');
+					break;
+				case 'owner':
+					if (n.to === 'us') other.add('planet');
 					break;
 				case 'event': {
 					walk(n.e, picked);
@@ -859,7 +998,11 @@ export function rewardBadges(tree: OutcomeNode[], now?: Now | null): Flag[] {
 		deposit: 'deposit',
 		modifier: 'modifier',
 		megastructure: 'megastructure',
-		pc: 'planet changes'
+		pc: 'planet changes',
+		building: 'building',
+		tradition: 'tradition',
+		army: 'armies',
+		planet: 'a planet becomes yours'
 	};
 	for (const [k, label] of Object.entries(OTHER))
 		if (other.has(k)) out.push({ label, color: GREY, title: label });
@@ -923,13 +1066,50 @@ export function effectText(n: OutcomeNode, now?: Now | null): string | null {
 		case 'option':
 			return `${name(n)} as research option`;
 		case 'deposit':
-			return `deposit ${name(n)}`;
+			return n.remove ? `deposit ${name(n)} removed` : `deposit ${name(n)}`;
 		case 'clear_deposits':
 			return 'the planet’s deposits removed';
 		case 'modifier':
-			return `modifier ${name(n)}${n.days !== undefined ? ` (${duration(n.days)})` : ''}`;
+			return n.remove
+				? `modifier ${name(n)} removed`
+				: `modifier ${name(n)}${n.days !== undefined ? ` (${duration(n.days)})` : ''}`;
 		case 'trait':
-			return `trait ${name(n)}`;
+			return n.remove ? `trait ${name(n)} removed` : `trait ${name(n)}`;
+		case 'building':
+		case 'district':
+		case 'zone':
+		case 'tradition':
+			return `${n.t} ${name(n)}`;
+		case 'ethic':
+			return `ethics shift to ${name(n)}`;
+		case 'civic':
+			return n.remove ? `civic ${name(n)} removed` : `civic ${name(n)}`;
+		case 'government':
+			return n.authority
+				? `government becomes ${name(n.authority)}`
+				: 'the government changes at random';
+		case 'owner': {
+			const it = n.what ? `the ${n.what}` : 'it';
+			return n.to === 'us'
+				? `${it} becomes yours`
+				: n.to === 'other'
+					? `${it} goes to another empire`
+					: `${it} changes owner`;
+		}
+		case 'army':
+			return `${n.n} ${n.n === 1 ? 'army' : 'armies'}${n.mine ? ' join you' : ' (not yours)'}`;
+		case 'country':
+			return 'a new empire appears';
+		case 'hostile':
+			return n.war ? 'war is declared' : 'a faction turns hostile to you';
+		case 'contact':
+			return 'communications established';
+		case 'kill_pops':
+			return 'pops die';
+		case 'planet_size':
+			return `planet size ${n.n > 0 ? '+' : ''}${fmt(n.n)}`;
+		case 'trust':
+			return `${n.n > 0 ? '+' : ''}${fmt(n.n)} trust`;
 		case 'xp':
 			return `+${fmt(n.n)} leader experience`;
 		case 'specimen':
@@ -944,10 +1124,28 @@ export function effectText(n: OutcomeNode, now?: Now | null): string | null {
 			return `special project ${name(n)}`;
 		case 'leader':
 			return 'a new leader';
-		case 'pops':
-			return 'new pops';
-		case 'species':
-			return 'species modified';
+		case 'pops': {
+			const of =
+				n.species === 'ours'
+					? ' of your species'
+					: n.species === 'other'
+						? ' of another species'
+						: '';
+			return n.n === undefined
+				? `new pops${of}`
+				: `${fmt(n.n)}${n.random ? ` ± ${fmt(n.random)}` : ''} new pops${of}`;
+		}
+		case 'species': {
+			const parts = [
+				...(n.add ?? []).map((t) => `+${traitName(t)}`),
+				...(n.remove ?? []).map((t) => `−${traitName(t)}`)
+			];
+			return parts.length ? `species traits ${parts.join(', ')}` : 'species modified';
+		}
+		case 'trait_tag':
+			return `a random ${n.tag} trait${n.traits.length ? ` (one of ${n.traits.map(traitName).join(', ')})` : ''}`;
+		case 'opinion':
+			return `opinion ${name(n)}`;
 		case 'kill_leader':
 			return 'a leader dies';
 		case 'destroy':
@@ -958,6 +1156,33 @@ export function effectText(n: OutcomeNode, now?: Now | null): string | null {
 			return n.text;
 		case 'ref':
 			return n.title ? `→ ${n.title}` : `→ ${n.id}`;
+		default:
+			return null;
+	}
+}
+
+/** What a line means, on hover, where its text alone leaves it open: who gets a planet, how
+ * many pops, who turns hostile. */
+export function effectTitle(n: OutcomeNode): string | null {
+	switch (n.t) {
+		case 'owner': {
+			const t = n.target?.replace(/^event_target:/, '');
+			return n.to === 'us'
+				? 'set_owner: the owner becomes your empire'
+				: `set_owner = ${n.target ?? '?'}: ${
+						n.to === 'other'
+							? `the event’s “${pretty(t ?? '')}”, a country the chain made or picked`
+							: 'whose it becomes depends on the chain of scopes'
+					}`;
+		}
+		case 'pops':
+			return n.n === undefined
+				? 'create_pop_group: how many is set while the event runs'
+				: `create_pop_group: a group of ${fmt(n.n)} pops${n.random ? `, ± ${fmt(n.random)} at random` : ''}, on the planet the event names${n.species === 'other' ? ' — not your species: the event’s own' : ''}`;
+		case 'hostile':
+			return n.war
+				? 'declare_war: a country the event names declares war'
+				: 'set_faction_hostility: a faction-type country (often one the event made) attacks you';
 		default:
 			return null;
 	}
@@ -977,6 +1202,16 @@ export function effectRef(n: OutcomeNode): string | null {
 			return `deposit:${n.k}`;
 		case 'specimen':
 			return `specimen:${n.k}`;
+		case 'relic':
+			return `relic:${n.k}`;
+		case 'building':
+			return `building:${n.k}`;
+		case 'tradition':
+			return `tradition:${n.k}`;
+		case 'civic':
+			return `civic:${n.k}`;
+		case 'ethic':
+			return `ethic:${n.k}`;
 		default:
 			return null;
 	}
@@ -1100,7 +1335,7 @@ export function outcomeText(
 					add(depth, `${h.label}${h.note}${b.length ? '' : ' nothing'}`);
 					list(b, depth + 1);
 				});
-				if (!n.else) add(depth, 'otherwise: nothing');
+				if (otherwiseNothing(n)) add(depth, 'otherwise: nothing');
 				break;
 			case 'later':
 				add(depth, `after ${duration(n.days)}:`);
@@ -1128,4 +1363,33 @@ export function outcomeText(
 	return lines.length > MAX_LINES + 1
 		? [...lines.slice(0, MAX_LINES), '  …'].join('\n')
 		: lines.join('\n');
+}
+
+/** Whether a choice event's tree changes a species in some option: a trait added or removed
+ * (`modify_species`) or drawn at random (`trait_tag`). */
+export function changesSpecies(tree: OutcomeNode[]): boolean {
+	const root = tree[0];
+	if (root?.t !== 'event') return false;
+	return root.o.some((o) =>
+		[...nodes(o.e)].some(
+			(n) => n.t === 'trait_tag' || (n.t === 'species' && !!(n.add?.length || n.remove?.length))
+		)
+	);
+}
+
+/** The choice events that change a species, one entry per title (the game repeats an event per
+ * variant: Synthesized Society five times), by title; `ids` in key order. */
+export function speciesChoices(
+	trees: Record<string, OutcomeNode[]>
+): { title: string; ids: string[] }[] {
+	const by = new Map<string, string[]>();
+	for (const [id, tree] of Object.entries(trees).sort(([a], [b]) => a.localeCompare(b))) {
+		if (!changesSpecies(tree)) continue;
+		const root = tree[0];
+		const title = (root.t === 'event' ? root.title : null) ?? id;
+		by.set(title, [...(by.get(title) ?? []), id]);
+	}
+	return [...by]
+		.map(([title, ids]) => ({ title, ids }))
+		.sort((a, b) => a.title.localeCompare(b.title));
 }
