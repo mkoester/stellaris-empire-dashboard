@@ -227,7 +227,9 @@ differs by empire goes in `CardVariants`, not in a second lookup. Details: `docs
 
 The tabs show what the game's own panels show. Everything beyond that is a profile switch in ⚙
 (`Display`), off by default and labelled as a spoiler or as cheating (the list and the story:
-`docs/tabs-shell.md`).
+`docs/tabs-shell.md`). **What a reload would show is a spoiler; what sits in the save before the game
+shows it is a cheat** (the user, 2026-11-29): a fired event window's options are a spoiler, a
+scheduled event (`delayed_event`) and its outcome a cheat.
 
 **A tab is dimmed by the rule its page shows rows by** (`#lib/tabData.ts` calls the page's own
 predicate, e.g. `whyOf()`): a separate "has data" test drifted — the contracts tab was greyed for

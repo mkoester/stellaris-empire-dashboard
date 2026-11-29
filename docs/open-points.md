@@ -22,6 +22,13 @@ What is open, assumed, or confirmed in game, with dates and screenshots. Read be
 
 ## Open (needs a running game on Linux)
 
+- **Event choices (2026-11-29, Roaming Cybergang, the all tab's "Events resolved")**: (1) answer
+  Genetic Entertainment (bio.3220, window 1726), save, and check the panel names the option picked:
+  `pickedOption()` assumes the history's `option` is the index among the event's `option` blocks
+  (refusal = 15); (2) what `human=-1` (older windows) and `option=-22` mean; (3) what
+  `player_event.date` means (27 months after the window opened: a deadline?); (4) whether replaying
+  from the month before rolls the five-year pulse differently (`docs/vanilla-behaviour.md`).
+
 - **Specimens (2026-11-21, the archive tab and the trade tab's specimens)**: (1) where the save
   keeps stored specimens — move one to storage (or fill an exhibition past 9) and grep `exhibits`
   and the country's `standard_grand_archive_module`; (2) which specimens the trade screen lists —
