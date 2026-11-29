@@ -18,7 +18,8 @@
 	import EmpireName from '#lib/EmpireName.svelte';
 	import { followGame } from '#lib/live.ts';
 	import Panel from '#lib/panels/Panel.svelte';
-	import { tick } from 'svelte';
+	import { onMount, tick } from 'svelte';
+	import { keep, recall } from '#lib/browserStore.ts';
 	import { leadsTo } from '#lib/lgates.ts';
 	import AddGoal from '#lib/planner/AddGoal.svelte';
 	import type { ContactRow, SituationRow } from '#lib/situations.ts';
@@ -318,9 +319,28 @@
 			title: 'what it leads to — hover a marker for its meaning, open the line for the whole tree'
 		}
 	];
+	// "only sites we can dig" (#lib/digAccess.ts): a per-viewer setting, remembered in this browser
+	const DIG_KEY = 'frontier-dig-only-open';
+	let digOnlyOpen = $state(false);
+	onMount(() => {
+		digOnlyOpen = recall(DIG_KEY) === '1';
+	});
+	const rememberDig = () => keep(DIG_KEY, digOnlyOpen ? '1' : '0');
+	const digRows = $derived(
+		digOnlyOpen ? data.digSites.filter((d) => d.access.ok !== false) : data.digSites
+	);
+	const digClosed = $derived(data.digSites.filter((d) => d.access.ok === false).length);
 	const digColumns: Column<Dig>[] = [
 		{ id: 'type', label: 'Site', value: (d) => d.name, cell: digName },
 		{ id: 'system', label: 'System', value: (d) => d.system },
+		{
+			id: 'access',
+			label: 'Can dig',
+			value: (d) => (d.access.ok === true ? 2 : d.access.ok === null ? 1 : 0),
+			cell: digAccessCell,
+			title:
+				'whether our science ships may excavate it now: the game marks the others red; ? where the save cannot tell'
+		},
 		{ id: 'difficulty', label: 'Difficulty', value: (d) => d.difficulty, right: true },
 		{ id: 'clues', label: 'Clues', value: (d) => d.clues, right: true },
 		{
@@ -470,6 +490,19 @@
 		>
 			excavated
 		</span>{:else}{d.chapter ?? '–'}{d.stages ? ` / ${d.stages}` : ''}{/if}{/snippet}
+{#snippet digAccessCell(d: Dig)}{#if d.access.ok === true}<span
+			class="text-green-700 dark:text-green-400"
+			title={d.access.reason ?? 'we may excavate it'}
+		>
+			yes
+		</span>{:else if d.access.ok === null}<span
+			class="cursor-help text-amber-600"
+			title={d.access.reason}
+		>
+			?
+		</span>{:else}<span class="text-red-600 dark:text-red-400">
+			{d.access.reason ?? 'no'}
+		</span>{/if}{/snippet}
 {#snippet digOutcome(d: Dig)}{#if d.tree}<OutcomeCell
 			tree={d.tree}
 			chapter={d.chapter ?? null}
@@ -974,12 +1007,19 @@
 					? 'What each chapter gives; the next one is marked.'
 					: 'What their chapters give: switch on the spoilers in ⚙.'}"
 			>
-				{#if data.digSites.length}
+				{#if digClosed}
+					<label class="mb-2 flex items-center gap-1 text-sm">
+						<input type="checkbox" bind:checked={digOnlyOpen} onchange={rememberDig} /> only sites
+						we can dig (hides {digClosed})
+					</label>
+				{/if}
+				{#if digRows.length}
 					<SortTable
-						rows={data.digSites}
+						rows={digRows}
 						columns={digColumns}
 						key={(d) => d.id}
-						rowClass={rowOf('dig site')}
+						rowClass={(d) =>
+							`${rowOf('dig site')(d)} ${d.access.ok === false && !d.done ? 'opacity-60' : ''}`}
 						anchor={anchorOf('dig site')}
 					/>
 				{:else}<p class="text-sm text-gray-500">None found.</p>{/if}

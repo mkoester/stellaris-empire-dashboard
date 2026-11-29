@@ -225,6 +225,46 @@ describe('digSites', () => {
 			[3, false]
 		]);
 	});
+	it('names the empire whose fleet digs, and whether the site shows to us', () => {
+		// Roaming Cybergang 2243.08.02: The Broken Gates (site 33) and Tiyanki Grave Mound (site 2,
+		// no `visible_to` at all), trimmed
+		const raw = {
+			countryId: 0,
+			archSites: {
+				33: {
+					location: { type: 2, id: 7 },
+					last_excavator_country: 16777225,
+					excavator_fleet: 3208,
+					type: 'broken_world_digsite',
+					index: 0,
+					clues: 5,
+					last_roll: 5,
+					days_left: 4,
+					difficulty: 2,
+					visible_to: [0, 5, 16777225, 16777234, 16777239, 16777241, 74]
+				},
+				2: {
+					location: { type: 2, id: 7 },
+					last_excavator_country: 4294967295,
+					excavator_fleet: 4294967295,
+					type: 'site_tiyanki_graveyard',
+					index: 0,
+					clues: 0,
+					last_roll: 0,
+					days_left: 90,
+					difficulty: 3
+				}
+			},
+			planets: { 7: { coordinate: { origin: 5 } } },
+			fleetOwner: { 3208: 16777225 }
+		};
+		expect(
+			digSites(raw as never, new Set([5])).map((d) => [d.id, d.excavatorId, d.visible])
+		).toEqual([
+			[2, null, false],
+			[33, 16777225, true]
+		]);
+	});
 });
 
 describe('storms', () => {

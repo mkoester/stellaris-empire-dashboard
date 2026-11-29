@@ -15,6 +15,11 @@ All notable changes to this project are documented here. The format follows
   invite …" (⚙, Diplomacy and trade) it ranks the empires we talk to by how they would take an
   invitation, a new federation or our request to join theirs. The estimates need the data of the
   next extraction release.
+- The frontier tab's dig sites say whether we may excavate each one now, and why not: another
+  empire digging there, or a system in an empire's space without Frontier Archaeology, a research
+  agreement with it or it being our subject; a checkbox hides the ones we cannot dig.
+- The federation tab lists each perk with what it does — for every member, the president, the
+  federation, each envoy — and sums what of it reaches us.
 - Planner goals for federations: a law in force, a federation type, a level, an empire as a member.
 - Upcoming lists when the federation's presidency changes next and, where the succession law says
   (rotation, or random with one other member), who takes over; and when it gains or loses a level

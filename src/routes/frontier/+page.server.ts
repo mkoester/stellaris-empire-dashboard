@@ -23,6 +23,8 @@ import { gainRows, type GainRow, type GainSource } from '#lib/outcomeGains.ts';
 import { digDays, researchDays, type Time } from '#lib/frontierTime.ts';
 import { anomalyDays } from '#lib/ships.ts';
 import { digSiteDone } from '#lib/mapLayers.ts';
+import { digAccess, FRONTIER_ARCHAEOLOGY, type DigContext } from '#lib/digAccess.ts';
+import { nomadic } from '#lib/planner/kinds.ts';
 import { lgateRelated, type LeadsTo } from '#lib/lgates.ts';
 import { precursorsOf } from '#lib/precursorLinks.ts';
 import { lgateView, precursorGalaxy, precursorPlaces, precursorRows } from '#lib/frontierChains.ts';
@@ -171,6 +173,22 @@ export function load({ url }) {
 					note: `${info!.cost} research at your current monthly ${pretty(info!.department ?? '')}; the field halts meanwhile`
 				};
 	};
+	// whether we may dig there now (#lib/digAccess.ts): the system's owner from the galaxy, names
+	// only of empires we talk to
+	const ownerOfSystem = new Map(galaxy.map((g) => [g.id, g.ownerId]));
+	const relation = new Map((save?.relations ?? []).map((r) => [r.countryId, r]));
+	const digContext: DigContext = {
+		self: save?.countryId ?? -1,
+		ownerOf: (id) => (id === null ? undefined : ownerOfSystem.get(id)),
+		nomadic: save ? nomadic(save) : false,
+		frontierArchaeology: (save?.traditions ?? []).includes(FRONTIER_ARCHAEOLOGY),
+		researchAgreement: (id) => relation.get(id)?.agreements.includes('research_agreement') ?? false,
+		ourSubject: (id) => (save?.subjects ?? []).some((x) => x.countryId === id && x.weAreOverlord),
+		nameOf: (id) => {
+			const r = relation.get(id);
+			return r?.communications ? r.name : 'another empire';
+		}
+	};
 	const dig = (d: DigSite) => {
 		const tree = read(trees.digSite(d.type));
 		const next = d.chapter ?? 1;
@@ -191,6 +209,7 @@ export function load({ url }) {
 			name: data.digSiteTypes[d.type]?.name ?? pretty(d.type.replace(/^site_/, '')),
 			stages,
 			done,
+			access: digAccess(d, done, digContext),
 			time:
 				days === null
 					? null

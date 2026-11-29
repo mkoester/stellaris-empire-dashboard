@@ -1,4 +1,5 @@
 import type { Trigger } from './triggers.ts';
+import type { Modifier } from './types.ts';
 import type { AiWeight } from './votes.ts';
 
 // What the data DB tells about federations (extraction `federation_*`, `diplomatic_action`):
@@ -36,11 +37,20 @@ export type DiploAction = {
 	aiAcceptance: AiWeight | null; // the scripted part; the engine adds its own terms
 };
 
+/** Whom a perk's modifier applies to (extraction `federation_perk_modifier.scope`). */
+export type PerkScope = 'members' | 'federation' | 'leader' | 'envoy';
+
+export type FederationPerk = {
+	name: string;
+	effect: string | null; // the game's text: custom tooltip plus the modifier lines
+	modifiers: (Modifier & { scope: PerkScope })[]; // empty from a data DB before them
+};
+
 export type FederationData = {
 	types: Record<string, FederationType>;
 	categories: Record<string, { name: string; laws: string[] }>; // in the game's order
 	laws: Record<string, FederationLaw>;
-	perks: Record<string, { name: string; effect: string | null }>;
+	perks: Record<string, FederationPerk>;
 	actions: Record<string, DiploAction>;
 };
 
