@@ -232,6 +232,11 @@ export const PAGES: readonly PageDef[] = [
 		panels: ['In force', 'Our diplomatic weight', 'Proposed', 'Proposable']
 	},
 	{
+		name: 'federation',
+		path: '/federation',
+		panels: ['Our federation', 'Members', 'Laws', 'Offers', 'Federation types']
+	},
+	{
 		name: 'diplomacy',
 		path: '/diplomacy',
 		panels: ['Relations graph', 'Matrix', 'Empires', 'Ethics changes seen', 'Wars']

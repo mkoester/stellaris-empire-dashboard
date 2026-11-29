@@ -375,6 +375,19 @@ opponents }`; only the one voted on has `voting = { <country>=<date> }`, the vot
   if no save along the branch lists it as passed (snapshots before READER 13 have no passed list:
   2208.01.01 had shown The Readied Shield "failed"). Names and effects from the data DB (`resolution`, its
   effects = the static modifier of the same key, `resolution:<key>` popups).
+- Federations (4.6.1 beta, Roaming Cybergang 2243.08.02, READER 86), top-level:
+  `federation.<id> = { name federation_progression = { … } members associates leader start_date }`
+  In `federation_progression`: `federation_type`, `experience` (cumulative: 1124.36 at level 1,
+  20000 for the fallen empires' level 5), `cohesion` (−100…100), `base_cohesion`, `laws` (category
+  → law), `action_settings` (vote type per action), `envoy` (leader ids), `levels` (the level),
+  `perks` (`{ level type }` each), `timed_modifier.items` (`{ modifier days }` each: the law
+  category cooldowns `federation_law_category_<x>_cooldown`, 1715 days left), `succession_type`,
+  `succession_term`, `last_succession_date`, `flags` (`enable_federation_cooldowns`), and the
+  settings `equal_voting_power`, `failed_vote_half_price`, `free_migration`, `research_agreement`,
+  `commercial_pact` … The country has `federation=<id>`; an associate is listed only in the
+  federation's `associates`. Each country's `military_power`, `economy_power` and `tech_power` sit
+  on the country (`DiploCountry.power`). Not seen yet: a law vote under way, the date a law was last
+  proposed (FEDERATION_VOTE_RESUBMIT_DELAY, 180 days).
 - Claims (2026-10-19): on the system, `galactic_object.<id>.claims = { { owner date claims } }`
   — `owner` is the claimant, `claims` the strength. The game's claims view lists only ours (with
   the next claim's influence cost, not stored); others' claims on our systems reach us as

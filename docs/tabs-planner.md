@@ -39,7 +39,12 @@ visit, outpost, colony (planet, habitat, ring segment), starbase level/module/bu
 (blocked under the cap with blockers cleared), building, megastructure (blocked by
 `MEGA_RULES`' `candidates()`), tech (blocked by `potential`), tradition (a tree by its `adopt`),
 perk, focus card, situation approach and end, first contact (aborted = blocked), civic/authority/
-ethic (blocked by `civicAuthority`), government type, free text (ticked by hand). **Nomads**
+ethic (blocked by `civicAuthority`), government type, federation law (done in force; waiting on a
+category cooldown or centralization, blocked outside a federation or where `allow` fails; its why
+the ≈ vote outlook — `PlanCtx.federation`, `federationPlan()` from the federation tab's reading of
+the latest save), federation type (blocked when not open to us, or for a member that is not the
+president), federation level (progress by experience; field `tier`), federation member (≈ the
+offer's acceptance with the `federationAdvice` spoiler), free text (ticked by hand). **Nomads**
 (`nomadic()`: running `situation_nomad_economy`; the user's asks 2026-10-31) claim no systems:
 `unavailable()` drops outposts from the add form, the suggestions and the map menu (an existing
 outpost goal shows blocked) and offers instead **waystations** (4.5.3
@@ -197,8 +202,8 @@ so it comes along) and Galactic Markets (rare; only the Galactic Stock Exchange,
 −5 % market fee, traders — not the Galactic Market). Checked 2026-11-06 on a DB copy: UNE 2 offers
 Battleships, Roaming Korinth (bio ships) Stingers; "+ want" and "+ add all" work in the browser
 (the user). **Later phases** (not built): diplomacy (befriend,
-rivals, pacts wanted or avoided), GalCom and federation (federation tables not loaded, none seen
-in a save), market prices and trade deals, leaders, Shroud, jobs and resource priorities, orbital
+rivals, pacts wanted or avoided), GalCom (federation goals exist since 2026-11-29: a law in force, a type, a
+level, a member — the federation tab, `docs/tabs-galaxy.md`), market prices and trade deals, leaders, Shroud, jobs and resource priorities, orbital
 rings (their `Station.level` not yet seen in a save), espionage (nothing in the save or the data
 DB). **Other
 tabs**: `AddGoal.svelte` ("+ goal", ✓ once planned, from the layout's `plan.keys`) on the tech

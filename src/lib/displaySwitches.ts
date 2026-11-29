@@ -247,6 +247,16 @@ export const SWITCHES: Switch[] = [
 		tags: 'research agreement commercial pact recommendation acceptance'
 	},
 	{
+		key: 'federationAdvice',
+		group: 'Diplomacy and trade',
+		kind: 'spoiler',
+		intel: true,
+		label:
+			'Federation: whom to invite, form a federation with or ask to join, ranked by how they would take it',
+		note: 'the game shows an empire’s acceptance only when you open the offer to it',
+		tags: 'federation invite join form acceptance recommendation'
+	},
+	{
 		key: 'subjectNumbers',
 		group: 'Diplomacy and trade',
 		// a spoiler since 2026-11-17 (the user's ask): another empire's numbers, off where cheats are

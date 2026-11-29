@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { attractionSources } from '#lib/ethicSources.ts';
 import { VARIANT_SOURCES } from '#lib/costs.ts';
 import { parseTrigger } from '#lib/triggers.ts';
+import { federationData } from './federationData.ts';
 import type { OutcomeNode } from '#lib/outcomes.ts';
 import type {
 	ActionKind,
@@ -299,6 +300,7 @@ export function loadGameData(file: string): GameData {
 			),
 			specialists: specialists(rows),
 			specimens: specimens(rows),
+			federations: federationData(rows),
 			resolutions: Object.fromEntries(
 				rows<{
 					key: string;

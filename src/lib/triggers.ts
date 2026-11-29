@@ -6,7 +6,11 @@ import { nameOf, pretty } from './format.ts';
 // "unknown", and so is everything that hangs on it — never guessed as true or false.
 
 export type Trigger =
-	{ op: 'and' | 'or' | 'not'; args: Trigger[] } | { leaf: string; value: string; cmp?: string };
+	| { op: 'and' | 'or' | 'not'; args: Trigger[] }
+	| { leaf: string; value: string; cmp?: string; which?: string }; // which: relative_power's `who`
+
+/** `relative_power`'s steps, weakest first: how strong `who` is against the scope's empire. */
+export const POWER_STEPS = ['pathetic', 'inferior', 'equivalent', 'superior', 'overwhelming'];
 
 /** What the save tells about the empire, for the leaves we can answer. */
 export type Facts = {
@@ -54,6 +58,20 @@ export type Facts = {
 	// `uses_ship_category`: the ship kinds our shipset builds (`bio_ship` for Biogenesis)
 	shipKinds?: string[] | null;
 	galcomMember?: boolean | null;
+	// a federation (#lib/federationVotes.ts): the voter's, answered in its `federation` scope
+	federationLaws?: string[] | null; // in force
+	federationType?: string | null;
+	federationLevel?: number | null;
+	federationCohesion?: number | null;
+	federationCohesionGrowth?: number | null; // per month
+	federationFlags?: string[] | null;
+	modifiers?: string[] | null; // timed modifiers in this scope (`has_modifier`)
+	federationLeader?: boolean | null; // `is_federation_leader`: the president
+	aiPersonality?: string | null;
+	// `relative_power = { who = <scope> value … }`: the step of that scope's empire against this one
+	relativePower?: Record<string, string | null>;
+	// the scopes a dotted leaf opens (`from.has_ai_personality`, `federation.federation_cohesion`)
+	scopes?: Record<string, Facts>;
 };
 
 const ETHICS =
@@ -102,7 +120,7 @@ function leaf(name: string, value: string, f: Facts): boolean | null {
 		case 'has_active_tradition':
 			// also a swap's own key (`tr_cybernetics_augmentation_centers`), which a save never
 			// lists: held is true, otherwise unknown
-			return f.traditions.includes(value) ? true : null;
+			return f.traditions?.includes(value) ? true : null;
 		case 'has_ascension_perk':
 			return has(f.perks);
 		case 'has_technology':
@@ -134,6 +152,18 @@ function leaf(name: string, value: string, f: Facts): boolean | null {
 			return has(f.factions ?? null);
 		case 'has_federation':
 			return yes(f.federation ?? null);
+		case 'has_federation_law':
+			return has(f.federationLaws ?? null);
+		case 'has_federation_type':
+			return f.federationType == null ? null : f.federationType === value;
+		case 'has_federation_flag':
+			return has(f.federationFlags ?? null);
+		case 'has_modifier':
+			return has(f.modifiers ?? null);
+		case 'is_federation_leader':
+			return yes(f.federationLeader ?? null);
+		case 'has_ai_personality':
+			return f.aiPersonality == null ? null : f.aiPersonality === value;
 		case 'is_subject':
 			return yes(f.subject ?? null);
 		case 'exists':
@@ -215,11 +245,21 @@ function compare(name: string, cmp: string, value: number, f: Facts): boolean | 
 		name === 'is_years_since_community_formation'
 			? (f.galcomYears ?? null)
 			: name === 'num_ascension_perks'
-				? f.perks.length
+				? (f.perks?.length ?? null)
 				: name === 'num_tradition_categories'
-					? f.traditions.filter((t) => t.endsWith('_adopt')).length
-					: null;
-	if (n === null || Number.isNaN(value)) return null;
+					? (f.traditions?.filter((t) => t.endsWith('_adopt')).length ?? null)
+					: name === 'federation_cohesion'
+						? (f.federationCohesion ?? null)
+						: name === 'federation_cohesion_growth'
+							? (f.federationCohesionGrowth ?? null)
+							: name === 'federation_level'
+								? (f.federationLevel ?? null)
+								: null;
+	return n === null ? null : ordered(n, cmp, value);
+}
+
+function ordered(n: number, cmp: string, value: number): boolean | null {
+	if (Number.isNaN(value)) return null;
 	switch (cmp) {
 		case '>':
 			return n > value;
@@ -256,8 +296,20 @@ function scripted(name: string, value: string, f: Facts): boolean | null {
 /** Whether `t` holds for the empire: true, false, or null if the save cannot tell. */
 export function evaluate(t: Trigger | null, f: Facts): boolean | null {
 	if (t === null) return true;
-	if ('leaf' in t)
+	if ('leaf' in t) {
+		const dot = t.leaf.indexOf('.');
+		if (dot > 0) {
+			// a test in another scope: answered there when we know it, else unknown
+			const inner = f.scopes?.[t.leaf.slice(0, dot)];
+			return inner ? evaluate({ ...t, leaf: t.leaf.slice(dot + 1) }, inner) : null;
+		}
+		if (t.leaf === 'relative_power') {
+			const step = f.relativePower?.[t.which ?? ''] ?? null;
+			const [a, b] = [POWER_STEPS.indexOf(step ?? ''), POWER_STEPS.indexOf(t.value)];
+			return a < 0 || b < 0 ? null : ordered(a, t.cmp ?? '=', b);
+		}
 		return t.cmp ? compare(t.leaf, t.cmp, Number(t.value), f) : leaf(t.leaf, t.value, f);
+	}
 	const vals = t.args.map((a) => evaluate(a, f));
 	if (t.op === 'not') {
 		// a `not` of several conditions negates their conjunction (NOT = { a b })

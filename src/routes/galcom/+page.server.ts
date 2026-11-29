@@ -1,38 +1,14 @@
 import { error } from '@sveltejs/kit';
 import { proposalDates } from '#lib/contacts.ts';
 import { diploWeight } from '#lib/diploWeight.ts';
-import { facts } from '#lib/government.ts';
+import { aiFacts, facts } from '#lib/government.ts';
 import { proposable } from '#lib/proposable.ts';
-import type { Facts } from '#lib/triggers.ts';
-import type { CountryInfo } from '#lib/types.ts';
 import { actualOutlook, outlook } from '#lib/votes.ts';
 import { getExplanations, getGameData } from '#lib/server/app.ts';
 import { branch } from '#lib/server/branch.ts';
 import { pick } from '#lib/server/explain.ts';
 import { setting } from '#lib/server/settings.ts';
 import { empireSwaps } from '#lib/swaps.ts';
-
-/**
- * What the save tells about another empire, for the conditions of its AI's vote: its identity;
- * the rest (flags, traditions, techs) is unknown.
- */
-function aiFacts(c: CountryInfo, nomadic: boolean): Facts {
-	return {
-		countryType: c.type,
-		government: [...c.ethics, ...c.civics, ...(c.authority ? [c.authority] : [])],
-		origin: c.origin,
-		governmentType: c.governmentType,
-		dlcs: null,
-		policyFlags: null,
-		countryFlags: null,
-		traditions: null,
-		perks: null,
-		techs: null,
-		atWar: null,
-		situations: null,
-		nomadic
-	} as unknown as Facts;
-}
 
 /** Pops-weighted happiness over the colonies that report it. */
 function happinessOf(colonies: { pops: number; happiness: number | null }[]): number | null {

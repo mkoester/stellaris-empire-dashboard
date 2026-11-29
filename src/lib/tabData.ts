@@ -13,6 +13,7 @@ type Fields = Pick<
 	| 'migration'
 	| 'tradeDeals'
 	| 'galcom'
+	| 'federation'
 	| 'shroud'
 	| 'relations'
 	| 'subjects'
@@ -91,6 +92,12 @@ const CHECKS: {
 		// null both before it forms and from an older reader: the relations field tells them apart
 		known: (s) => s.relations !== null && s.relations !== undefined,
 		has: (s) => !!s.galcom
+	},
+	{
+		tab: 'federation',
+		why: 'in no federation, and no empire we talk to yet',
+		known: (s) => s.relations !== null && s.relations !== undefined,
+		has: (s) => !!s.federation || (s.relations ?? []).some((r) => r.communications)
 	},
 	{
 		tab: 'shroud',
