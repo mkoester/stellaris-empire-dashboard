@@ -2376,6 +2376,7 @@ describe('milestone fields', () => {
 			associates: [5],
 			president: 0,
 			envoys: 2,
+			envoyIds: [16777862, 83886435],
 			perks: ['research_federation_passive'],
 			flags: ['no_federation_fleet', 'enable_federation_cooldowns'],
 			cooldowns: [

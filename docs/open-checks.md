@@ -47,6 +47,9 @@ run-out cooldown dismissed on a reloaded branch. Still open:
    Thembolon Accord's space, a research agreement) reads "yes" but was missing from the game's
    Findings list in Roaming Cybergang 2243.08.02 — start an excavation there; and one in our
    subject's space (seen only for Under the Ice, begun 2242.06.01).
+   **Federation candidates** (2026-11-29): whether the game shows another empire's ideology at
+   government intel (the tab assumes so), its colony count from economy intel 1, and an
+   association offer's acceptance against the tab's ≈ (same engine terms as an invite assumed).
 6. **Days per jump**: a military fleet and a science ship over a known number of jumps, with a
    manual save each few days — calibrates `DEFAULT_DAYS_PER_JUMP` (10, a placeholder).
 

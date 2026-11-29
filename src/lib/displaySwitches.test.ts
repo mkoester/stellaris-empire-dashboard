@@ -70,6 +70,7 @@ describe('effectiveDisplay', () => {
 			'contractSpoilers',
 			'diplomacyAll',
 			'federationAdvice',
+			'federationNumbers',
 			'highwayFriends',
 			'historyAll',
 			'historyMet',

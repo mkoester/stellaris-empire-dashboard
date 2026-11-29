@@ -15,6 +15,13 @@ All notable changes to this project are documented here. The format follows
   invite …" (⚙, Diplomacy and trade) it ranks the empires we talk to by how they would take an
   invitation, a new federation or our request to join theirs. The estimates need the data of the
   next extraction release.
+- The federation tab's candidates: every empire we talk to in a sortable table — whether we could
+  invite it or offer it association and how it would take it, its federation or overlord,
+  authority, ethics, ideology, size and strength in each area, each as far as our intel goes, with
+  a filter for those we surely cannot offer anything. A new cheat switch shows their exact numbers.
+- The federation tab names our envoys and what they bring, lists our associates with how each
+  would take an invite, says when the presidency changes next and in how many months the
+  federation's next level comes.
 - The frontier tab's dig sites say whether we may excavate each one now, and why not: another
   empire digging there, or a system in an empire's space without Frontier Archaeology, a research
   agreement with it or it being our subject; a checkbox hides the ones we cannot dig.
