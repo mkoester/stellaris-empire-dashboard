@@ -358,7 +358,11 @@ which also matches the Bash command's own shell and ends it (exit 143). **Start
 killing it leaves Vite holding the port — the next start in the same command failed "Port 5199
 is already in use" and a check of it read nothing (2026-10-31). For checks that extract, set
 `XDG_DATA_HOME=$TMPDIR/xdg` with `STELLARIS_GAME_DIR` + `STELLARIS_EXTRACTOR`, so the real data
-folder stays untouched; count `extracting game data` lines in the log per start.
+folder stays untouched; count `extracting game data` lines in the log per start. **A bare `vite
+dev` reads saves with the last built parse worker** (`build/server/chunks/save-worker.mjs`, which
+`pnpm dev` rebuilds first): after a reader change run `node scripts/build-save-worker.mjs` before
+it, or the re-read stores the old reader's output under the new `READER` and never reads it again
+(2026-11-29, the dig sites' new fields).
 
 - **`pnpm install` / `pnpm add` must run outside the sandbox** (`! pnpm install`): pnpm 12 fails to
   take its store lock (`pnpm-store-operation-locks: Operation not permitted`) even with the store in
