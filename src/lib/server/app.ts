@@ -2,10 +2,13 @@ import { createHash } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { existsSync, mkdirSync, statSync } from 'node:fs';
 import { availableParallelism, cpus, freemem, homedir, totalmem } from 'node:os';
+import { physicalCores } from './cores.ts';
 import { dirname, isAbsolute, join } from 'node:path';
 import {
 	appDataDir,
 	configuredParallelism,
+	parallelismHint,
+	parallelismProblems,
 	readConfig,
 	resolvePaths,
 	writeConfig,
@@ -90,7 +93,8 @@ type State = {
 	watcher?: Watcher;
 	/** stops following game.log */
 	stopTail?: () => void;
-	catchUpTimer?: ReturnType<typeof setTimeout>;
+	/** re-reads asked for while the start still reads the head campaign: run once the watcher is up */
+	rereadLater?: (() => void)[];
 	/** The node of the save the player just loaded (the mod's `load` line), for the next observation. */
 	loadedFrom?: number | null;
 	/** a game this release was not built for: its version or Steam branch, read at start */
@@ -248,7 +252,7 @@ function extractFor(campaign: string | null) {
 		.then(() => {
 			updates.emit('update', 'refreshed');
 			if (campaign !== null)
-				return state.watcher?.reread(campaign).then((n) => {
+				return reread(campaign).then((n) => {
 					if (n) console.log(`read ${n} saves of ${campaign} again with its game data`);
 					updates.emit('update', 'refreshed');
 				});
@@ -404,11 +408,21 @@ function follow(campaign: string, before: CampaignData, why: string) {
 	if (JSON.stringify(after.mods) === JSON.stringify(before.mods)) return;
 	console.log(`${why}: ${campaign}'s game data follows (${after.mods.length} mods)`);
 	if (state.data?.get(after.mods))
-		state.watcher
-			?.reread(campaign)
+		reread(campaign)
 			.then(() => updates.emit('update', 'refreshed'))
 			.catch((e) => console.error(`reading ${campaign}'s saves again:`, e));
 	else extractFor(campaign);
+}
+
+/**
+ * Reads the campaign's saves again with its game data. Other campaigns are read beside the head
+ * campaign's from the start on, before the watcher is up: their re-reads wait for it.
+ */
+function reread(campaign: string): Promise<number> {
+	if (state.watcher) return state.watcher.reread(campaign);
+	return new Promise((resolve, reject) =>
+		(state.rereadLater ??= []).push(() => void reread(campaign).then(resolve, reject))
+	);
 }
 
 /** How often the launcher's files are checked for a playset change. */
@@ -493,9 +507,6 @@ export function refreshCampaign(campaign: string) {
 /** The campaigns with saves on disk; empty before the start. */
 export const campaignsOnDisk = (): Set<string> => state.watcher?.onDisk() ?? new Set();
 
-/** How long after the start the other campaigns' backlog is read: the first pages come first. */
-const CATCH_UP_DELAY_MS = 3000;
-
 const appDir = () => appDataDir(process.platform, process.env, homedir());
 
 export const status = () => state.status;
@@ -510,6 +521,7 @@ export function setupState() {
 		resources: {
 			parallelism: availableParallelism(),
 			logicalProcessors: cpus().length,
+			physicalCores: physicalCores(),
 			totalMemory: totalmem(),
 			freeMemory: freemem(),
 			platform: process.platform
@@ -551,7 +563,6 @@ export function start(): Promise<void> {
  */
 async function stop() {
 	await state.starting;
-	clearTimeout(state.catchUpTimer);
 	clearInterval(state.launcherTimer);
 	stopUpdateChecks();
 	state.stopTail?.();
@@ -600,6 +611,7 @@ async function run() {
 
 	// Snapshots carry names from the data DB (prescripted empires, entry events): each campaign's
 	// saves are read with its own data, and read again when that changes (its stamp in `reader`).
+	for (const problem of parallelismProblems(config)) console.warn(problem);
 	state.watcher = await watchSaves(store, saveDir, {
 		...configuredParallelism(config),
 		onIngest: (r) => {
@@ -626,12 +638,16 @@ async function run() {
 				entryEvents: gameData.entryEvents
 			};
 		},
-		reader: (campaign) => readerOf(campaign)
+		reader: (campaign) => readerOf(campaign),
+		onReading: ({ workers, campaigns }) => {
+			const cores = physicalCores();
+			console.log(
+				`save reading: ${workers ? `${workers} parse workers` : 'on the main thread'}, ${campaigns} other campaign${campaigns === 1 ? '' : 's'} at once (${cores ? `${cores} cores, ` : ''}${cpus().length} threads, ${availableParallelism()} available to Node)`
+			);
+			console.log(`  ${parallelismHint(appDir())}`);
+		}
 	});
-	const reading = state.watcher.reading();
-	console.log(
-		`save reading: ${reading.workers ? `${reading.workers} parse workers` : 'on the main thread'} (${availableParallelism()} cores available), ${reading.campaigns} campaign${reading.campaigns === 1 ? '' : 's'} at once in the background (config.json in ${appDir()})`
-	);
+	for (const later of state.rereadLater?.splice(0) ?? []) later();
 	// after the backfill, so the note carries the latest game date
 	noteModVersions(
 		store,
@@ -641,12 +657,10 @@ async function run() {
 	);
 	state.status = 'running';
 	scheduleUpdateChecks(updateHours());
-	state.catchUpTimer = setTimeout(() => {
-		state.watcher
-			?.catchUp(caughtUp)
-			.then(() => console.log('every campaign is up to date'))
-			.catch((e) => console.error('catching up:', e));
-	}, CATCH_UP_DELAY_MS);
+	state.watcher
+		.catchUp(caughtUp)
+		.then(() => console.log('every campaign is up to date'))
+		.catch((e) => console.error('catching up:', e));
 
 	if (gameLog) {
 		state.stopTail = await tailLog(gameLog, {

@@ -35,8 +35,26 @@ export function configuredParallelism(config: Config) {
 }
 
 function bounded(value: number | undefined, fallback: number) {
-	return Number.isInteger(value) && value! >= 1 && value! <= MAX_PARALLELISM ? value! : fallback;
+	return valid(value) ? value! : fallback;
 }
+
+const valid = (value: unknown) =>
+	Number.isInteger(value) && (value as number) >= 1 && (value as number) <= MAX_PARALLELISM;
+
+/** What in a (hand-edited) config.json is ignored for the defaults, as log lines. */
+export function parallelismProblems(config: Config): string[] {
+	const used = configuredParallelism(config);
+	return (['parallelWorkers', 'parallelCampaigns'] as const)
+		.filter((key) => config[key] !== undefined && !valid(config[key]))
+		.map(
+			(key) =>
+				`config.json: "${key}": ${JSON.stringify(config[key])} is not a whole number from 1 to ${MAX_PARALLELISM}, using ${used[key]}`
+		);
+}
+
+/** Where the reading settings are changed, for the start's log. */
+export const parallelismHint = (appDir: string) =>
+	`change them on the dashboard's /setup page ("Save reading performance"), or in ${join(appDir, 'config.json')}: "parallelWorkers" and "parallelCampaigns", 1 to ${MAX_PARALLELISM} each; then restart the dashboard`;
 
 export type Paths = {
 	dashboardDb: string;
