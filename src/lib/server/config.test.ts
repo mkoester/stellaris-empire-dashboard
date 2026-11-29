@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	appDataDir,
 	configuredParallelism,
+	parallelismProblems,
 	readConfig,
 	resolvePaths,
 	writeConfig
@@ -21,6 +22,19 @@ describe('configuredParallelism', () => {
 			parallelWorkers: 4,
 			parallelCampaigns: 3
 		});
+	});
+});
+
+describe('parallelismProblems', () => {
+	it('names each hand-edited value it ignores, and the value used instead', () => {
+		expect(parallelismProblems({})).toEqual([]);
+		expect(parallelismProblems({ parallelWorkers: 4, parallelCampaigns: 8 })).toEqual([]);
+		expect(
+			parallelismProblems({ parallelWorkers: 12, parallelCampaigns: '3' as unknown as number })
+		).toEqual([
+			'config.json: "parallelWorkers": 12 is not a whole number from 1 to 8, using 2',
+			'config.json: "parallelCampaigns": "3" is not a whole number from 1 to 8, using 2'
+		]);
 	});
 });
 
