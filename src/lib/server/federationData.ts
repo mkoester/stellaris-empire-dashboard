@@ -1,4 +1,5 @@
 import { NO_FEDERATION_DATA, type FederationData } from '#lib/federationData.ts';
+import { pretty } from '#lib/format.ts';
 import { parseTrigger } from '#lib/triggers.ts';
 
 type Rows = <T>(sql: string) => T[];
@@ -58,7 +59,11 @@ export function federationData(rows: Rows): FederationData {
 	for (const r of rows<{ key: string; name: string | null }>(
 		'SELECT key, name FROM federation_law_category ORDER BY sort_order'
 	))
-		out.categories[r.key] = { name: r.name ?? r.key, laws: [] };
+		// 4.6.1 names neither pact category: their key, readable
+		out.categories[r.key] = {
+			name: r.name || pretty(r.key.replace(/^law_category_/, '')),
+			laws: []
+		};
 	for (const r of rows<{
 		key: string;
 		category_key: string;
