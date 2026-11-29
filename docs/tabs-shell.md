@@ -6,7 +6,10 @@ Upcoming events, cooldowns and expiries, popups, tabs and settings, the `all` an
 queue items, the next election, the federation's next president (`nextPresident()` in
 `#lib/federationLaws.ts`, ≈: the term's years × 360 days from `last_succession_date`; named under
 Rotation — the next in `members` — and under Random with one other member; Roaming Cybergang
-2243.08.02: Slerpanoran Hegemony on 2272.02.12) and **deficits** (`deficits()`: when a stockpile runs empty at its
+2243.08.02: Slerpanoran Hegemony on 2272.02.12), when the federation gains or loses a level
+(`levelChange()`, ≈: `FEDERATION_COHESION_TO_XP` × cohesion XP a month, 10 at cohesion 100 as the
+game's level tooltip says, losing below 0, against the cumulative thresholds; cohesion taken as
+constant, `federation_experience_add` not counted) and **deficits** (`deficits()`: when a stockpile runs empty at its
 monthly balance, or "in deficit" once empty — the game applies `<resource>_deficit` then, 4.5.2
 `09_static_modifiers_deficit.txt`, without warning ahead; the row's popup shows its effects),
 sorted by due date. Checked 2026-10-19: at 2210.01.01 (24.65 energy, −30.56/month) it gave

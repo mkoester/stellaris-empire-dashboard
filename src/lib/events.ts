@@ -27,7 +27,8 @@ import type { Progress, QueueItem, Snapshot } from './types.ts';
 // (empire size, galaxy cost sliders) — other cost modifiers are unknown, hence "estimated".
 
 import { researchSpeed } from './researchSpeed.ts';
-import { nextPresident } from './federationLaws.ts';
+import { levelChange, nextPresident } from './federationLaws.ts';
+import { addGameDays } from './series.ts';
 import { pretty } from './format.ts';
 import { difficultyText } from './contacts.ts';
 import { basePrice, price, priceRecovery } from './market.ts';
@@ -632,6 +633,26 @@ export function upcoming(
 			detail: `${pretty(term.type)}, ${term.term}-year term since ${fed.succession.last}${
 				term.next === null ? ' · who is decided then' : ''
 			}`,
+			exact: false
+		});
+	}
+
+	// … and when it next gains or loses a level, at today's cohesion
+	const toXp = d.FEDERATION_COHESION_TO_XP;
+	const levels = fed ? data.federations?.types[fed.type]?.levels : undefined;
+	const step = fed && levels && toXp !== undefined ? levelChange(fed, levels, toXp) : null;
+	if (fed && step) {
+		const date = addGameDays(latest.date, step.months * 30);
+		const up = step.level > fed.level;
+		out.push({
+			date,
+			months: step.months,
+			kind: 'election',
+			sub: 'federation',
+			act: false,
+			what: `${fed.name}: ${up ? 'reaches' : 'falls back to'} level ${step.level}`,
+			tint: 'election',
+			detail: `${fmt(fed.experience)} XP, ${step.perMonth > 0 ? '+' : ''}${fmt(step.perMonth)} a month at cohesion ${fmt(fed.cohesion)}`,
 			exact: false
 		});
 	}

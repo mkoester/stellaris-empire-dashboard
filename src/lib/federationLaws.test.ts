@@ -6,6 +6,7 @@ import {
 	cooldownOf,
 	federationScope,
 	lawStatuses,
+	levelChange,
 	nextPresident
 } from './federationLaws.ts';
 import type { Facts } from './triggers.ts';
@@ -252,5 +253,33 @@ describe('nextPresident', () => {
 		expect(
 			nextPresident({ ...ours, succession: { ...ours.succession, term: 'status_change' } })
 		).toBeNull();
+	});
+});
+
+describe('levelChange', () => {
+	const levels = [
+		{ level: 1, experience: 1200 },
+		{ level: 2, experience: 2400 },
+		{ level: 3, experience: 4800 },
+		{ level: 4, experience: 9600 },
+		{ level: 5, experience: null }
+	];
+	it('gains the next level at cohesion × 0.1 a month', () => {
+		// Roaming Cybergang 2243.08.02: 1124.36 / 1200 at cohesion 100, "+10.00 XP every month"
+		expect(levelChange(fed({ experience: 1124.36 }), levels, 0.1)).toEqual({
+			months: 8,
+			level: 2,
+			perMonth: 10
+		});
+	});
+	it('loses a level below 0, nothing at the top or at 0', () => {
+		expect(levelChange(fed({ level: 3, experience: 2600, cohesion: -40 }), levels, 0.1)).toEqual({
+			months: 50,
+			level: 2,
+			perMonth: -4
+		});
+		expect(levelChange(fed({ level: 5, experience: 9700 }), levels, 0.1)).toBeNull();
+		expect(levelChange(fed({ cohesion: 0 }), levels, 0.1)).toBeNull();
+		expect(levelChange(fed({ cohesion: -50 }), levels, 0.1)).toBeNull();
 	});
 });
