@@ -557,7 +557,8 @@ export function specialProjects(raw: Pick<RawSave, 'country' | 'planets'>): Proj
 
 /** Archaeological sites (`archaeological_sites.sites`) in systems we visited. Excavated: by a
  * fleet of ours — other empires dig at sites we see too (2226.08.01, Roaming Cyber Gang: ten sites
- * with an `excavator_fleet`, one of them ours). */
+ * with an `excavator_fleet`, one of them ours); `excavatorId` names whose fleet digs, ours or
+ * another's. */
 export function digSites(
 	raw: Pick<RawSave, 'archSites' | 'planets' | 'fleetOwner' | 'countryId'>,
 	visited: Set<number>
@@ -580,7 +581,12 @@ export function digSites(
 				excavating: ((f) => f !== null && raw.fleetOwner[String(f)] === raw.countryId)(
 					idOrNull(s.excavator_fleet)
 				),
-				chapter: s.index === undefined ? null : num(s.index) + 1
+				chapter: s.index === undefined ? null : num(s.index) + 1,
+				excavatorId: ((f) => (f === null ? null : (raw.fleetOwner[String(f)] ?? null)))(
+					idOrNull(s.excavator_fleet)
+				),
+				// `visible_to`: the countries the site shows to; a site without it shows to nobody
+				visible: list(s.visible_to).includes(raw.countryId)
 			}
 		];
 	});

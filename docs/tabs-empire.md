@@ -380,7 +380,16 @@ source chip's click unfolds its kind's panel first when folded (Panel's bindable
 scrolls to the row.
 Stations seen hides an empire we talk to by the system's owner now, not the one at the sighting
 (Aphris, seen 2219 under another empire). The first-contacts table scrolls sideways inside its
-column; anomalies, dig sites and special projects fold by their title (`Panel`'s `collapse`, kept
+column. **Can dig** (the user's ask 2026-11-29: "only a few are available for my nomadic empire";
+`#lib/digAccess.ts` pure): yes, no with the reason, or ? — excavated; not shown to us (`visible_to`);
+being excavated by another empire (named once we talk to it); otherwise by the game rule
+`can_excavate_outside_borders` (`common/game_rules/00_rules.txt`): our own excavation anywhere,
+unclaimed space for a nomad or with Frontier Archaeology, an empire's space for a nomad with
+Frontier Archaeology or a research agreement with it, and our subject's space (not in the rule;
+Under the Ice began there 2242.06.01). Cross-checked on every excavation of Roaming Cybergang by
+the save it began in. Not modelled: chain sites gated on a country flag. The game's Findings list
+is not this list (it left out Ruined Station, `docs/open-checks.md`). Rows that cannot be dug fade;
+"only sites we can dig" hides them (kept per browser, `frontier-dig-only-open`). Anomalies, dig sites and special projects fold by their title (`Panel`'s `collapse`, kept
 per browser). Stations seen: each shipset in a colour of its own, and "group by likely empire"
 (the Owner column's territories: a known empire, or a guess — one shipset within `GUESS_JUMPS`
 jumps; clusters of one shipset far apart are numbered, `SeenRow.group`). Still to gain: each
