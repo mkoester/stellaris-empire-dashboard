@@ -4,7 +4,7 @@ Configuration, folder discovery for `/setup`, the extraction at start and mods i
 
 **Configuration** (`server/config.ts`): environment variables win, then `config.json` in the app
 data folder (`%APPDATA%\stellaris-empire-dashboard`, `$XDG_DATA_HOME/stellaris-empire-dashboard`),
-which `/setup` writes: `{ gameDir, userDir, saveDir?, gameLog? }` (`gameLog` defaults to `<userDir>/logs/game.log`). The save folder is `saveDir`, else `<userDir>/save games`;
+which `/setup` writes: `{ gameDir, userDir, saveDir?, gameLog?, parallelWorkers?, parallelCampaigns? }` (`gameLog` defaults to `<userDir>/logs/game.log`; the two reading settings 1–8, default 2, an invalid one is warned about and replaced by the default). **One `config.json` per machine:** the app data folder ignores `DASHBOARD_DB`, so every `sdash` mode (develop, `--beta`, `--feature`, each `--db-dir`) and the released zip share its reading settings; the start logs the values in use and where to change them. The save folder is `saveDir`, else `<userDir>/save games`;
 **the user folder is `userDir` itself, never the saves' parent** (`Paths.userDir`: mods, the launcher's
 DB, `dlc_load.json`; a dev run with `STELLARIS_SAVE_DIR` takes the saves' parent). **Steam Cloud**
 keeps a cloud save in `<Steam>/userdata/<account>/281990/remote/save games` and nothing else there: a

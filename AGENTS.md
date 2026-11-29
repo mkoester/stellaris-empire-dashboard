@@ -161,10 +161,16 @@ after editing a test too (a readonly `as const` literal reached a commit, 2026-1
 
 Checks: `node_modules/.bin/svelte-kit sync && node_modules/.bin/svelte-check --tsconfig ./tsconfig.json`,
 `node_modules/.bin/vitest run`, `node_modules/.bin/prettier --check . && node_modules/.bin/eslint .`
-(why not `pnpm <script>`: "Sandbox notes"). ESLint reads the types for `src/**/*.ts` (floating
+(why not `pnpm <script>`: "Sandbox notes"). **Run `node scripts/build-save-worker.mjs` before
+`vitest`** after a change to anything the save reader imports: `pnpm dev`/`test` build the parse
+worker bundle (`build/server/chunks/save-worker.mjs`) first, the bare `vitest` does not, and a
+watcher test with `parallelWorkers` then parses with the stale bundle. ESLint reads the types for `src/**/*.ts` (floating
 promises, `switch` exhaustiveness) and takes about 35 s. **A promise started and left alone needs a
 `.catch`** — a rejection nobody handles ends the Node process — and a `switch` over a union names
-every member.
+every member. **That includes a promise started now and awaited later** (ESLint does not see it):
+the parallel save reading started every parse up front and awaited them in order, so one broken
+save failing while an earlier one still parsed ended the process (2026-11-29); settle such a
+promise at once (`settle()` in `watch.ts`).
 
 **A change to a page or a component checks every page's server render**: `node
 scripts/check-pages.mjs --db <dashboard.sqlite> --data <stellaris.sqlite>` (`pnpm check:pages` with
