@@ -1,8 +1,15 @@
 import { EventEmitter } from 'node:events';
 import { existsSync, mkdirSync, statSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { availableParallelism, cpus, freemem, homedir, totalmem } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
-import { appDataDir, readConfig, resolvePaths, writeConfig, type Config } from './config.ts';
+import {
+	appDataDir,
+	configuredParallelism,
+	readConfig,
+	resolvePaths,
+	writeConfig,
+	type Config
+} from './config.ts';
 import {
 	campaignMods,
 	getSetting,
@@ -448,7 +455,14 @@ export function setupState() {
 		status: state.status,
 		error: state.error,
 		appDir: appDir(),
-		config: readConfig(appDir())
+		config: readConfig(appDir()),
+		resources: {
+			parallelism: availableParallelism(),
+			logicalProcessors: cpus().length,
+			totalMemory: totalmem(),
+			freeMemory: freemem(),
+			platform: process.platform
+		}
 	};
 }
 
@@ -497,7 +511,8 @@ async function stop() {
 }
 
 async function run() {
-	const paths = resolvePaths(process.env, readConfig(appDir()), appDir());
+	const config = readConfig(appDir());
+	const paths = resolvePaths(process.env, config, appDir());
 	if (!paths) {
 		state.status = 'setup';
 		console.log('game folders not set yet: open the dashboard to pick them (/setup)');
@@ -527,6 +542,7 @@ async function run() {
 	// Snapshots carry names from the data DB (prescripted empires, entry events): each campaign's
 	// saves are read with its own data, and read again when that changes (its stamp in `reader`).
 	state.watcher = await watchSaves(store, saveDir, {
+		...configuredParallelism(config),
 		onIngest: (r) => {
 			recorded(r, r.file);
 			const campaign = campaignOf(saveDir, r.file);

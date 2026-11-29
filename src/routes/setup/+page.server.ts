@@ -18,6 +18,8 @@ export const actions: Actions = {
 		const userDir = String(form.get('userDir') ?? '').trim();
 		// empty: the user folder's own `save games`
 		const saveDir = String(form.get('saveDir') ?? '').trim();
+		const parallelWorkers = Number(form.get('parallelWorkers'));
+		const parallelCampaigns = Number(form.get('parallelCampaigns'));
 		const isFolder = (d: string) => existsSync(d) && statSync(d).isDirectory();
 		const errors = {
 			gameDir: isGameDir(gameDir)
@@ -31,21 +33,44 @@ export const actions: Actions = {
 			saveDir:
 				saveDir && !isFolder(saveDir)
 					? "no such folder (the one holding your campaigns' folders)"
-					: undefined
+					: undefined,
+			parallelWorkers:
+				Number.isInteger(parallelWorkers) && parallelWorkers >= 1 && parallelWorkers <= 8
+					? undefined
+					: 'choose between 1 and 8 save-reading workers',
+			parallelCampaigns:
+				Number.isInteger(parallelCampaigns) && parallelCampaigns >= 1 && parallelCampaigns <= 8
+					? undefined
+					: 'choose between 1 and 8 parallel campaigns'
 		};
-		if (errors.gameDir || errors.userDir || errors.saveDir)
-			return fail(400, { errors, gameDir, userDir, saveDir });
+		if (
+			errors.gameDir ||
+			errors.userDir ||
+			errors.saveDir ||
+			errors.parallelWorkers ||
+			errors.parallelCampaigns
+		)
+			return fail(400, { errors, gameDir, userDir, saveDir, parallelWorkers, parallelCampaigns });
 
 		const { saveDir: _old, ...kept } = setupState().config;
 		const { restart } = await configure({
 			...kept,
 			gameDir,
 			userDir,
+			parallelWorkers,
+			parallelCampaigns,
 			...(saveDir ? { saveDir } : {})
 		});
 		if (restart) return { restart: true };
 		if (status() !== 'running')
-			return fail(500, { error: setupState().error, gameDir, userDir, saveDir });
+			return fail(500, {
+				error: setupState().error,
+				gameDir,
+				userDir,
+				saveDir,
+				parallelWorkers,
+				parallelCampaigns
+			});
 		redirect(303, '/');
 	}
 };
