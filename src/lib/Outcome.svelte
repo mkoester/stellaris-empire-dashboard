@@ -66,7 +66,22 @@
 {#snippet leaf(n: OutcomeNode)}
 	{@const text = effectText(n, now)}
 	{@const ref = effectRef(n)}
-	{#if n.t === 'months'}{@const m = monthsParts(n, now)}<Painted
+	{#if n.t === 'trait_tag'}<span
+			title="the game draws one of these when the event opens; it leaves out traits the species cannot take (opposites, ones it has), and the option's tooltip in game names the one drawn"
+		>
+			a random {n.tag} trait{n.traits.length ? ', one of' : ''}
+		</span>{#each n.traits as t, i (t.k)}{#if i}<span>,</span>{/if}<span class="ml-1">
+				<InfoPopup ref={`trait:${t.k}`}>
+					<span
+						class={(t.cost ?? 0) < 0 ? 'text-red-600' : (t.cost ?? 0) > 0 ? 'text-green-700' : ''}
+						title={t.cost === undefined
+							? undefined
+							: `${t.cost < 0 ? 'negative' : 'positive'} trait, ${t.cost} points`}
+					>
+						{t.name ?? t.k}
+					</span>
+				</InfoPopup>
+			</span>{/each}{:else if n.t === 'months'}{@const m = monthsParts(n, now)}<Painted
 			text={m.main}
 			marks={paints(n, now)}
 		/>{#if m.now}<span title="≈ at this month's gross income">

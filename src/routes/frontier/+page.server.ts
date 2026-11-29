@@ -15,7 +15,7 @@ import { getGameData } from '#lib/server/app.ts';
 import { branch } from '#lib/server/branch.ts';
 import { campaignGalaxy, reveal, territoriesOf } from '#lib/server/mapSystems.ts';
 import { display } from '#lib/server/settings.ts';
-import { outcomeNow, outcomeTrees } from '#lib/server/outcomes.ts';
+import { choiceEvents, outcomeNow, outcomeTrees } from '#lib/server/outcomes.ts';
 import { planSummary } from '#lib/server/planner.ts';
 import { valuesOf } from '#lib/server/unitCosts.ts';
 import { facts } from '#lib/government.ts';
@@ -312,6 +312,8 @@ export function load({ url }) {
 			...Object.values(data.outcomeTrees.dig_site)
 		]),
 		territories,
+		// the event windows open in the latest save, what their options do behind a spoiler switch
+		openEvents: choiceEvents(data, opts, f, save).open,
 		contractMarks: contractMarksAt(snaps, opts),
 		seen: seenRows(
 			mergeSightings(snaps),

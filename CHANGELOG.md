@@ -8,6 +8,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- An event waiting for your choice: the frontier tab's Events panel shows the event window open in
+  the latest save, with the empire asking and the species it is about. With the new spoiler switch
+  "Show what an event's options do" (⚙, Events) it shows what each offered option does, hidden
+  effects included: the Growth Splinter's Genetic Entertainment lists the traits each modification
+  can draw, the negative ones in red.
+- The species tab lists the choices that change a species (the Alien Box's three solutions,
+  Genetic Entertainment, Ability Retained, …), the one open now first, each read against your
+  empire. Needs the data of extraction 0.1.29 or later.
+
 - Saves in Steam Cloud: `/setup` finds Steam's cloud save folder and offers it for the saves,
   while the user folder (Documents\Paradox Interactive\Stellaris) stays where the game keeps its
   settings, logs, mods and the launcher's data. Picking the cloud folder as the user folder is

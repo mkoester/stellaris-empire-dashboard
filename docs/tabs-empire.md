@@ -295,6 +295,21 @@ with the trade tab; every kind any specimen gives (`allKinds()`) always shown, t
 pops, military, space fauna, other — resources in the top bar's order) fades the exhibits that give
 none of the kinds picked and leaves such stored ones out.
 
+**Choice events** (2026-11-29, the user's Genetic Entertainment): the frontier's **Events** panel
+shows the event window open in the latest save (`Snapshot.openEvents`, READER 84, top-level
+`player_event`) and the species tab a panel **Choices that change a species**: every choice event
+whose options add, remove or draw a species trait (`changesSpecies()`, 32 events under ~20 titles
+in 4.6.1, one row per title, the open variant if one is open). Both through `choiceEvents()`
+(`server/outcomes.ts`) and `#lib/ChoiceEvent.svelte`; the data DB's `outcome` rows of kind `event`
+(extraction 0.1.29). Title and targets always; what the options do behind the spoiler
+`eventSpoilers` (the Alien Box's colours are the game's secret). An open window's options are the
+ones on offer (`offered()`: a condition false now drops the option; its `immediate` set the flags),
+elsewhere read as the frontier's trees (`resolve()`). A target is named only under the contact
+rules (`targetLabel()`: us, an empire met by the name we know, a species living with us); the
+snapshot keeps ids, so `latest` names no one. A random trait draw (`trait_tag`) lists every
+candidate, negative ones red: the game leaves out what the species cannot take, and its tooltip
+names the trait drawn, so in game the hover is the last word.
+
 **Frontier tab** (`/frontier`; the situations tab until 2026-11-15 — renamed because situations and
 events are the game's own terms for one panel each, `/situations` redirects; `#lib/situations.ts` pure,
 readers in `server/world.ts`). Two columns on a wide window (first contacts, stations seen,

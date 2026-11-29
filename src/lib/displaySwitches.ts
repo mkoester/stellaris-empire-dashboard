@@ -34,6 +34,7 @@ export const SWITCH_GROUPS = [
 	'Expansion',
 	'Government and ethics',
 	'Frontier',
+	'Events',
 	'Diplomacy and trade',
 	'What-ifs'
 ] as const;
@@ -174,6 +175,14 @@ export const SWITCHES: Switch[] = [
 		group: 'Frontier',
 		kind: 'spoiler',
 		label: 'Show what a dig site’s chapters give'
+	},
+	{
+		key: 'eventSpoilers',
+		group: 'Events',
+		kind: 'spoiler',
+		label: 'Show what an event’s options do',
+		note: 'the event open in your latest save (overview), and the events that change a species (species tab): the traits each option can give, hidden effects included',
+		tags: 'choice option trait alien box fallen empire splinter genetic'
 	},
 	{
 		key: 'precursorsAll',
