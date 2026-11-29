@@ -316,7 +316,12 @@ and technology categories too (`INTEL_LEVELS`, 00_intel_levels.txt: both move to
 members agree to federation laws", and laws as goals). **Our federation** (`Snapshot.federation`,
 READER 86): type, level and experience to the next (data DB `federation_type_perk.experience`),
 cohesion, president and succession, voting (one per member or diplomatic weight), envoys,
-associates, perks. Our federation and Members sit left, the laws right, in two
+associates. **Perks** (`#lib/federationPerks.ts`, the user's ask 2026-11-29): each held perk
+with its modifiers by whom they apply to — every member, the president, the federation, each
+envoy (data DB `federation_perk_modifier.scope`) — a triggered one with its condition, and the
+game's text for a perk without modifiers (Forgiving Votes); above them what reaches us, summed: the
+members' part, the president's while we hold it, a triggered one where its condition holds for us.
+The federation's and the envoys' parts are shown, not summed. Our federation, Members and Perks sit left, the laws right, in two
 panels side by side where there is room (`Laws`, and from War Declaration on `Laws: votes and
 treaties`; split at the middle where a version lacks that category). The level shows a bar over
 this level's XP span, the monthly gain (≈ cohesion × `FEDERATION_COHESION_TO_XP`) and the

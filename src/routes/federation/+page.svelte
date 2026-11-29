@@ -1,5 +1,9 @@
 <script lang="ts">
+	import Effects from '#lib/Effects.svelte';
+	import EffectTotals from '#lib/EffectTotals.svelte';
+	import { conditionOf } from '#lib/federationPerks.ts';
 	import { fmt, pretty } from '#lib/format.ts';
+	import { modifierLabel } from '#lib/modifiers.ts';
 	import type { LawState } from '#lib/federationLaws.ts';
 	import type { OfferKind } from '#lib/federationAccept.ts';
 	import { followGame } from '#lib/live.ts';
@@ -155,7 +159,7 @@
 						{/if}
 						{#if v.perks.length}
 							<dt class="text-gray-500">Perks</dt>
-							<dd>{v.perks.map((p) => `${p.name} (${p.level})`).join(', ')}</dd>
+							<dd>{v.perks.length} (below)</dd>
 						{/if}
 					</dl>
 				{/if}
@@ -194,6 +198,42 @@
 							{/each}
 						</tbody>
 					</table>
+				</section>
+			{/if}
+			{#if f && v.perks.length}
+				<h2 class="mb-2 text-xl font-semibold">Perks</h2>
+				<section class="mb-6 rounded border border-gray-200 p-3 text-sm dark:border-gray-800">
+					{#if v.perkEffects.length}
+						<h3 class="mb-1 font-semibold">What reaches us</h3>
+						<p class="mb-1 text-xs text-gray-500">
+							The members' modifiers{v.members.some((m) => m.us && m.president)
+								? ' and the president’s (we hold the presidency)'
+								: ''}; a conditional one where its condition holds for us.
+						</p>
+						<div class="mb-3"><EffectTotals effects={v.perkEffects} /></div>
+					{/if}
+					<ul class="space-y-1.5">
+						{#each v.perks as p (p.key)}
+							<li>
+								<span class="font-medium">{p.name}</span>
+								<span class="text-xs text-gray-500">{` · level ${p.level}`}</span>
+								{#each p.groups as g (g.scope)}
+									<div class="ml-3">
+										<span class="text-xs text-gray-500">{`${g.label}: `}</span><Effects
+											explanation={g.effects}
+										/>{#each g.effects.modifiers.filter((m) => m.when) as m (m.key)}<span
+												class="ml-1 text-xs text-gray-500"
+											>
+												({modifierLabel(m)}
+												{conditionOf(m.when)})
+											</span>{/each}
+									</div>
+								{:else}
+									{#if p.text}<div class="ml-3 text-xs opacity-75">{p.text}</div>{/if}
+								{/each}
+							</li>
+						{/each}
+					</ul>
 				</section>
 			{/if}
 		</div>

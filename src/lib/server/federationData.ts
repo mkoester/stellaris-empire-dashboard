@@ -1,4 +1,4 @@
-import { NO_FEDERATION_DATA, type FederationData } from '#lib/federationData.ts';
+import { NO_FEDERATION_DATA, type FederationData, type PerkScope } from '#lib/federationData.ts';
 import { pretty } from '#lib/format.ts';
 import { parseTrigger } from '#lib/triggers.ts';
 
@@ -55,7 +55,31 @@ export function federationData(rows: Rows): FederationData {
 	for (const r of rows<{ key: string; name: string | null; effect: string | null }>(
 		'SELECT key, name, effect FROM federation_perk ORDER BY sort_order'
 	))
-		out.perks[r.key] = { name: r.name ?? r.key, effect: r.effect };
+		out.perks[r.key] = { name: r.name ?? r.key, effect: r.effect, modifiers: [] };
+	if (hasTable(rows, 'federation_perk_modifier'))
+		for (const r of rows<{
+			perk_key: string;
+			scope: PerkScope;
+			modifier_key: string;
+			modifier_value: number;
+			potential_json: string | null;
+			label: string | null;
+			positive_is_good: number | null;
+		}>(
+			`SELECT m.perk_key, m.scope, m.modifier_key, m.modifier_value, m.potential_json, l.label, l.positive_is_good
+			 FROM federation_perk_modifier m LEFT JOIN modifier_label l ON l.modifier_key = m.modifier_key
+			 ORDER BY m.perk_key, m.sort_order`
+		)) {
+			const when = parseTrigger(r.potential_json);
+			out.perks[r.perk_key]?.modifiers.push({
+				key: r.modifier_key,
+				value: r.modifier_value,
+				label: r.label,
+				positiveIsGood: (r.positive_is_good ?? 1) === 1,
+				scope: r.scope,
+				...(when && { when })
+			});
+		}
 	for (const r of rows<{ key: string; name: string | null }>(
 		'SELECT key, name FROM federation_law_category ORDER BY sort_order'
 	))
