@@ -366,6 +366,74 @@ describe('starting with several campaigns', () => {
 		}
 	});
 
+	it('reads a campaign played during its catch-up in order: the backlog stays until its turn', async () => {
+		const { root } = setup();
+		const db = openDb(':memory:');
+		const seen: Ingested[] = [];
+		let slow = true;
+		const w = await watchSaves(db, root, {
+			...quiet,
+			onIngest: (r) => seen.push(r),
+			intervalMs: 20,
+			parallelCampaigns: 1,
+			// the catch-up's first parse of `middle` takes a while: the player saves meanwhile
+			prepare: async (campaign) => {
+				if (campaign === 'middle' && slow) {
+					slow = false;
+					await new Promise((r) => setTimeout(r, 300));
+				}
+				return NO_READING_DATA;
+			}
+		});
+		try {
+			const caught = w.catchUp();
+			await new Promise((r) => setTimeout(r, 20));
+			writeSave(join(root, 'middle'), '3.sav', '2250.03.01', 2253, 3);
+			await until(() => seen.some((r) => r.file.endsWith('3.sav')));
+			await caught;
+			const middle = nodes(db).filter((n) => n.campaign === 'middle');
+			expect(middle.map((n) => n.date)).toEqual(['2250.01.01', '2250.02.01', '2250.03.01']);
+			expect(middle.map((n) => n.parentId)).toEqual([null, middle[0].id, middle[1].id]);
+		} finally {
+			await w.stop();
+		}
+	});
+
+	it('survives a broken save of the head campaign while an earlier one is still being read', async () => {
+		const root = mkdtempSync(join(tmpdir(), 'saves-'));
+		const camp = join(root, 'empire_1');
+		mkdirSync(camp);
+		const good = writeSave(camp, '1.sav', '2200.01.01', 1, 10);
+		utimesSync(good, 1000, 1000);
+		for (const [i, name] of ['2.sav', '3.sav'].entries()) {
+			writeFileSync(join(camp, name), 'not a zip');
+			utimesSync(join(camp, name), 2000 + i, 2000 + i);
+		}
+		const db = openDb(':memory:');
+		const errors: string[] = [];
+		let first = true;
+		const w = await watchSaves(db, root, {
+			onIngest: () => {},
+			onError: (f) => errors.push(f),
+			retries: 1,
+			parallelWorkers: 2,
+			// the good save's reading is still waiting when the broken ones fail
+			prepare: async () => {
+				if (first) {
+					first = false;
+					await new Promise((r) => setTimeout(r, 200));
+				}
+				return NO_READING_DATA;
+			}
+		});
+		try {
+			expect(nodes(db).map((n) => n.date)).toEqual(['2200.01.01']);
+			expect(errors.map((f) => f.split('/').at(-1)).sort()).toEqual(['2.sav', '3.sav']);
+		} finally {
+			await w.stop();
+		}
+	});
+
 	it('does not read a deleted campaign back in, not even for a newer reader', async () => {
 		const { root } = setup();
 		const db = openDb(':memory:');

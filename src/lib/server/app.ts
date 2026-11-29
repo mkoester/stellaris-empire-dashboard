@@ -619,14 +619,19 @@ async function run() {
 		prepare: async (campaign) => {
 			const { mods } = campaignData(campaign);
 			const { gameData } = (await state.data!.ensure(mods)).data;
-			// the data DB's names win over a mod's texts
+			// the data DB's names win over a mod's texts; only what reading needs, as it is copied
+			// to a parse worker with every save
 			return {
-				...gameData,
-				prescriptedNames: { ...modContentOf(mods).text, ...gameData.prescriptedNames }
+				prescriptedNames: { ...modContentOf(mods).text, ...gameData.prescriptedNames },
+				entryEvents: gameData.entryEvents
 			};
 		},
 		reader: (campaign) => readerOf(campaign)
 	});
+	const reading = state.watcher.reading();
+	console.log(
+		`save reading: ${reading.workers ? `${reading.workers} parse workers` : 'on the main thread'} (${availableParallelism()} cores available), ${reading.campaigns} campaign${reading.campaigns === 1 ? '' : 's'} at once in the background (config.json in ${appDir()})`
+	);
 	// after the backfill, so the note carries the latest game date
 	noteModVersions(
 		store,
