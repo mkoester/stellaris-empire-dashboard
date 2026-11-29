@@ -196,10 +196,17 @@ To open a monitor and what to inspect:
 
 For tuning, if CPU remains busy and memory pressure is comfortable, increase workers one step and
 compare. If the game stutters, the system reports low available memory, or swapping rises, reduce
-workers. Live saves are queued ahead of background catch-up. The catch-up queue bounds parsed
-snapshots in flight to roughly twice the worker count across active campaigns, avoiding a large
-pile of completed snapshots waiting for ordered DB writes. A campaign limit affects how many
-histories make progress concurrently; a worker limit directly bounds simultaneous save parsing.
+workers. Live saves are queued ahead of background catch-up. Parses start at most twice the
+worker count ahead of their DB turn (`ahead` in `watch.ts`), at the start and in the catch-up, where
+the campaigns share that budget, so completed snapshots do not pile up waiting for ordered DB
+writes. Each campaign limit is a lane that takes the next campaign once its own is done; a worker
+limit directly bounds simultaneous save parsing. Each start logs what it reads with (`save reading:
+7 parse workers (16 cores available), 3 campaigns at once …`), and a worker failure logs that reads
+fall back to the main thread.
+
+End to end (2026-11-29, this machine, 130 saves in five campaigns, 459 MB, a fresh DB, `vite dev`
+until "every campaign is up to date"): 7 workers and 3 campaigns took 67 s, the main thread alone
+258 s; both built the same graph (129 nodes, campaign, seq, date and parent seq compared).
 
 **The current throwaway game** (2026-10-24): `yorphianextractorate_888024433` (Machine
 Intelligence, Shroud-Forged; companion mod 0.5.0). Holds: console stockpiles, a planet and a

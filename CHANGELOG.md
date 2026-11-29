@@ -48,6 +48,9 @@ All notable changes to this project are documented here. The format follows
 - The warning for a game the release was not built for also goes by the campaign's saves: a save
   written by another game version (a 4.1.7 save in Steam Cloud) says so above every page, and
   reading a save from before 4.5 says so in the log.
+- Saves are read in parallel: `/setup` sets how many save-reading workers (default 2) and how
+  many campaigns catch up at once in the background (default 2). Each start logs what it reads
+  with. A first start over 130 saves took 67 s with 7 workers instead of 258 s.
 
 ### Fixed
 
