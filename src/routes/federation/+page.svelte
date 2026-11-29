@@ -201,13 +201,6 @@
 			title:
 				'highlighted: an ethic we hold; lighter: our ethic at another strength; red: the opposite of ours (opposing ethics cost the federation cohesion)'
 		},
-		{
-			id: 'ideology',
-			label: 'Ideology',
-			value: (c) => c.ideology?.name ?? null,
-			cell: ideologyCell,
-			title: 'highlighted: our ideology'
-		},
 		{ id: 'systems', label: 'Systems', value: (c) => c.systems, right: true, desc: true },
 		{ id: 'colonies', label: 'Colonies', value: (c) => c.colonies, right: true, desc: true },
 		...(data.numbers
@@ -598,11 +591,6 @@
 			</span>{/if}<span class={MATCH_TONE[e.match ?? ''] ?? ''}>
 			{ethicName(e.key)}
 		</span>{/each}{/snippet}
-{#snippet ideologyCell(c: CandidateRow)}{#if c.ideology}<span
-			class={c.ideology.ours ? MATCH_TONE.same : ''}
-		>
-			{c.ideology.name}
-		</span>{/if}{/snippet}
 {#snippet firstCell(c: CandidateRow)}{@render chanceCell(c.first, c.kind, c.id)}{/snippet}
 {#snippet associationCell(c: CandidateRow)}{@render chanceCell(c.association, null, c.id)}{/snippet}
 {#snippet standingCell(c: CandidateRow)}{#if c.federation === undefined}<span

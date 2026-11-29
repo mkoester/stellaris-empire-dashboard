@@ -35,7 +35,6 @@ import {
 	type EthicMatch,
 	type Standing
 } from '#lib/federationCandidates.ts';
-import { knownIds } from '#lib/ideologies.ts';
 import { toDays } from '#lib/events.ts';
 import { addGameDays } from '#lib/series.ts';
 import { evaluate, type Facts } from '#lib/triggers.ts';
@@ -82,7 +81,6 @@ export type CandidateRow = {
 	kind: OfferKind; // the first offer: invite into ours, form one with it, or ask to join its
 	authority: { key: string; match: 'same' | 'apart' | null } | null;
 	ethics: { key: string; match: EthicMatch }[] | null;
-	ideology: { name: string; ours: boolean } | null;
 	federation: string | null | undefined;
 	associate: 'ours' | 'other' | null | undefined;
 	overlord: Standing['overlord'] | undefined;
@@ -152,14 +150,13 @@ const rivalsOf = (d: DiploCountry | undefined) =>
 		(d?.relations ?? []).filter((r) => r.agreements.includes('is_rival')).map((r) => r.countryId)
 	);
 
-/** What the cheats open on the candidates: exact numbers (`federationNumbers`), every ideology's
- * adopters (`ideologiesAll`). */
-export type CandidateCheats = { size: boolean; ideologies: boolean };
+/** What the cheats open on the candidates: exact numbers (`federationNumbers`). */
+export type CandidateCheats = { size: boolean };
 
 export function federationView(
 	s: Snapshot,
 	data: GameData,
-	numbers: CandidateCheats = { size: false, ideologies: false }
+	numbers: CandidateCheats = { size: false }
 ): FederationView {
 	const fd = data.federations;
 	const fed = s.federation ?? null;
@@ -200,9 +197,6 @@ export function federationView(
 	const systemsOf = new Map<number, number>();
 	for (const [, owner] of s.history?.owners ?? [])
 		systemsOf.set(owner, (systemsOf.get(owner) ?? 0) + 1);
-	const known = s.ideologies ? knownIds(s.ideologies, self) : new Set<number>();
-	const ideologyOf = (id: number) =>
-		s.ideologies?.ideologies.find((i) => i.adopters.includes(id)) ?? null;
 	const offerTo = (
 		kind: OfferKind,
 		action: string,
@@ -238,7 +232,6 @@ export function federationView(
 		authority: s.government?.find((k) => k.startsWith('auth_')) ?? null,
 		ethics: s.government?.filter((k) => k.startsWith('ethic_')) ?? []
 	};
-	const ourIdeology = ideologyOf(self);
 	const candidates: CandidateRow[] = (s.aiIntel ?? []).flatMap((a) => {
 		const id = a.countryId;
 		const c = info.get(id);
@@ -271,7 +264,6 @@ export function federationView(
 		const gov = knows(intel, 'government');
 		const dip = knows(intel, 'diplomacy');
 		const eco = knows(intel, 'economy');
-		const ideology = ideologyOf(id);
 		const p = powerOf(d);
 		return [
 			{
@@ -289,10 +281,6 @@ export function federationView(
 							match: ethicMatch(e, us.ethics, data.ethicAxes)
 						}))
 					: null,
-				ideology:
-					ideology && (numbers.ideologies || (gov && known.has(ideology.id)))
-						? { name: ideology.name, ours: ideology.id === ourIdeology?.id }
-						: null,
 				federation: dip ? theirFed : undefined,
 				associate: dip ? standing.associateOf : undefined,
 				overlord: dip ? standing.overlord : undefined,

@@ -17,12 +17,7 @@ export function load({ url }) {
 	const save = snaps.findLast((x) => x.kind === 'save') ?? null;
 	const d = display();
 	const advice = d.federationAdvice;
-	const view = save
-		? federationView(save, getGameData(), {
-				size: d.federationNumbers,
-				ideologies: d.ideologiesAll
-			})
-		: null;
+	const view = save ? federationView(save, getGameData(), { size: d.federationNumbers }) : null;
 	// without the spoiler: what intel shows, no acceptance (#lib/federationCandidates.ts)
 	const candidates = (view?.candidates ?? []).map((c) => {
 		if (advice) return c;
