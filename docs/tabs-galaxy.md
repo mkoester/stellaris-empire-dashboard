@@ -316,7 +316,8 @@ and technology categories too (`INTEL_LEVELS`, 00_intel_levels.txt: both move to
 members agree to federation laws", and laws as goals). **Our federation** (`Snapshot.federation`,
 READER 86): type, level and experience to the next (data DB `federation_type_perk.experience`),
 cohesion, president and succession, voting (one per member or diplomatic weight), envoys,
-associates, perks. **Members**: votes, personality, opinion of us; a subject of a member votes with
+associates, perks. **Members**: votes, personality, Relations (`relation_current`, which the game
+shows as Relations; their opinion of us is not in the save, `docs/open-points.md`); a subject of a member votes with
 it. **Laws**, per category (data DB `federation_law`, the game's order): in force, can be proposed,
 category on cooldown until (the federation's `timed_modifier`
 `federation_law_category_<x>_cooldown`, 3600 days), needs centralization N (`required_centralization`

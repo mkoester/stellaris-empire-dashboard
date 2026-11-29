@@ -177,3 +177,39 @@ export function nextPresident(
 				: null;
 	return { date: addGameDays(last, Number(years[1]) * 360), type, term: Number(years[1]), next };
 }
+
+/**
+ * When the federation next gains or loses a level, at today's cohesion (≈): it gains
+ * FEDERATION_COHESION_TO_XP × cohesion XP a month (0.1: 10 at cohesion 100, the game's level
+ * tooltip "Based on 100.0 Cohesion, our federation gains 10.00 XP every month"), loses as much
+ * below 0. Thresholds are cumulative (`levels[].experience`: the XP the next level needs, 1200 …
+ * 9600). Not counted: `federation_experience_add` modifiers (Diplomacy's finisher +2), and that
+ * cohesion itself moves. Null when nothing changes (cohesion 0, the top or bottom level).
+ */
+export function levelChange(
+	fed: Federation,
+	levels: { level: number; experience: number | null }[],
+	cohesionToXp: number
+): { months: number; level: number; perMonth: number } | null {
+	const perMonth = fed.cohesion * cohesionToXp;
+	const xpOf = (level: number) => levels.find((l) => l.level === level)?.experience ?? null;
+	if (perMonth > 0) {
+		const next = xpOf(fed.level);
+		return next === null || !levels.some((l) => l.level === fed.level + 1)
+			? null
+			: {
+					months: Math.max(1, Math.ceil((next - fed.experience) / perMonth)),
+					level: fed.level + 1,
+					perMonth
+				};
+	}
+	if (perMonth < 0 && fed.level > 1) {
+		const floor = xpOf(fed.level - 1) ?? 0;
+		return {
+			months: Math.max(1, Math.ceil((fed.experience - floor) / -perMonth)),
+			level: fed.level - 1,
+			perMonth
+		};
+	}
+	return null;
+}
