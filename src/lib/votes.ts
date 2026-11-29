@@ -18,7 +18,14 @@ const PROPOSER_OPINION = { min: 0.5, base: 1.0, max: 1.3 };
 
 export type AiWeight = {
 	base: number | null;
-	modifiers: { factor: number | null; add: number | null; trigger: Trigger | null }[];
+	// label: the modifier's `desc` text, the line the game's tooltip shows (federation laws and
+	// diplomatic actions; extractor 2026-11-29)
+	modifiers: {
+		factor: number | null;
+		add: number | null;
+		trigger: Trigger | null;
+		label?: string | null;
+	}[];
 };
 
 /** The factor an AI's opinion of the proposer puts on its weight. */

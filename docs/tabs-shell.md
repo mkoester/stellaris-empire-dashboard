@@ -42,8 +42,8 @@ saves, so its run-out row is often missed.
 `relic_activation_cooldown`: one row "A relic triumph available again" — `ACTION_GROUPS` names
 a timer that blocks more than three actions of one kind), diplomatic actions (Satisfying Insults:
 gated in the effect's own `limit` — role `bonus`: Insult stays possible, the row reads "Satisfying
-Insult available again · with the next Insult", as the game's tooltip has it), federation laws (their timers sit on the federation, not
-read yet) and enclave deals.
+Insult available again · with the next Insult", as the game's tooltip has it), federation laws (their timers sit on the federation: read for the
+federation tab since READER 86, not listed here yet) and enclave deals.
 
 **Market prices back to normal** (`marketRecoveries()` in `#lib/events.ts`, `priceRecovery()` in
 `#lib/market.ts`; the user's ask 2026-11-19, after buying 1000 food with the monthly order at 1):

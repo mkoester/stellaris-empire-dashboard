@@ -68,6 +68,7 @@ const SNAPSHOT: Omit<Snapshot, 'kind' | 'campaign' | 'date' | 'fingerprint' | 'e
 	wars: null,
 	subjects: null,
 	galcom: null,
+	federation: null,
 	claims: null,
 	factions: null,
 	ethics: null,

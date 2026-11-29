@@ -105,6 +105,7 @@ const snap = (date: string, fingerprint: string, energy = 0): Snapshot => ({
 	wars: null,
 	subjects: null,
 	galcom: null,
+	federation: null,
 	claims: null,
 	factions: null,
 	ethics: null,

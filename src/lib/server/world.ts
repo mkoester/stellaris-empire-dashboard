@@ -363,7 +363,8 @@ const yes = (v: Raw) => v === true || v === 'yes';
 /**
  * Every country but the `other` kind, with its relations to the others among them: the truth,
  * whatever we know — `#lib/diplomacy.ts` decides what our intel shows. Federations: top-level
- * `federation.<id> = { name … }`, the country's `federation=<id>` — not yet seen in a save.
+ * `federation.<id> = { name members associates … }`, the country's `federation=<id>` (4.6,
+ * Roaming Cybergang 2243.08.02: three, ours among them).
  */
 export function diplomacy(
 	raw: Pick<RawSave, 'countryBlocks' | 'federations' | 'planets' | 'situations'>
@@ -381,6 +382,20 @@ export function diplomacy(
 	const diplomatic = new Set(
 		kept.filter(([, c]) => DIPLOMATIC.includes(kindOf(String(c.type)))).map(([id]) => Number(id))
 	);
+	// associate members: listed on the federation (`associates`), not on the country
+	const associateOf = new Map(
+		Object.entries(raw.federations ?? {}).flatMap(([fid, f]) =>
+			items(f?.associates).map((c) => [Number(c), Number(fid)] as const)
+		)
+	);
+	const power = (c: Raw) =>
+		typeof c.military_power === 'number' || typeof c.economy_power === 'number'
+			? {
+					military: numOrNull(c.military_power) ?? 0,
+					economy: numOrNull(c.economy_power) ?? 0,
+					tech: numOrNull(c.tech_power) ?? 0
+				}
+			: null;
 	return kept.map(([id, c]) => {
 		const fed = idOrNull(c.federation);
 		return {
@@ -391,6 +406,9 @@ export function diplomacy(
 				fed === null
 					? null
 					: displayName(raw.federations[String(fed)]?.name) || `federation ${fed}`,
+			federationId: fed,
+			associate: associateOf.get(Number(id)) ?? null,
+			power: power(c),
 			nomadic: nomads.has(Number(id)),
 			relations: diplomatic.has(Number(id))
 				? items(c.relations_manager?.relation)
