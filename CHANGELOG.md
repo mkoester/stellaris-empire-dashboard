@@ -4,7 +4,9 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.1.35] - 2026-11-29
+
+A maintenance release for players who stay on Stellaris 4.5. For 4.6, use 0.2.4 or newer.
 
 ### Added
 
