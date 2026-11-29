@@ -420,6 +420,19 @@ xenophobe matches all 7 contacts on the screenshots (`firstContactDefense()`, RE
   ideally a fanatic xenophile or a gestalt, to rule out other ethic terms.
 - **Send:** the screenshots. Check: each matches; a miss names the next term to fit.
 
+### 46. Federation law votes — federation tab, companion mod 0.16.2 (from 2026-11-29)
+
+**Assumed** (`sdash.32`/`sdash.33` on `on_federation_law_vote_succeed` / `_failed`): This is the
+federation's president, From the proposer, and the events fire for every vote of a federation
+with a player in it. Never seen in game: CWTools finds nothing in them, nothing more. Without the
+line the history keeps its "≈ vote failed" estimate from the category's cooldown.
+
+- **Do:** with mod 0.16.2 linked, in a campaign with a federation, let a law vote end (propose
+  one, or wait for an AI member's).
+- **Send:** the `SDASH|…|event|fed-vote|…` line in `logs/game.log` and any `sdash` line in
+  `logs/error.log` (copy both before restarting); the federation tab's history for that day.
+  Check: passed/failed and the proposer against the game's federation window.
+
 ## B. Throwaway-game sessions (console cheats; separate `DASHBOARD_DB`)
 
 Setup as in `docs/testing.md` → "Testing in a throwaway game".

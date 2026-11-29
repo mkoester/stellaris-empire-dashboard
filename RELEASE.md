@@ -99,6 +99,18 @@ map on it, Ancient Highway (the mod needs 4.6). A backport drops those pages fro
 for the event chains, not `develop`'s 81). Work it out in a clone in `$TMPDIR`: cherry-pick oldest
 first, keep the line's side of `CHANGELOG.md`, `AGENTS.md` and `docs/` (the line writes its own),
 rewrite the clone's committer to the user's identity before the worktree pulls from it.
+The 0.1.35 backport (29 picks, 2026-11-29): each `READER` bump becomes the line's next number with
+the pick's own entry (79 → 85); a conflict where the pick only adds lines takes both sides, one
+where both sides rewrite the same lines is resolved by hand — `app.ts`'s save-reading `prepare`
+on `develop` merges a mod's texts (`modContentOf`, Ancient Highway's mod content), which the line
+has not, and taking both sides there broke the build. `rerere` is on: a resolution recorded for
+one pick is applied to later ones silently, so read each pick's resolved spots. A pick of
+federation code drops what reads ideologies (`#lib/ideologies.ts` is not on the line). For
+svelte-check, give the clone a copy of the worktree's `node_modules` (`cp -a`): with a symlink it
+fails with the `./$types.js` errors below, with a copy it passes. The end check:
+`scripts/check-pages.mjs` on a copy of the released zip's 4.5.4 dashboard DB (`AGENTS.md`,
+"Checking a change") with the line's extractor's SQLite — its snapshots predate the new reader
+fields, so it shows pages render, not that they read new saves right.
 
 A fix meant for both lines goes on `develop` as a commit of code and tests only: `CHANGELOG.md`
 and `AGENTS.md` differ between the lines, so they go in a commit of their own on each, and the
