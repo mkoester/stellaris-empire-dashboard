@@ -24,8 +24,11 @@ All notable changes to this project are documented here. The format follows
   choice and what they do (C.A.R.E.: the cure project and its relic, or influence and a hostile
   planet with six armies), buildings, traditions, civics, a planet changing hands and other changes
   to the world, and a further choice's own options. A conversation's repeated window titles are
-  folded away. Relics have a card: passives for your empire, the triumph and its cooldown. Needs the
-  data of extraction 0.1.29 or later.
+  folded away. Relics have a card: passives for your empire, the triumph and its cooldown. A folded
+  level's summary has the same popups as its lines; new pops say how many and whose species, a
+  change of owner whether a planet or ship and, on hover, to whom; a condition with one branch reads
+  "only if …", since what stands beside it comes either way. Needs the data of extraction 0.1.29
+  or later.
 
 - Saves in Steam Cloud: `/setup` finds Steam's cloud save folder and offers it for the saves,
   while the user folder (Documents\Paradox Interactive\Stellaris) stays where the game keeps its
