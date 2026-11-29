@@ -148,4 +148,20 @@ describe('resolvedEvents', () => {
 		const r = resolvedEvents([snap('2240.01.01', 1726, true, [])], data, opts, null, null);
 		expect(r.rows[0].pick).toBeNull();
 	});
+	it('two windows of one event open at one save are two rows, told apart by instance', () => {
+		// action.11 twice at 2232.02.12 (roamingcybergang, 4.6.1 beta): keyed by id + date, the
+		// panel threw each_key_duplicate in the browser and the all tab turned into a 500
+		const s = {
+			...snap('2240.01.01', 1727, false, []),
+			openEvents: [
+				{ id: 'bio.3220', instance: 1726, targets: [] },
+				{ id: 'bio.3220', instance: 1727, targets: [] }
+			]
+		};
+		const r = resolvedEvents([s], data, opts, null, null);
+		expect(r.rows.map((x) => [x.id, x.date, x.instance])).toEqual([
+			['bio.3220', '2240.01.01', 1727],
+			['bio.3220', '2240.01.01', 1726]
+		]);
+	});
 });
