@@ -300,7 +300,8 @@ screen, trade calibration, stored research, releases).
 - **Federation votes** (the federation tab): the per-member number is confirmed (2026-11-29,
   `docs/tabs-galaxy.md` "Federation tab"). Still open: what a favour adds (+5 assumed; the vote
   dialog's favour buttons), how a tie ends, whether subjects vote with their overlord, a real vote's
-  outcome against the tab's, the 180-day resubmit delay in the save, and an invite's acceptance
+  outcome against the tab's, the 180-day resubmit delay in the save, whether a failed vote starts
+  its category's cooldown (the history's "≈ vote failed"; mod 0.16.2's `fed-vote` line settles it), and an invite's acceptance
   tooltip against the Offers terms (shared threat, conqueror difference and crisis not counted).
   `relative_power`: the game rates fleet, economy and tech each on its own (Slerpanoran Hegemony
   against us: Equivalent, Pathetic, Inferior — economy 846 vs 2008 Pathetic, tech 780 vs 2020 only

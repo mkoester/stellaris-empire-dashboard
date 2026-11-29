@@ -19,7 +19,15 @@ All notable changes to this project are documented here. The format follows
   invite it or offer it association and how it would take it, its federation or overlord,
   authority, ethics, ideology, size and strength in each area, each as far as our intel goes, with
   a filter for those we surely cannot offer anything. A new cheat switch shows their exact numbers.
-- The federation tab names our envoys and what they bring, lists our associates with how each
+- The federation tab's history: law votes passed (and ≈ failed), presidents, levels and members,
+  by date; with the companion mod (0.16.2) each vote is dated to its day and names its proposer.
+- The federation tab says when a perk already grants a pact (a Research Cooperative's research
+  agreements) and warns that passing its "Disabled" law switches that off.
+- The candidates highlight the authority, ethics and ideology we share, and the opposing ethics.
+- The `all` tab: a nomad's arkships are listed as shipyards, and its starbases split into
+  arkships and waystations — each waystation with its wayline, Logistics Hub and what it collects
+  a month — with the logistic ships under way and their cargo.
+- The federation tab names our delegates and what they bring, lists our associates with how each
   would take an invite, says when the presidency changes next and in how many months the
   federation's next level comes.
 - The frontier tab's dig sites say whether we may excavate each one now, and why not: another

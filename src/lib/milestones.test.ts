@@ -1,3 +1,4 @@
+import { NO_FEDERATION_DATA } from './federationData.ts';
 import { describe, expect, it } from 'vitest';
 import { milestones } from './milestones.ts';
 import { upgrade } from './upgrade.ts';
@@ -16,6 +17,7 @@ const names = {
 		gov_citizen_republic: 'Citizen Republic'
 	},
 	diploNames: { resolution_galactic_market_form: 'Form the Galactic Market' },
+	federations: NO_FEDERATION_DATA,
 	traditionTrees: {
 		tr_expansion: {
 			name: 'Expansion',
@@ -353,6 +355,53 @@ describe("milestones from the companion mod's events", () => {
 		// without the mod: at the save that first lists it; none before the history knew of them
 		expect(labels([save('2205.08.01'), ...snaps.map((x) => ({ ...x, logEvents: [] }))])).toEqual([
 			'2205.10.01 Bir: Crystalline Asteroids'
+		]);
+	});
+
+	it('dates a federation vote by the mod and drops the ≈ of a failed one', () => {
+		const f = (laws: Record<string, string>, cooldowns: { modifier: string; until: string }[]) =>
+			({
+				id: 3,
+				name: 'Research Cooperative',
+				type: 'research_federation',
+				level: 1,
+				experience: 0,
+				cohesion: 100,
+				laws,
+				members: [0],
+				associates: [],
+				president: 0,
+				envoys: 0,
+				perks: [],
+				flags: [],
+				cooldowns,
+				equalVoting: true,
+				failedVoteHalfPrice: false,
+				succession: { type: null, term: null, last: null },
+				start: '2232.02.12'
+			}) as never;
+		const term = { law_category_succession_term: 'succession_term_years_20' };
+		const cool = (until: string) => [
+			{ modifier: 'federation_law_category_succession_term_cooldown', until }
+		];
+		const snaps = [
+			save('2239.12.01', { federation: f(term, []) }),
+			save('2240.01.01', {
+				federation: f(term, cool('2249.11.14')),
+				logEvents: [ev('2239.12.14', 'fed-vote', 'failed', 'Slerpanoran Hegemony')]
+			}),
+			save('2240.02.01', {
+				federation: f(
+					{ law_category_succession_term: 'succession_term_years_40' },
+					cool('2250.01.07')
+				),
+				logEvents: [ev('2240.01.07', 'fed-vote', 'passed', 'us')]
+			})
+		];
+		expect(labels(snaps)).toEqual([
+			// without the data DB's names: the keys, readable
+			'2239.12.14 federation vote failed: succession term (stays succession term years 20) (proposed by Slerpanoran Hegemony)',
+			'2240.01.07 federation law passed: succession term: succession term years 20 → succession term years 40 (proposed by us)'
 		]);
 	});
 

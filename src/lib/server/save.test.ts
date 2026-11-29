@@ -35,6 +35,7 @@ import {
 	expansion,
 	habitatSites,
 	hops,
+	logisticShips,
 	militaryFleets,
 	shipDesigns,
 	sectorBySystem,
@@ -1531,6 +1532,41 @@ describe('empire overview', () => {
 		]);
 	});
 
+	it('reads a logistic ship: its cargo and how full it is', () => {
+		// Roaming Cybergang 2243.08.02: ship 6753 of fleet 3506 (a constructor-class fleet), trimmed;
+		// ship 6754 of fleet 3507 carries nothing and has no `resources`
+		const ships = logisticShips({
+			planets: {},
+			systems,
+			country: {
+				fleets_manager: { owned_fleets: [{ fleet: 3506 }, { fleet: 3507 }, { fleet: 9 }] }
+			},
+			fleets: {
+				'3506': {
+					ship_class: 'shipclass_constructor',
+					name: { key: 'NECROID1_SHIP_Stevedore' },
+					ships: [6753],
+					movement_manager: { coordinate: { origin: 380 } }
+				},
+				'3507': { ship_class: 'shipclass_constructor', ships: [6754] },
+				'9': { ship_class: 'shipclass_military', ships: [10] }
+			},
+			ships: {
+				'6753': {
+					fleet: 3506,
+					resources: { minerals: 2994.375, volatile_motes: 755.625 },
+					variables: { logistic_drop_off_fill: 1 }
+				},
+				'6754': { fleet: 3507, variables: { logistic_drop_off_fill: 0 } },
+				'10': { fleet: 9 }
+			}
+		});
+		expect(ships.map((x) => [x.fleetId, x.cargo, x.fill, x.route.at])).toEqual([
+			[3506, { minerals: 2994.375, volatile_motes: 755.625 }, 1, 'Sol'],
+			[3507, {}, 0, '']
+		]);
+	});
+
 	it('names fleets from their %SEQ% template and keeps military ones', () => {
 		const fleets = militaryFleets({
 			planets: { '2669': { coordinate: { origin: 135 } } },
@@ -1771,7 +1807,8 @@ describe('stations', () => {
 				queue: [],
 				slots: 1,
 				shipyard: null,
-				arkship: false
+				arkship: false,
+				stationShip: 16778307 // its station ship: an arkship's is its `Arkship.shipId`
 			}
 		]);
 	});
@@ -2387,6 +2424,7 @@ describe('milestone fields', () => {
 			],
 			equalVoting: true,
 			failedVoteHalfPrice: false,
+			settings: { researchAgreement: false, commercialPact: false, freeMigration: false },
 			succession: { type: 'rotation', term: 'years_40', last: '2232.02.12' },
 			start: '2232.02.12'
 		});
