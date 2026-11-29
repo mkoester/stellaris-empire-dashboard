@@ -9,26 +9,26 @@
 	let { rows }: { rows: Row[] } = $props();
 </script>
 
-<section>
-	<h2 class="mb-2 text-xl font-semibold">
+<section class="min-w-0">
+	<h2 class="mb-1 text-xl font-semibold">
 		Upcoming events <span class="text-sm font-normal text-gray-500">(cheat)</span>
 	</h2>
-	<p class="mb-2 max-w-3xl text-sm text-gray-500">
-		What the latest save has scheduled for your empire and its planets. A hidden event opens no
-		window: what it does happens by itself.
+	<p
+		class="mb-2 text-sm text-gray-500"
+		title="A hidden event opens no window: what it does happens by itself."
+	>
+		What the latest save has scheduled for your empire and its planets.
 	</p>
-	<div class="flex flex-col gap-3">
+	<div class="flex flex-col gap-2">
 		{#each rows as r, i (i)}
-			<div>
-				<div class="text-sm">
-					<span class="tabular-nums">{r.date}</span>
-					<span class="ml-1 text-gray-500">
-						{`in ${r.days} days${r.planet ? ` · on ${r.planet}` : ''}`}
-					</span>
-					{#if r.hidden}<span class="ml-1 text-gray-500" title="hide_window: no window opens">
-							hidden
-						</span>{/if}
-				</div>
+			<div class="text-sm">
+				<span class="tabular-nums">{r.date}</span>
+				<span class="ml-1 text-gray-500">
+					{`in ${r.days} days${r.planet ? ` · on ${r.planet}` : ''}`}
+				</span>
+				{#if r.hidden}<span class="ml-1 text-gray-500" title="hide_window: no window opens">
+						hidden
+					</span>{/if}
 				<ChoiceEvent event={r} spoilers={true} />
 			</div>
 		{:else}<p class="text-sm text-gray-500">Nothing scheduled in the latest save.</p>{/each}

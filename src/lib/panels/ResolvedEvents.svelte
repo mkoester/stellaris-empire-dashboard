@@ -30,24 +30,21 @@
 			: ' (not marked as a player’s click; meaning unconfirmed)');
 </script>
 
-<section>
-	<h2 class="mb-2 text-xl font-semibold">Events resolved</h2>
-	<p class="mb-2 max-w-3xl text-sm text-gray-500">
-		Event windows a save caught open, and what was chosen. The game keeps which option was picked in
-		each window, but names the event only while its window is open, so windows opened and closed
-		between two saves stay unnamed.
+<section class="min-w-0">
+	<h2 class="mb-1 text-xl font-semibold">Events resolved</h2>
+	<p
+		class="mb-2 text-sm text-gray-500"
+		title="The game keeps which option was picked in each window, but names the event only while its window is open, so windows opened and closed between two saves stay unnamed."
+	>
+		Event windows a save caught open, and what was chosen.
 	</p>
-	<div class="flex flex-col gap-3">
+	<div class="flex flex-col gap-2">
 		{#each rows as r (r.instance)}
-			<div>
-				<div class="text-sm">
-					<span class="text-gray-500 tabular-nums">{r.date}</span>
-					{#if r.pick}<span class="ml-2" title={pickTitle(r.pick)}>
-							chose <b>{pickText(r.pick)}</b>
-						</span>{:else}<span class="ml-2 text-amber-600">
-							not answered in any save read yet
-						</span>{/if}
-				</div>
+			<div class="text-sm">
+				<span class="text-gray-500 tabular-nums">{r.date}</span>
+				{#if r.pick}<span class="ml-1" title={pickTitle(r.pick)}>
+						chose <b>{pickText(r.pick)}</b>
+					</span>{:else}<span class="ml-1 text-amber-600">not answered yet</span>{/if}
 				<ChoiceEvent event={r} {spoilers} />
 			</div>
 		{:else}<p class="text-sm text-gray-500">No save has caught an event window open yet.</p>{/each}
