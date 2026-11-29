@@ -1,4 +1,5 @@
-import type { FederationData } from './federationData.ts';
+import type { FederationData, FederationLaw } from './federationData.ts';
+import { addGameDays } from './series.ts';
 import { describe, evaluate, type Facts } from './triggers.ts';
 import type { Federation } from './types.ts';
 
@@ -71,18 +72,28 @@ export function centralization(fed: Federation, data: FederationData): number {
 }
 
 export type LawState =
-	'in_force' | 'proposable' | 'cooldown' | 'centralization' | 'blocked' | 'unknown';
+	'in_force' | 'proposable' | 'cooldown' | 'centralization' | 'level' | 'blocked' | 'unknown';
 
 export type LawStatus = {
 	key: string;
 	state: LawState;
 	until?: string; // cooldown: when the category opens
-	needs?: number; // centralization: the level it needs
+	needs?: number; // centralization: the level it needs; level: the federation level
 	why?: string; // blocked: the condition that fails
 	passCohesion: number | null; // cohesion it costs if it passes (once)
 	failCohesion: number; // … and if the vote fails
 	growth: number | null; // cohesion a month while in force
 };
+
+// the federation's levels (`federation_type` levels 1–5)
+const MAX_LEVEL = 5;
+
+/** The lowest federation level above ours at which `allow` would hold, or null (not a level). */
+function levelNeeded(allow: FederationLaw['allow'], scope: Facts, level: number): number | null {
+	for (let l = level + 1; l <= MAX_LEVEL; l++)
+		if (evaluate(allow, { ...scope, federationLevel: l }) === true) return l;
+	return null;
+}
 
 /** The cooldown modifier a category's change sets: `federation_law_category_<x>_cooldown`. */
 export const cooldownOf = (category: string) => `federation_${category}_cooldown`;
@@ -115,7 +126,15 @@ export function lawStatuses(
 			if ((law.requiredCentralization ?? 0) > level)
 				return [{ key, state: 'centralization', needs: law.requiredCentralization ?? 0, ...costs }];
 			const allowed = evaluate(law.allow, scope);
-			if (allowed === false) return [{ key, state: 'blocked', why: describe(law.allow), ...costs }];
+			if (allowed === false) {
+				// a higher federation level would open it (centralization low: `federation_level > 1`)
+				const at = levelNeeded(law.allow, scope, fed.level);
+				return [
+					at === null
+						? { key, state: 'blocked', why: describe(law.allow), ...costs }
+						: { key, state: 'level', needs: at, ...costs }
+				];
+			}
 			return [{ key, state: allowed === null ? 'unknown' : 'proposable', ...costs }];
 		});
 		return laws.length > 1 ? [{ category, name: c.name, laws }] : [];
@@ -133,3 +152,28 @@ export type FederationPlan = {
 	offers: Record<number, { total: number; kind: string }>; // only with the federation spoiler
 	typeAllowed: Record<string, boolean | null>;
 };
+
+/**
+ * When the presidency changes next, and to whom where the rule says (≈, the files' texts): a term
+ * (`succession_term = years_<n>`) runs n years (360 days each) from `last_succession_date`; under
+ * Rotation it passes to the next member in the save's `members` order ("rotated between member
+ * empires whenever a term ends"), under Random to "another member" (known only when there is one
+ * other). Strongest, Challenge, Ideology and Diplomatic Weight decide at the time; a Status Change
+ * term has no date ("whenever another member surpasses them by 25%"). Null without a date.
+ */
+export function nextPresident(
+	fed: Federation
+): { date: string; type: string; term: number; next: number | null } | null {
+	const { type, term, last } = fed.succession;
+	const years = /^years_(\d+)$/.exec(term ?? '');
+	if (!years || !last || !type) return null;
+	const others = fed.members.filter((m) => m !== fed.president);
+	const at = fed.members.indexOf(fed.president);
+	const next =
+		type === 'rotation' && at >= 0 && fed.members.length > 1
+			? fed.members[(at + 1) % fed.members.length]
+			: type === 'random' && others.length === 1
+				? others[0]
+				: null;
+	return { date: addGameDays(last, Number(years[1]) * 360), type, term: Number(years[1]), next };
+}
