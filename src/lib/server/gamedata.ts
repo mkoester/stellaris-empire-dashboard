@@ -396,7 +396,11 @@ export function loadGameData(file: string): GameData {
 					 UNION ALL SELECT key, name FROM origin WHERE name IS NOT NULL
 					 UNION ALL SELECT key, name FROM authority WHERE name IS NOT NULL
 					 UNION ALL SELECT key, label FROM ethic WHERE label IS NOT NULL
-					 UNION ALL SELECT key, name FROM government_type WHERE name IS NOT NULL`
+					 UNION ALL SELECT key, name FROM government_type WHERE name IS NOT NULL` +
+						// a relic, for an outcome's `has_relic` (extractor 0.1.29; older: precursors' only)
+						(rows("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'relic'").length
+							? ' UNION ALL SELECT key, name FROM relic WHERE name IS NOT NULL'
+							: ' UNION ALL SELECT relic_key, name FROM precursor_relic WHERE name IS NOT NULL')
 				).map((r) => [r.key, r.name])
 			),
 			dlcs: rows<{

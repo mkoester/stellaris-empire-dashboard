@@ -3,7 +3,9 @@ import {
 	outcomeText,
 	mergeComplements,
 	resolve,
+	sameWindows,
 	speciesChoices,
+	withEvents,
 	withProjects,
 	withSpecimens,
 	type Now,
@@ -16,7 +18,8 @@ import type { ChoiceEventView, GameData, OpenEvent, Snapshot } from '#lib/types.
 import { addGameDays } from '#lib/series.ts';
 
 // What an anomaly, special project or dig site leads to, behind its spoiler switch: the tree with
-// the projects it leads to filled in, its specimens' categories, two opposite `if`s as one
+// the choice events (`withEvents()`) and projects it leads to filled in, a window repeating the one
+// before it folded in (`sameWindows()`), its specimens' categories, two opposite `if`s as one
 // (`mergeComplements()`), and the same as tooltip text. Null when switched off or when
 // the data DB has no tree (an older extractor).
 
@@ -31,7 +34,11 @@ export function outcomeTrees(data: Trees, opts: Spoilers) {
 		Object.entries(data.specimens ?? {}).flatMap(([k, s]) => (s.category ? [[k, s.category]] : []))
 	);
 	const full = (tree: OutcomeNode[] | undefined) =>
-		tree?.length ? mergeComplements(withSpecimens(withProjects(tree, t.project), cats)) : null;
+		tree?.length
+			? mergeComplements(
+					sameWindows(withSpecimens(withProjects(withEvents(tree, t.event ?? {}), t.project), cats))
+				)
+			: null;
 	return {
 		anomaly: (category: string) => (opts.anomalySpoilers ? full(t.anomaly[category]) : null),
 		project: (key: string) => (opts.projectSpoilers ? full(t.project[key]) : null),

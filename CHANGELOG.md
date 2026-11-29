@@ -20,6 +20,12 @@ All notable changes to this project are documented here. The format follows
 - The species tab lists the choices that change a species (the Alien Box's three solutions,
   Genetic Entertainment, Ability Retained, …), the one open now first, each read against your
   empire. Needs the data of extraction 0.1.29 or later.
+- Outcomes of anomalies, projects, dig sites and events tell the whole story: the windows after a
+  choice and what they do (C.A.R.E.: the cure project and its relic, or influence and a hostile
+  planet with six armies), buildings, traditions, civics, a planet changing hands and other changes
+  to the world, and a further choice's own options. A conversation's repeated window titles are
+  folded away. Relics have a card: passives for your empire, the triumph and its cooldown. Needs the
+  data of extraction 0.1.29 or later.
 
 - Saves in Steam Cloud: `/setup` finds Steam's cloud save folder and offers it for the saves,
   while the user folder (Documents\Paradox Interactive\Stellaris) stays where the game keeps its

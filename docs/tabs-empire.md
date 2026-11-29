@@ -448,7 +448,17 @@ holding; open: …)" — with every part ✓ ✗ ? on hover. The frontier's fact
 one** (`mergeComplements()`, in `outcomeTrees()`): consecutive single-branch ifs whose conditions
 are exact opposites by a truth table over their tests (up to 10) become an if/else, or what both
 give where it is the same; until then Star Crazy read as two "(not your empire’s) … otherwise:
-nothing", though one of them always holds. **A contract's project** shows the contract's reward
+nothing", though one of them always holds. **Every window and what it does** (the user's report
+2026-11-29, C.A.R.E.'s ancrel.2062: each option read "→ The C.A.R.E Interactive Interface", the
+special project, influence and hostile planet unseen): the extractor follows one-option windows
+inline and the new effect kinds (buildings, districts, traditions, civics, government, removed
+modifiers, a planet changing hands, armies, hostility…: `extractor/outcomes.py`'s docstring);
+`withEvents()` puts in a referenced choice event's own row, two levels deep (a loop stays a ref);
+`sameWindows()` folds a one-option window titled like the one before it into that one, the
+conversation's repeated headings gone. Relics have cards (`relic:<key>`, data DB `relic`,
+extractor 0.1.29): passives by condition on the empire (`CardVariants.modifiersWhen`), the
+triumph as `after`; a condition's `has_relic` is named (`identityNames`). Not followed yet: what
+an on_action fires later (conquering C.A.R.E.'s planet, ancrel.2068). **A contract's project** shows the contract's reward
 (the contracts tab's `contractDetail()`, ≈ at least), whether it is ongoing and since when, its
 steps done (the first counter of its event chain, `ContractType.eventChain`), the work left
 (steps left × the project's time, ≈) and the days until its time to complete runs out. Until then every branch read

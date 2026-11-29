@@ -40,9 +40,19 @@ export type OutcomeNode =
 	| { t: 'res'; r: string; n: number; scaled?: boolean }
 	| { t: 'months'; r: string; n?: number; min?: number; max?: number }
 	| ({ t: 'tech'; p?: number } & Named)
-	| ({ t: 'modifier'; days?: number } & Named)
+	// remove: remove_modifier / remove_deposit / remove_trait (data DBs since 2026-11-29)
+	| ({ t: 'modifier'; days?: number; remove?: boolean } & Named)
 	| ({ t: 'project'; sub?: OutcomeNode[] } & Named)
-	| ({ t: 'option' | 'deposit' | 'trait' | 'relic' | 'pc' | 'megastructure' } & Named)
+	| ({ t: 'deposit' | 'trait'; remove?: boolean } & Named)
+	| ({ t: 'option' | 'relic' | 'pc' | 'megastructure' } & Named)
+	// what an effect changes by name, and the world around (data DBs since 2026-11-29)
+	| ({ t: 'building' | 'district' | 'zone' | 'tradition' | 'ethic' } & Named)
+	| ({ t: 'civic'; remove?: boolean } & Named)
+	| { t: 'government'; authority?: Named } // no authority: a random one
+	| { t: 'owner'; to: 'us' | 'other' | '?' } // set_owner: a planet or ship changes hands
+	| { t: 'army'; mine: boolean; n: number }
+	| { t: 'planet_size' | 'trust'; n: number }
+	| { t: 'country' | 'hostile' | 'contact' | 'kill_pops' }
 	| ({ t: 'specimen'; cat?: string } & Named) // cat: its category (`withSpecimens()`)
 	| { t: 'clear_deposits' | 'leader' | 'pops' | 'kill_leader' | 'destroy' }
 	// the traits `modify_species` adds and removes (data DBs since 2026-11-29; before: neither)
@@ -213,6 +223,87 @@ export function withProjects(
 			}
 		});
 	return go(tree, seen);
+}
+
+/**
+ * Refs to an event with its own row (a choice event, data DBs since 2026-11-29) replaced by that
+ * row's event, `depth` levels deep: a choice leading to a choice shows both. An event seen higher
+ * up stays a ref (the game's chains loop back), and so does one deeper than `depth`.
+ */
+export function withEvents(
+	tree: OutcomeNode[],
+	events: Record<string, OutcomeNode[]>,
+	depth = 2,
+	seen: ReadonlySet<string> = new Set()
+): OutcomeNode[] {
+	const go = (list: OutcomeNode[], seen: ReadonlySet<string>, left: number): OutcomeNode[] =>
+		list.map((n): OutcomeNode => {
+			switch (n.t) {
+				case 'ref': {
+					const row = events[n.id]?.[0];
+					return row?.t === 'event' && !n.shared && left > 0 && !seen.has(n.id)
+						? go([row], new Set([...seen, n.id]), left - 1)[0]
+						: n;
+				}
+				case 'random':
+					return { ...n, b: n.b.map((b) => ({ ...b, e: go(b.e, seen, left) })) };
+				case 'if':
+					return { ...n, b: n.b.map((b) => go(b, seen, left)) };
+				case 'event': {
+					const inner = new Set([...seen, n.id]);
+					return {
+						...n,
+						e: go(n.e, inner, left),
+						o: n.o.map((o) => ({ ...o, e: go(o.e, inner, left) }))
+					};
+				}
+				case 'later':
+				case 'chapter':
+					return { ...n, e: go(n.e, seen, left) };
+				default:
+					return n;
+			}
+		});
+	return go(tree, seen, depth);
+}
+
+/**
+ * A window with one option and the title of the window before it spliced into that one: the
+ * game's conversations (C.A.R.E., ancrel.2062–2067) open the same titled window several times, and
+ * each heading would only repeat it. A window with a condition, a delay or a choice stays.
+ */
+export function sameWindows(tree: OutcomeNode[], title: string | null = null): OutcomeNode[] {
+	const go = (list: OutcomeNode[], title: string | null): OutcomeNode[] =>
+		list.flatMap((n): OutcomeNode[] => {
+			switch (n.t) {
+				case 'event': {
+					const inner = (l: OutcomeNode[]) => go(l, n.title);
+					if (
+						title !== null &&
+						n.title === title &&
+						!n.c &&
+						!n.delay &&
+						n.o.length <= 1 &&
+						!n.o.some((o) => o.cond)
+					)
+						return [...inner(n.e), ...n.o.flatMap((o) => inner(o.e))];
+					return [{ ...n, e: inner(n.e), o: n.o.map((o) => ({ ...o, e: inner(o.e) })) }];
+				}
+				case 'random':
+					return [{ ...n, b: n.b.map((b) => ({ ...b, e: go(b.e, title) })) }];
+				case 'if':
+					return [{ ...n, b: n.b.map((b) => go(b, title)) }];
+				case 'later':
+				case 'chapter':
+					return [{ ...n, e: go(n.e, title) }];
+				case 'project':
+					// a project's window is its own: its title starts afresh
+					return [n.sub ? { ...n, sub: go(n.sub, null) } : n];
+				default:
+					return [n];
+			}
+		});
+	return go(tree, title);
 }
 
 /** Specimen nodes with their category (`cat`), from the data DB's specimens. */
@@ -470,7 +561,15 @@ export function markers(tree: OutcomeNode[]): Marker[] {
 				found.add('risk');
 				break;
 			case 'fleet':
+			case 'army':
 				if (!n.mine) found.add('risk');
+				break;
+			case 'owner':
+				if (n.to === 'other') found.add('risk');
+				break;
+			case 'hostile':
+			case 'kill_pops':
+				found.add('risk');
 				break;
 			case 'res':
 				if (n.n < 0) found.add('risk');
@@ -787,7 +886,7 @@ export function rewardBadges(tree: OutcomeNode[], now?: Now | null): Flag[] {
 					xp += n.n;
 					break;
 				case 'trait':
-					traits.set(n.name ?? pretty(n.k), n.k);
+					if (!n.remove) traits.set(n.name ?? pretty(n.k), n.k);
 					break;
 				case 'leader':
 					leader = picked && leader !== 'granted' ? 'offered' : 'granted';
@@ -795,14 +894,24 @@ export function rewardBadges(tree: OutcomeNode[], now?: Now | null): Flag[] {
 				case 'fleet':
 					if (n.mine) other.add('fleet');
 					break;
+				case 'deposit':
+				case 'modifier':
+					if (!n.remove) other.add(n.t);
+					break;
 				case 'pops':
 				case 'relic':
 				case 'specimen':
-				case 'deposit':
-				case 'modifier':
 				case 'megastructure':
 				case 'pc':
+				case 'building':
+				case 'tradition':
 					other.add(n.t);
+					break;
+				case 'army':
+					if (n.mine) other.add('army');
+					break;
+				case 'owner':
+					if (n.to === 'us') other.add('planet');
 					break;
 				case 'event': {
 					walk(n.e, picked);
@@ -874,7 +983,11 @@ export function rewardBadges(tree: OutcomeNode[], now?: Now | null): Flag[] {
 		deposit: 'deposit',
 		modifier: 'modifier',
 		megastructure: 'megastructure',
-		pc: 'planet changes'
+		pc: 'planet changes',
+		building: 'building',
+		tradition: 'tradition',
+		army: 'armies',
+		planet: 'a planet becomes yours'
 	};
 	for (const [k, label] of Object.entries(OTHER))
 		if (other.has(k)) out.push({ label, color: GREY, title: label });
@@ -938,13 +1051,48 @@ export function effectText(n: OutcomeNode, now?: Now | null): string | null {
 		case 'option':
 			return `${name(n)} as research option`;
 		case 'deposit':
-			return `deposit ${name(n)}`;
+			return n.remove ? `deposit ${name(n)} removed` : `deposit ${name(n)}`;
 		case 'clear_deposits':
 			return 'the planet’s deposits removed';
 		case 'modifier':
-			return `modifier ${name(n)}${n.days !== undefined ? ` (${duration(n.days)})` : ''}`;
+			return n.remove
+				? `modifier ${name(n)} removed`
+				: `modifier ${name(n)}${n.days !== undefined ? ` (${duration(n.days)})` : ''}`;
 		case 'trait':
-			return `trait ${name(n)}`;
+			return n.remove ? `trait ${name(n)} removed` : `trait ${name(n)}`;
+		case 'building':
+		case 'district':
+		case 'zone':
+		case 'tradition':
+			return `${n.t} ${name(n)}`;
+		case 'ethic':
+			return `ethics shift to ${name(n)}`;
+		case 'civic':
+			return n.remove ? `civic ${name(n)} removed` : `civic ${name(n)}`;
+		case 'government':
+			return n.authority
+				? `government becomes ${name(n.authority)}`
+				: 'the government changes at random';
+		case 'owner':
+			return n.to === 'us'
+				? 'it becomes yours'
+				: n.to === 'other'
+					? 'it goes to another empire'
+					: 'it changes owner';
+		case 'army':
+			return `${n.n} ${n.n === 1 ? 'army' : 'armies'}${n.mine ? ' join you' : ' (not yours)'}`;
+		case 'country':
+			return 'a new empire appears';
+		case 'hostile':
+			return 'turns hostile';
+		case 'contact':
+			return 'communications established';
+		case 'kill_pops':
+			return 'pops die';
+		case 'planet_size':
+			return `planet size ${n.n > 0 ? '+' : ''}${fmt(n.n)}`;
+		case 'trust':
+			return `${n.n > 0 ? '+' : ''}${fmt(n.n)} trust`;
 		case 'xp':
 			return `+${fmt(n.n)} leader experience`;
 		case 'specimen':
@@ -1001,6 +1149,16 @@ export function effectRef(n: OutcomeNode): string | null {
 			return `deposit:${n.k}`;
 		case 'specimen':
 			return `specimen:${n.k}`;
+		case 'relic':
+			return `relic:${n.k}`;
+		case 'building':
+			return `building:${n.k}`;
+		case 'tradition':
+			return `tradition:${n.k}`;
+		case 'civic':
+			return `civic:${n.k}`;
+		case 'ethic':
+			return `ethic:${n.k}`;
 		default:
 			return null;
 	}
