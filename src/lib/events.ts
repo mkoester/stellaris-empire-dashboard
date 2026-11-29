@@ -27,6 +27,7 @@ import type { Progress, QueueItem, Snapshot } from './types.ts';
 // (empire size, galaxy cost sliders) — other cost modifiers are unknown, hence "estimated".
 
 import { researchSpeed } from './researchSpeed.ts';
+import { nextPresident } from './federationLaws.ts';
 import { pretty } from './format.ts';
 import { difficultyText } from './contacts.ts';
 import { basePrice, price, priceRecovery } from './market.ts';
@@ -608,6 +609,32 @@ export function upcoming(
 			detail: '',
 			exact: true
 		});
+
+	// the federation's next president, when a term ends (#lib/federationLaws.ts nextPresident)
+	const fed = latest.federation;
+	const term = fed ? nextPresident(fed) : null;
+	if (fed && term && toDays(term.date) >= toDays(latest.date)) {
+		const name = (id: number) =>
+			id === latest.countryId
+				? 'us'
+				: (latest.countries?.find((c) => c.id === id)?.name ?? 'unknown empire');
+		out.push({
+			date: term.date,
+			months: monthsBetween(latest.date, term.date),
+			kind: 'election',
+			sub: 'federation',
+			act: false,
+			what:
+				term.next === null
+					? `${fed.name}: a new president`
+					: `${fed.name}: ${name(term.next)} becomes president`,
+			tint: 'election',
+			detail: `${pretty(term.type)}, ${term.term}-year term since ${fed.succession.last}${
+				term.next === null ? ' · who is decided then' : ''
+			}`,
+			exact: false
+		});
+	}
 
 	// a nomad's energy and minerals never run out on their own: their pool changes level instead
 	const pool = reserves(latest);

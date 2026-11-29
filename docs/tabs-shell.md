@@ -3,7 +3,10 @@
 Upcoming events, cooldowns and expiries, popups, tabs and settings, the `all` and custom tabs, the time window, colours, and the profile switches for spoilers and cheats. Read before working on the layout, ⚙, a popup or a chart shared by tabs. Where the tab list says a tab is described "below", its notes are in the `tabs-*.md` file that `AGENTS.md`, "Tabs", lists for it. _Moved verbatim from `AGENTS.md` on 2026-11-14._
 
 **Upcoming events** (`events.ts`, pure): research per field, next tradition, council agenda, build
-queue items, the next election and **deficits** (`deficits()`: when a stockpile runs empty at its
+queue items, the next election, the federation's next president (`nextPresident()` in
+`#lib/federationLaws.ts`, ≈: the term's years × 360 days from `last_succession_date`; named under
+Rotation — the next in `members` — and under Random with one other member; Roaming Cybergang
+2243.08.02: Slerpanoran Hegemony on 2272.02.12) and **deficits** (`deficits()`: when a stockpile runs empty at its
 monthly balance, or "in deficit" once empty — the game applies `<resource>_deficit` then, 4.5.2
 `09_static_modifiers_deficit.txt`, without warning ahead; the row's popup shows its effects),
 sorted by due date. Checked 2026-10-19: at 2210.01.01 (24.65 energy, −30.56/month) it gave
