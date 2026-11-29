@@ -853,6 +853,12 @@ export type DigSite = {
 	// the next chapter, 1-based (`index` + 1: `index` = chapters done); past the last once the site
 	// is excavated, which stays in the save (`digSiteDone()`); absent before READER 58
 	chapter?: number | null;
+	// the country whose fleet excavates it (`excavator_fleet`'s owner), ours included; null: nobody
+	// or a fleet the save does not place; absent before READER 87
+	excavatorId?: number | null;
+	// shown to us (`visible_to` holds our id): the game's Findings list leaves the others out;
+	// absent before READER 87
+	visible?: boolean;
 };
 
 /** Our event chains: `country.event_chain = { event_chain="<key>" counter = { <name>=N } }`, and

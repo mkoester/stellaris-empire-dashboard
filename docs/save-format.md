@@ -560,7 +560,10 @@ type progress last_month_progress approach stage }`. Anomalies: `country.events.
 { <planet ids> }`, category in `planets.planet.<id>.anomaly`. Special projects
   `country.events.special_project = { id special_project carrier = { type=planet reference } }`,
   no progress. Dig sites `archaeological_sites.sites.<id> = { location = { type=2 id=<planet> }
-type index clues difficulty days_left excavator_fleet completed = { { country date } } }`;
+type index clues difficulty days_left excavator_fleet last_excavator_country completed = { { country date } }
+visible_to = { <country ids> } }`; `excavator_fleet` is any empire's (its owner by
+  `fleets_manager`, READER 87), and a site without `visible_to` shows to nobody (Tiyanki Grave
+  Mound, 2243.08.02);
   **`index` = the chapters done** = the entries of `completed`, one per chapter with its date
   (confirmed on four sites, Roaming Cybergang 2226.08.01: Space Shanty 3 of 5, Star Petal 4 of 4, Cut
   to Fit and Lost Moments 3 each). **An excavated site stays in the save** with `index` at its

@@ -43,6 +43,10 @@ run-out cooldown dismissed on a reloaded branch. Still open:
    time (`#lib/frontierTime.ts`) assumes a roll every 90 days (`ARCHAEOLOGICAL_SITE_DISCOVERY_DAYS`),
    the skill bonus = the scientist's level, and clues reset per chapter: the game's breakthrough
    tooltip ("current score before dice roll") and the days between two rolls settle all three.
+   **Can dig** (the frontier tab, `#lib/digAccess.ts`, 2026-11-29): Ruined Station (Ajandis,
+   Thembolon Accord's space, a research agreement) reads "yes" but was missing from the game's
+   Findings list in Roaming Cybergang 2243.08.02 — start an excavation there; and one in our
+   subject's space (seen only for Under the Ice, begun 2242.06.01).
 6. **Days per jump**: a military fleet and a science ship over a known number of jumps, with a
    manual save each few days — calibrates `DEFAULT_DAYS_PER_JUMP` (10, a placeholder).
 
