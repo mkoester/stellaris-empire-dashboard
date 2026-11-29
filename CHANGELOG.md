@@ -24,6 +24,8 @@ All notable changes to this project are documented here. The format follows
 - The federation tab says when a perk already grants a pact (a Research Cooperative's research
   agreements) and warns that passing its "Disabled" law switches that off.
 - The candidates highlight the authority, ethics and ideology we share, and the opposing ethics.
+- The `all` tab's new Waylines panel (nomads): each wayline with its systems, Logistics Hub, what
+  it collects a month, what it holds and how full it is.
 - The `all` tab: a nomad's arkships are listed as shipyards, and its starbases split into
   arkships and waystations — each waystation with its wayline, Logistics Hub and what it collects
   a month — with the logistic ships under way and their cargo.
