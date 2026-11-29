@@ -136,6 +136,7 @@ export function ourFederation(
 		associates: ids(f.associates),
 		president: num(f.leader),
 		envoys: ids(p.envoy).length,
+		envoyIds: ids(p.envoy),
 		perks: items(p.perks).flatMap((x) => (typeof x?.type === 'string' ? [x.type] : [])),
 		flags: Object.keys(p.flags ?? {}),
 		cooldowns: items(p.timed_modifier?.items).flatMap((m) =>

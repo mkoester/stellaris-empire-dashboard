@@ -110,6 +110,15 @@ describe('contacts', () => {
 			relations: [rel(2, { communications: true }), rel(3, { communications: false })]
 		};
 		expect(pageLatest(s).countries?.map((x) => x.id)).toEqual([1, 2]);
+		// another empire's true size stays on the server, ours not
+		const sized = {
+			...s,
+			countries: [1, 2].map((id) => ({ ...c(id), size: { empireSize: 9, pops: 9, colonies: 9 } }))
+		};
+		expect(pageLatest(sized).countries?.map((x) => x.size)).toEqual([
+			{ empireSize: 9, pops: 9, colonies: 9 },
+			null
+		]);
 		// the galaxy's contracts name their issuers, met or not
 		expect(pageLatest({ ...s, contracts: [{ issuerName: 'Yibrak' }] }).contracts).toBeNull();
 		// storms' paths, a forecast without the tech

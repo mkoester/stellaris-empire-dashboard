@@ -263,7 +263,7 @@ export const PAGES: readonly PageDef[] = [
 			'Perks',
 			'Laws',
 			'Laws: votes and treaties',
-			'Offers',
+			'Candidates',
 			'Federation types'
 		]
 	},

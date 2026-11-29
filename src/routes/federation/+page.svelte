@@ -4,6 +4,11 @@
 	import { conditionOf } from '#lib/federationPerks.ts';
 	import { fmt, pretty } from '#lib/format.ts';
 	import { modifierLabel } from '#lib/modifiers.ts';
+	import { keep, recall } from '#lib/browserStore.ts';
+	import type { Area, Chance } from '#lib/federationCandidates.ts';
+	import SortTable from '#lib/SortTable.svelte';
+	import type { Column } from '#lib/sort.ts';
+	import { onMount } from 'svelte';
 	import type { LawState } from '#lib/federationLaws.ts';
 	import type { OfferKind } from '#lib/federationAccept.ts';
 	import { followGame } from '#lib/live.ts';
@@ -17,6 +22,12 @@
 	const f = $derived(v?.federation ?? null);
 	const nameOfMember = (id: number) => v?.members.find((m) => m.id === id)?.name ?? '?';
 	const signed = (n: number) => (n > 0 ? `+${fmt(n)}` : fmt(n));
+	const months = (n: number) => `${n} month${n === 1 ? '' : 's'}`;
+	// `years_40` → "40-year terms"
+	const termText = (t: string | null) => {
+		const y = /^years_(\d+)$/.exec(t ?? '');
+		return y ? `${y[1]}-year terms` : pretty(t ?? '?');
+	};
 
 	const STATE: Record<LawState, { label: string; tone: string }> = {
 		in_force: {
@@ -65,6 +76,126 @@
 		form: 'form a federation with',
 		join: 'ask to join theirs'
 	};
+	// --- candidates (#lib/federationCandidates.ts) ---
+	type CandidateRow = NonNullable<typeof v>['candidates'][number];
+	const HIDE_KEY = 'federation-hide-unavailable';
+	let hideUnavailable = $state(false);
+	onMount(() => {
+		hideUnavailable = recall(HIDE_KEY) === '1';
+	});
+	const rememberHide = () => keep(HIDE_KEY, hideUnavailable ? '1' : '0');
+	const unavailableCount = $derived((v?.candidates ?? []).filter((c) => c.unavailable).length);
+	const shownCandidates = $derived(
+		(v?.candidates ?? []).filter((c) => !hideUnavailable || !c.unavailable)
+	);
+	// their strength against ours: green where we are stronger
+	const STEP_TONE: Record<string, string> = {
+		pathetic: 'text-green-700 dark:text-green-400',
+		inferior: 'text-green-700 dark:text-green-400',
+		superior: 'text-red-600',
+		overwhelming: 'text-red-600'
+	};
+	const STEP_RANK: Record<string, number> = {
+		pathetic: 0,
+		inferior: 1,
+		equivalent: 2,
+		superior: 3,
+		overwhelming: 4
+	};
+	const standingText = (c: CandidateRow) =>
+		[
+			c.federation ? `in ${c.federation}` : null,
+			c.associate === 'ours'
+				? 'our associate'
+				: c.associate === 'other'
+					? 'associate of another federation'
+					: null,
+			c.overlord
+				? `subject of ${c.overlord.us ? 'us' : c.overlord.name}${c.overlord.member && !c.overlord.us ? ' (a member)' : ''}`
+				: null
+		]
+			.filter(Boolean)
+			.join(', ') || '–';
+	const chanceValue = (x: Chance) =>
+		x.possible === false ? -10000 : (x.offer?.total ?? (x.applies ? -5000 : null));
+	const stepValue = (c: CandidateRow, a: Area) =>
+		c.power ? c.power[a] : c.steps[a] ? STEP_RANK[c.steps[a]] : null;
+	const candidateColumns: Column<CandidateRow>[] = $derived([
+		{ id: 'name', label: 'Empire', value: (c) => c.name },
+		{
+			id: 'first',
+			label: v?.federation ? 'Invite' : 'Form / join',
+			value: (c) => chanceValue(c.first),
+			cell: firstCell,
+			desc: true,
+			title: v?.federation ? 'invite it into our federation' : `${KIND.form} it, or ${KIND.join}`
+		},
+		...(v?.federation
+			? [
+					{
+						id: 'association',
+						label: 'Associate',
+						value: (c: CandidateRow) => chanceValue(c.association),
+						cell: associationCell,
+						desc: true,
+						title: 'offer it association status with our federation'
+					}
+				]
+			: []),
+		{
+			id: 'standing',
+			label: 'Federation, overlord',
+			value: (c) => (c.federation === undefined ? null : standingText(c)),
+			cell: standingCell
+		},
+		{
+			id: 'authority',
+			label: 'Authority',
+			value: (c) => (c.authority ? pretty(c.authority.replace(/^auth_/, '')) : null)
+		},
+		{
+			id: 'ethics',
+			label: 'Ethics',
+			value: (c) => c.ethics?.map((e) => pretty(e.replace(/^ethic_/, ''))).join(', ') ?? null
+		},
+		{ id: 'ideology', label: 'Ideology', value: (c) => c.ideology },
+		{ id: 'systems', label: 'Systems', value: (c) => c.systems, right: true, desc: true },
+		{ id: 'colonies', label: 'Colonies', value: (c) => c.colonies, right: true, desc: true },
+		...(data.numbers
+			? [
+					{
+						id: 'pops',
+						label: 'Pops',
+						value: (c: CandidateRow) => c.pops,
+						right: true,
+						desc: true
+					},
+					{
+						id: 'sprawl',
+						label: 'Sprawl',
+						value: (c: CandidateRow) => c.sprawl,
+						right: true,
+						desc: true
+					}
+				]
+			: []),
+		{
+			id: 'military',
+			label: 'Military',
+			value: (c) => stepValue(c, 'military'),
+			cell: militaryCell,
+			desc: true
+		},
+		{
+			id: 'economy',
+			label: 'Economy',
+			value: (c) => stepValue(c, 'economy'),
+			cell: economyCell,
+			desc: true
+		},
+		{ id: 'tech', label: 'Tech', value: (c) => stepValue(c, 'tech'), cell: techCell, desc: true },
+		{ id: 'intel', label: 'Intel', value: (c) => c.intel, right: true, desc: true }
+	]);
 </script>
 
 <header class="mb-4 flex items-start gap-4">
@@ -130,7 +261,7 @@
 										)} Cohesion, our federation gains … XP every month”); below 0 cohesion it loses XP. Bonuses such as the Diplomacy finisher's +2 are not counted."
 									>
 										{v.xp.perMonth > 0 ? '+' : ''}{fmt(v.xp.perMonth)} XP a month
-									</span>{#if v.xp.eta}{` · ≈ level ${v.xp.eta.level} on ${v.xp.eta.date}`}{/if}
+									</span>{#if v.xp.eta}{` · ≈ level ${v.xp.eta.level} on ${v.xp.eta.date} (in ${months(v.xp.eta.months)})`}{/if}
 								</div>
 							{/if}
 						</dd>
@@ -138,9 +269,18 @@
 						<dd class={f.cohesion < 0 ? 'text-red-600' : ''}>{fmt(f.cohesion)} (−100 … 100)</dd>
 						<dt class="text-gray-500">President</dt>
 						<dd>
-							{nameOfMember(f.president)}{#if f.succession.type}
-								<span class="text-gray-500">
-									{` · ${pretty(f.succession.type)}, ${pretty(f.succession.term ?? '?')}, last ${f.succession.last ?? '?'}`}
+							{nameOfMember(f.president)}{#if f.succession.type}<span class="text-gray-500">
+									{` · ${pretty(f.succession.type)}, ${termText(f.succession.term)}`}
+								</span>{/if}
+						</dd>
+						<dt class="text-gray-500">Presidency</dt>
+						<dd>
+							last change {f.succession.last ?? '?'}{#if v.presidency}<span
+									title="a term runs its years of 360 days from the last change (the succession law); ≈"
+								>
+									{` · next ≈ ${v.presidency.date} (in ${months(v.presidency.months)})${v.presidency.to ? `, to ${v.presidency.to}` : ''}`}
+								</span>{:else}<span class="ml-1 text-gray-500">
+									· next: decided at the time
 								</span>{/if}
 						</dd>
 						<dt class="text-gray-500">Votes</dt>
@@ -151,11 +291,33 @@
 								? ' · a failed vote costs half the cohesion'
 								: ''}
 						</dd>
-						<dt class="text-gray-500">Envoys</dt>
-						<dd>{f.envoys}</dd>
-						{#if f.associates.length}
+						<dt
+							class="cursor-help text-gray-500 underline decoration-dotted"
+							title="leaders assigned to the federation (the game's Envoy assignment)"
+						>
+							Envoys
+						</dt>
+						<dd>
+							{#if v.envoys.length}{v.envoys.map((e) => e.name).join(', ')}{:else}none assigned{/if}
+							<div class="text-xs text-gray-500">
+								each: {v.envoyEffect.cohesion === null
+									? '? cohesion a month (from the next extraction release)'
+									: `+${fmt(v.envoyEffect.cohesion)} cohesion a month`} (FEDERATION_ENVOY_BASE_EFFECT,
+								before their traits){#each v.envoyEffect.perks as g, i (i)}<span class="mx-1">
+										·
+									</span><Effects explanation={g.effects} />{/each}
+							</div>
+						</dd>
+						{#if v.associates.length}
 							<dt class="text-gray-500">Associates</dt>
-							<dd>{f.associates.length}</dd>
+							<dd>
+								{#each v.associates as a, i (a.id)}{i ? ', ' : ''}{a.name}{#if a.invite}<span
+											class="ml-1"
+										>
+											{@render chanceCell(a.invite, 'invite', a.id)}
+										</span>{/if}{/each}
+								<div class="text-xs text-gray-500">invite into the federation: ≈ acceptance</div>
+							</dd>
 						{/if}
 						{#if v.perks.length}
 							<dt class="text-gray-500">Perks</dt>
@@ -262,46 +424,32 @@
 		{/if}
 	</div>
 
-	<h2 class="mb-2 text-xl font-semibold">Offers</h2>
+	<h2 class="mb-2 text-xl font-semibold">Candidates</h2>
 	<section class="mb-6 rounded border border-gray-200 p-3 text-sm dark:border-gray-800">
-		{#if !data.advice}
-			<p class="text-gray-500">
-				{data.offerCount} empires we talk to could be offered a federation: how each would take it shows
-				with the federation spoiler in ⚙.
-			</p>
-		{:else if !v.offers.length}
-			<p class="text-gray-500">No empire we talk to could be offered one now.</p>
+		{#if !v.candidates.length}
+			<p class="text-gray-500">No empire we talk to could be offered anything now.</p>
 		{:else}
 			<p class="mb-2 text-gray-500">
-				≈ Their acceptance, as the game's offer tooltip sums it: the terms the files name. Not
-				counted: shared threat, conqueror difference, crisis; above 0 is no promise.
+				Every empire we talk to, as far as our intel on it shows: government from intel 10,
+				federation and overlord from 20, size and strength from 30 (strength as the game words it:
+				theirs against ours). {data.advice
+					? '≈ Their acceptance, as the game’s offer tooltip sums it; not counted: shared threat, conqueror difference, crisis; above 0 is no promise.'
+					: 'How each would take an offer shows with the federation spoiler in ⚙.'}
 			</p>
-			<ul>
-				{#each v.offers as o (o.id)}
-					<li class="mb-1">
-						<span class="font-semibold">{o.name}</span>
-						<span class="text-gray-500">
-							{` ${KIND[o.kind]}${o.federation ? ` (${o.federation})` : ''}`}
-						</span>
-						<span
-							class="tabular-nums {o.offer.total > 0
-								? 'text-green-700 dark:text-green-400'
-								: 'text-red-600'}"
-						>
-							{` ≈ ${signed(o.offer.total)}`}
-						</span>{#if o.offer.possible === false}<span class="text-gray-500">
-								· not possible now
-							</span>{/if}
-						{#if o.kind !== 'join'}<AddGoal
-								kind="federation_member"
-								target={{ country: o.id }}
-							/>{/if}
-						<div class="pl-3 text-xs text-gray-500">
-							{o.offer.terms.map(termLine).join('; ')}
-						</div>
-					</li>
-				{/each}
-			</ul>
+			{#if unavailableCount}
+				<label class="mb-2 flex items-center gap-1">
+					<input type="checkbox" bind:checked={hideUnavailable} onchange={rememberHide} /> hide
+					those we surely cannot offer anything ({unavailableCount})
+				</label>
+			{/if}
+			<div class="overflow-x-auto">
+				<SortTable
+					rows={shownCandidates}
+					columns={candidateColumns}
+					key={(c) => c.id}
+					rowClass={(c) => (c.unavailable ? 'opacity-60' : '')}
+				/>
+			</div>
 		{/if}
 	</section>
 
@@ -328,6 +476,47 @@
 		</ul>
 	</section>
 {/if}
+
+{#snippet chanceCell(c: Chance, kind: OfferKind | null, id: number)}{#if c.possible === false}<span
+			class="text-red-600 dark:text-red-400"
+		>
+			{c.why ?? 'not possible now'}
+		</span>{:else if c.offer}<span
+			class="cursor-help tabular-nums {c.offer.total > 0
+				? 'text-green-700 dark:text-green-400'
+				: 'text-red-600'}"
+			title={c.offer.terms.map(termLine).join('; ')}
+		>
+			≈ {signed(c.offer.total)}
+		</span>{#if c.possible === null}<span
+				class="text-gray-500"
+				title="the save cannot tell whether the game allows it"
+			>
+				?
+			</span>{/if}{#if kind && kind !== 'join'}<AddGoal
+				kind="federation_member"
+				target={{ country: id }}
+			/>{/if}{:else if !c.applies}<span class="text-gray-500">{c.why}</span>{:else}<span
+			class="text-gray-500"
+		>
+			?
+		</span>{/if}{/snippet}
+{#snippet firstCell(c: CandidateRow)}{@render chanceCell(c.first, c.kind, c.id)}{/snippet}
+{#snippet associationCell(c: CandidateRow)}{@render chanceCell(c.association, null, c.id)}{/snippet}
+{#snippet standingCell(c: CandidateRow)}{#if c.federation === undefined}<span
+			class="text-gray-500"
+			title="needs diplomacy intel (20)"
+		>
+			?
+		</span>{:else}{standingText(c)}{/if}{/snippet}
+{#snippet stepCell(c: CandidateRow, area: Area)}{#if c.power}<span title={c.steps[area] ?? ''}>
+			{fmt(c.power[area])}
+		</span>{:else if c.steps[area]}<span class={STEP_TONE[c.steps[area]] ?? ''}>
+			{pretty(c.steps[area])}
+		</span>{:else}<span class="text-gray-500">?</span>{/if}{/snippet}
+{#snippet militaryCell(c: CandidateRow)}{@render stepCell(c, 'military')}{/snippet}
+{#snippet economyCell(c: CandidateRow)}{@render stepCell(c, 'economy')}{/snippet}
+{#snippet techCell(c: CandidateRow)}{@render stepCell(c, 'tech')}{/snippet}
 
 {#snippet laws(cats: CategoryRow[])}
 	{#each cats as c (c.category)}
