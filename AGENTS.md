@@ -93,7 +93,10 @@ changed line. prettier-plugin-svelte 4.2's reformat (119 files, 2026-11-22) pass
 **Read what `prettier --write` did to a Markdown list item before keeping it.** A code span
 wrapped across lines inside a list item (the federation save shape in `docs/open-points.md`,
 2026-11-23) came back with its continuation lines at column 0, out of the list. Keep such a span
-on one line of its own; Prettier leaves an over-long one alone.
+on one line of its own; Prettier leaves an over-long one alone. Two more of its rewrites
+(2026-11-29, the federation tab's docs): a wrapped line that starts with `+ ` becomes a list item,
+and `RELATIVE_POWER_*_MULT` or `FEDERATION_ACCEPTANCE_*` outside backticks turn into emphasis —
+put define and key names in backticks, and diff each file before and after `--write`.
 
 ## The dashboard DB
 
@@ -260,6 +263,12 @@ empires is dropped there too: `contracts` reached every page with its issuers' n
 by grepping every tab's HTML and `__data.json` on a DB copy for an open contact's real name.
 Never show an empire by its id: one without a known name is "unknown empire", and a save-made
 name built from other empires' names (a war's) only where every one of them is known.
+
+**Another empire's `Facts` leave lists null** (`aiFacts()` in `#lib/government.ts`: traditions,
+perks, techs, flags are unknown, behind a cast): a trigger leaf that reads a `Facts` list must take
+null as unknown. `has_active_tradition` threw on the first diplomatic action's `possible` read with
+them (2026-11-29). **"Opinion" in the save readers is `relation_current`**, the game's Relations,
+not its opinion: `docs/open-points.md`.
 
 **Every value or worth is in trade** (the user's rule, 2026-11-16): `valueOf()` with
 `valuesOf(snaps)` (`#lib/value.ts`, `server/unitCosts.ts`) — the market's base price, else what a
