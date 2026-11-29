@@ -17,7 +17,8 @@ All notable changes to this project are documented here. The format follows
   next extraction release.
 - Planner goals for federations: a law in force, a federation type, a level, an empire as a member.
 - Upcoming lists when the federation's presidency changes next and, where the succession law says
-  (rotation, or random with one other member), who takes over.
+  (rotation, or random with one other member), who takes over; and when it gains or loses a level
+  at its present cohesion.
 - An event waiting for your choice: the frontier tab's Events panel shows the event window open in
   the latest save, with the empire asking and the species it is about. With the new spoiler switch
   "Show what an event's options do" (⚙, Events) it shows what each offered option does, hidden

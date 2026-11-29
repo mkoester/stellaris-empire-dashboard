@@ -129,7 +129,12 @@
 						<th class="font-normal">Empire</th>
 						<th class="font-normal">Votes</th>
 						<th class="font-normal">Personality</th>
-						<th class="font-normal">Opinion of us</th>
+						<th
+							class="font-normal"
+							title="the game's Relations value (relation_current); their opinion of us, which the game shows below it, is not in the save"
+						>
+							Relations
+						</th>
 					</tr>
 				</thead>
 				<tbody>
