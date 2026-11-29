@@ -561,6 +561,16 @@ type index clues difficulty days_left excavator_fleet completed = { { country da
   finished one (a contract chain repeats). Their counters' maximum is in the files
   (`common/event_chains`, data DB `event_chain`): precursors 6 artifacts, the L-Cluster 7 clues (also
   the variable `num_lcluster_clues`).
+- **Open event windows** (Roaming Cybergang 2240.01.01_mod, 4.6.1 beta, READER 84): top-level
+  `player_event = { id=1726 event="bio.3220" date="2242.04.01" scope = { … } country=0 }`, one per
+  window and player (`country`). The scope nests `from = { … }` twice; the innermost holds the
+  targets, `saved_event_target = { type=species id=16777224 name="boring_species" }` and the
+  Splinter as `FallenEmpireTaskOrigin` (`type=country id=34`). `date` was 27 months
+  after the save's date: not read, meaning unknown. The window's `immediate` has run: the flags its
+  options test are set (`boring_*_choice` on the country), and the game's tooltip already names the
+  trait a random draw gives (the user, 2026-11-29: Nascent Stage twice and Brittle), so the draw is
+  fixed when the window opens. `fired_event_ids` holds only about ten fire-once events: no record
+  of which choices an empire made.
 - **Precursors** (Roaming Cybergang 2226.08.01, READER 72): the galaxy setup's
   `galaxy.disabled_precursors = { "precursor_3" "precursor_baol_1" … }` names those switched off (8 of
   9 there: only `precursor_5`, the Cybrex, on); the systems that can give a classic precursor's

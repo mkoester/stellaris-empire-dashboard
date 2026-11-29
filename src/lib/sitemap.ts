@@ -217,7 +217,7 @@ export const PAGES: readonly PageDef[] = [
 		]
 	},
 	{ name: 'leaders', path: '/leaders', panels: ['Leader modifiers from the empire'] },
-	{ name: 'species', path: '/species', panels: [] },
+	{ name: 'species', path: '/species', panels: ['Choices that change a species'] },
 	{
 		name: 'contacts',
 		path: '/contacts',

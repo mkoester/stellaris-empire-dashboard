@@ -60,6 +60,7 @@ export type Display = {
 	anomalySpoilers: boolean; // frontier and map tabs: what an anomaly can turn into
 	projectSpoilers: boolean; // frontier and map tabs: what a special project leads to
 	digSiteSpoilers: boolean; // frontier and map tabs: what a dig site's chapters give
+	eventSpoilers: boolean; // what an event's options do: the one open in the save, species choices
 	contactStations: boolean; // first contact map: whose station each visited system has
 	wholeGalaxy: boolean; // maps and megastructure sites: every system, not only the discovered
 	unknownStars: boolean; // maps: the undiscovered systems too, without their hyperlanes
@@ -105,6 +106,7 @@ export const DEFAULT_DISPLAY: Display = {
 	anomalySpoilers: false,
 	projectSpoilers: false,
 	digSiteSpoilers: false,
+	eventSpoilers: false,
 	contactStations: false,
 	wholeGalaxy: false,
 	unknownStars: false,
@@ -211,6 +213,7 @@ export function parseDisplay(v: unknown): Display {
 		anomalySpoilers: o.anomalySpoilers === true,
 		projectSpoilers: o.projectSpoilers === true,
 		digSiteSpoilers: o.digSiteSpoilers === true,
+		eventSpoilers: o.eventSpoilers === true,
 		contactStations: o.contactStations === true,
 		wholeGalaxy: o.wholeGalaxy === true,
 		unknownStars: o.unknownStars === true,

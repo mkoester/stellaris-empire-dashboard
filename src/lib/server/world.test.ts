@@ -11,7 +11,8 @@ import {
 	firstContacts,
 	precursorIntel,
 	surveyedPlanets,
-	wormholeLinks
+	wormholeLinks,
+	openEvents
 } from './world.ts';
 
 describe('stationsSeen', () => {
@@ -286,6 +287,57 @@ describe('eventChains', () => {
 		expect(eventChains({ country: {} })).toEqual({ active: [], completed: [] });
 		// not on the country itself: where the reader wrongly looked until READER 81
 		expect(eventChains({ country: country.events }).active).toEqual([]);
+	});
+});
+
+describe('openEvents', () => {
+	// Roaming Cybergang 2240.01.01_mod (4.6.1): the Growth Splinter's Genetic Entertainment, as
+	// jomini parses the top-level block (one window: an object, not a list)
+	const block = {
+		id: 1726,
+		event: 'bio.3220',
+		date: '2242.04.01',
+		scope: {
+			type: 'country',
+			id: 0,
+			opener_id: 4294967295,
+			random: [0, 1028726716],
+			random_allowed: true,
+			from: {
+				type: 'country',
+				id: 0,
+				opener_id: 4294967295,
+				random: [0, 3907820609],
+				random_allowed: true,
+				from: {
+					type: 'country',
+					id: 0,
+					opener_id: 4294967295,
+					random: [0, 3919248221],
+					random_allowed: true,
+					saved_event_target: [
+						{ type: 'country', id: 34, opener_id: 4294967295, name: 'FallenEmpireTaskOrigin' },
+						{ type: 'species', id: 16777224, opener_id: 4294967295, name: 'boring_species' }
+					]
+				}
+			}
+		},
+		country: 0
+	};
+	it('reads our open windows with the targets of their nested scopes', () => {
+		expect(openEvents({ playerEvents: [block], countryId: 0 })).toEqual([
+			{
+				id: 'bio.3220',
+				targets: [
+					{ name: 'FallenEmpireTaskOrigin', type: 'country', id: 34 },
+					{ name: 'boring_species', type: 'species', id: 16777224 }
+				]
+			}
+		]);
+	});
+	it("leaves out another player's window", () => {
+		expect(openEvents({ playerEvents: [{ ...block, country: 3 }], countryId: 0 })).toEqual([]);
+		expect(openEvents({ playerEvents: [], countryId: 0 })).toEqual([]);
 	});
 });
 

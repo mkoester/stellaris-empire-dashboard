@@ -43,7 +43,7 @@ const data: GameData = {
 	eventChains: {},
 	projects: {},
 	anomalyCategories: {},
-	outcomeTrees: { anomaly: {}, project: {}, dig_site: {} },
+	outcomeTrees: { anomaly: {}, project: {}, dig_site: {}, event: {} },
 	outcomeFlags: { anomaly: {}, project: {}, dig_site: {} },
 	digSiteTypes: {},
 	actionTimers: {},

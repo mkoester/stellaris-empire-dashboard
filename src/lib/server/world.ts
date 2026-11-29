@@ -16,6 +16,7 @@ import type {
 	StationSighting,
 	Storm,
 	EventChains,
+	OpenEvent,
 	PrecursorIntel,
 	HistoryReading
 } from '#lib/types.ts';
@@ -588,6 +589,30 @@ export function eventChains(raw: Pick<RawSave, 'country'>): EventChains {
 		),
 		completed: [...new Set(items(ev?.completed_event_chain).map(String))]
 	};
+}
+
+/** The event windows open for us: top-level `player_event = { id event="bio.3220" scope = { … }
+ * country=0 }`, one per window (4.6.1). Its scope nests `from = { … }` scopes, each with its
+ * `saved_event_target`s (`{ type=species id=16777224 name="boring_species" }`), kept by id: the
+ * page names them under the contact rules (`choiceEvents()`). */
+export function openEvents(raw: Pick<RawSave, 'playerEvents' | 'countryId'>): OpenEvent[] {
+	const targets = (scope: Raw, out: OpenEvent['targets']): OpenEvent['targets'] => {
+		if (!scope || typeof scope !== 'object') return out;
+		for (const t of items(scope.saved_event_target))
+			if (
+				typeof t?.name === 'string' &&
+				typeof t?.type === 'string' &&
+				typeof t?.id === 'number' &&
+				!out.some((x) => x.name === t.name)
+			)
+				out.push({ name: t.name, type: t.type, id: t.id });
+		return targets(scope.from, out);
+	};
+	return (raw.playerEvents ?? []).flatMap((e) =>
+		e && typeof e.event === 'string' && Number(e.country) === raw.countryId
+			? [{ id: e.event, targets: targets(e.scope, []) }]
+			: []
+	);
 }
 
 // the precursors' star flags and chains (4.5.4 `events/precursor_events.txt`, `common/event_chains`)

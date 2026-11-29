@@ -114,6 +114,7 @@ const raw: RawSave = {
 	popFactions: {},
 	patronRelations: {},
 	exhibits: {},
+	playerEvents: [],
 	aiIntel: [],
 	traderEnclaves: [],
 	starbases: {},

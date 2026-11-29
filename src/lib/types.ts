@@ -530,6 +530,7 @@ export type Snapshot = {
 	digSites: DigSite[] | null; // archaeological sites in visited systems
 	storms: Storm[] | null; // cosmic storms, every one in the galaxy (the game shows them all); READER 70
 	eventChains: EventChains | null; // our situation log's chains (precursors, the L-Cluster); READER 71
+	openEvents: OpenEvent[] | null; // event windows open for us in the save; READER 84
 	precursorIntel: PrecursorIntel | null; // everything on precursors, galaxy-wide (a cheat); READER 72
 	// every empire's Grand Archive specimens, galaxy-wide (pageLatest keeps ours); READER 73
 	archives: ArchiveHolding[] | null;
@@ -844,6 +845,27 @@ export type DigSite = {
 export type EventChains = {
 	active: { key: string; counters: Record<string, number> }[];
 	completed: string[];
+};
+
+/** A choice event as a page shows it: its title (no spoiler: the game shows it), the event targets
+ * the save names (an open one's), and what its options do — behind `eventSpoilers`, read against
+ * this empire (`resolve()`); null when switched off or the data DB has no row for it
+ * (`choiceEvents()`, server/outcomes.ts). */
+export type ChoiceEventView = {
+	id: string;
+	title: string;
+	// named only where the page may: us, an empire we know (its name as we know it), our species
+	targets: { name: string; type: string; label: string | null }[];
+	open: boolean; // open in the save now
+	tree: OutcomeNode[] | null;
+};
+
+/** An event window open for us (top-level `player_event`, `country` ours): its id and the event
+ * targets saved in its scope by id (`boring_species`: the species it is about;
+ * `FallenEmpireTaskOrigin`: the splinter asking). Named on the page, under the contact rules. */
+export type OpenEvent = {
+	id: string;
+	targets: { name: string; type: string; id: number }[];
 };
 
 /** What the save holds on every precursor (the frontier tab's cheat): which the galaxy setup
@@ -1561,7 +1583,8 @@ export type GameData = {
 	>;
 	anomalyCategories: Record<string, { name: string; level: number | null; outcomes: Outcome[] }>;
 	// what each leads to, followed down to the effects (`#lib/outcomes.ts`); empty on an older data DB
-	outcomeTrees: Record<'anomaly' | 'project' | 'dig_site', Record<string, OutcomeNode[]>>;
+	// `event`: every choice event by id (data DBs since 2026-11-29), for the save's open one
+	outcomeTrees: Record<'anomaly' | 'project' | 'dig_site' | 'event', Record<string, OutcomeNode[]>>;
 	// the country flags each sets on the way (`ch`: a dig site's chapter), for telling a finished one
 	// from a lost one (`#lib/inferDone.ts`); empty on a data DB before 2026-11-17
 	outcomeFlags: Record<'anomaly' | 'project' | 'dig_site', Record<string, OutcomeFlag[]>>;
