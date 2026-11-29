@@ -12,6 +12,9 @@ All notable changes to this project are documented here. The format follows
   while the user folder (Documents\Paradox Interactive\Stellaris) stays where the game keeps its
   settings, logs, mods and the launcher's data. Picking the cloud folder as the user folder is
   refused with where to put it instead.
+- The warning for a game the release was not built for also goes by the campaign's saves: a save
+  written by another game version (a 4.1.7 save in Steam Cloud) says so above every page, and
+  reading a save from before 4.5 says so in the log.
 
 ### Fixed
 
