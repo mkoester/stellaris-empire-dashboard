@@ -196,17 +196,28 @@ To open a monitor and what to inspect:
 
 For tuning, if CPU remains busy and memory pressure is comfortable, increase workers one step and
 compare. If the game stutters, the system reports low available memory, or swapping rises, reduce
-workers. Live saves are queued ahead of background catch-up. Parses start at most twice the
-worker count ahead of their DB turn (`ahead` in `watch.ts`), at the start and in the catch-up, where
-the campaigns share that budget, so completed snapshots do not pile up waiting for ordered DB
-writes. Each campaign limit is a lane that takes the next campaign once its own is done; a worker
-limit directly bounds simultaneous save parsing. Each start logs what it reads with (`save reading:
-7 parse workers (16 cores available), 3 campaigns at once …`), and a worker failure logs that reads
-fall back to the main thread.
+workers. Live saves are queued ahead of background catch-up. Each campaign parses as many saves
+ahead of its DB turn as it has workers (`shareWorkers` in `watch.ts`, `docs/database.md`), so
+completed snapshots do not pile up waiting for ordered DB writes; a campaign read at once
+(`readAll`) parses twice the worker count ahead. Each start logs what it reads with and where to
+change it, and warns about a value in `config.json` it ignores:
+
+```text
+save reading: 7 parse workers, 3 other campaigns at once (8 cores, 16 threads, 16 available to Node)
+  change them on the dashboard's /setup page ("Save reading performance"), or in <app dir>/config.json: …
+```
+
+A worker failure logs that reads fall back to the main thread. Node counts threads, not cores
+(`os.cpus()`, `os.availableParallelism()`): the cores come from `cores.ts` — Linux's
+`/sys/devices/system/cpu/cpu*/topology/core_cpus_list`, macOS `sysctl hw.physicalcpu`, Windows
+`Win32_Processor.NumberOfCores` through PowerShell; only the Linux one is checked (this machine,
+Ryzen 7 4800H: 8 cores, 16 threads, as `lscpu` says).
 
 End to end (2026-11-29, this machine, 130 saves in five campaigns, 459 MB, a fresh DB, `vite dev`
-until "every campaign is up to date"): 7 workers and 3 campaigns took 67 s, the main thread alone
-258 s; both built the same graph (129 nodes, campaign, seq, date and parent seq compared).
+until "every campaign is up to date"): 7 workers and 3 campaigns took 67 s with the lanes after
+the head campaign, 59 s with `shareWorkers` (the 30 saves of the other four campaigns all read
+while the head campaign's 99 were), the main thread alone 258 s; all three built the same graph
+(129 nodes, campaign, seq, date and parent seq compared).
 
 **The current throwaway game** (2026-10-24): `yorphianextractorate_888024433` (Machine
 Intelligence, Shroud-Forged; companion mod 0.5.0). Holds: console stockpiles, a planet and a

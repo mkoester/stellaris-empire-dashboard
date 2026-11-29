@@ -4,11 +4,14 @@ Detail behind the DB rules in `AGENTS.md`. Read before changing `watch.ts`, `cam
 
 - **A start reads one campaign, the rest follows in the background** (`watch.ts`): before the
   dashboard is up, only the head campaign's saves to read (new, changed, or of an older reader) —
-  with an empty DB the campaign of the newest save. The other campaigns wait in a backlog that
-  `catchUp` works off 3 s after `running` (`CATCH_UP_DELAY_MS` in `app.ts`), the most recently
-  played first, `parallelCampaigns` at a time (`config.json`), one save per turn of the watcher's
-  lock, so live autosaves and pages get through; parse workers read a few saves ahead. A save stays
-  in the backlog until its turn, so a campaign viewed or played meanwhile still finds the rest.
+  with an empty DB the campaign of the newest save. The other campaigns' saves wait in a backlog
+  read beside it from the start on, one save per turn of the watcher's lock, so live autosaves and
+  pages get through. The parse workers are shared out by `shareWorkers` (the user's rule,
+  2026-11-29): while the head campaign is read, at most one per other campaign (at most
+  `parallelCampaigns` of them, the most recently played first) and the rest to the head, at least
+  one; afterwards in proportion to the saves each campaign has left. Re-reads a campaign's mods ask
+  for meanwhile wait for the watcher (`state.rereadLater` in `app.ts`). A save stays in the
+  backlog until its turn, so a campaign viewed or played meanwhile still finds the rest.
   A backlog read places a save after the campaign's node read last (`record(…, at)`) and **never
   moves the head** — game.log months go to the head's campaign. A campaign viewed meanwhile
   (`refreshCampaign`) or played meanwhile (a new autosave in it) has its backlog read at once,

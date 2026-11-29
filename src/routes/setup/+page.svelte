@@ -191,8 +191,9 @@
 					{form.errors.parallelCampaigns}
 				</p>{/if}
 			<p class="text-gray-500">
-				System: {data.resources.logicalProcessors} logical processors ({data.resources.parallelism} available
-				for parallel work), {formatBytes(data.resources.totalMemory)} memory,
+				System: {data.resources.physicalCores ? `${data.resources.physicalCores} cores, ` : ''}{data
+					.resources.logicalProcessors} threads ({data.resources.parallelism} available for parallel work),
+				{formatBytes(data.resources.totalMemory)} memory,
 				{formatBytes(data.resources.freeMemory)} reported free. These are system figures; the live monitor
 				shows current use and memory pressure. The worker setting is capped at the parallelism available
 				here.
