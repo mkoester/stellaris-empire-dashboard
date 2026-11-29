@@ -304,7 +304,8 @@ chosen, named through `pickedOption()` from a later save's `eventPicks` (the new
 windows' choices, READER 85), plus the count of choices after the first save read in windows no
 save caught; **Upcoming events** (`upcomingEvents()`, cheat `upcomingEvents`, absent when off): the
 save's `delayedEvents` (ours and our planets', not `sdash.*`), soonest first, with every tree
-shown.
+shown. Side by side from 1280 px (the user, 2026-11-29: "slimmer, so they fit next to each
+other"), stacked below; each intro is one line, the rest on hover.
 
 **Frontier tab** (`/frontier`; the situations tab until 2026-11-15 — renamed because situations and
 events are the game's own terms for one panel each, `/situations` redirects; `#lib/situations.ts` pure,

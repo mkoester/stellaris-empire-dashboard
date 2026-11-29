@@ -82,11 +82,12 @@ export const LAYOUT = [
 		]
 	},
 	{
-		// always last: the choices made, then what is scheduled (the latter a cheat, absent when off)
-		cols: 'flex flex-col gap-6',
+		// always last: the choices made beside what is scheduled (the latter a cheat, absent when
+		// off), stacked below 1280 px
+		cols: 'grid items-start gap-6 xl:grid-cols-2',
 		panels: [
-			{ id: 'events-resolved', label: 'Events resolved', wide: true },
-			{ id: 'events-upcoming', label: 'Upcoming events (cheat)', wide: true }
+			{ id: 'events-resolved', label: 'Events resolved' },
+			{ id: 'events-upcoming', label: 'Upcoming events (cheat)' }
 		]
 	}
 ] as const satisfies { cols: string; panels: { id: string; label: string; wide?: true }[] }[];
