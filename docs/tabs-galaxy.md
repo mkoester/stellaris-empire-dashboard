@@ -348,8 +348,13 @@ also the Galactic Union's `ai_weight`. Not counted: shared threat, conqueror dif
 invite still needs the members' vote (the invite law in force). **Federation types**: whether
 each is open to us (`allow` against our empire); switching takes the president and a unanimous
 vote. Every law, type and offer has a plan button (`federation_law`, `federation_type`,
-`federation_member`; `federation_level` from the add form). **Not compared with the game yet**:
-`docs/open-points.md` "Federation votes".
+`federation_member`; `federation_level` from the add form). **Checked in game 2026-11-29**
+(Roaming Cybergang 2243.08.02, screenshots `screenshot_2026-11-29_18-24-41` / `18-24-49`): the
+game's Laws tab lists each member's number under Supporters or Opposition on hover, and it is
+the sum above less the threshold — Slerpanoran Hegemony "1" on Succession Type Random (26 and
+25 cohesion, less 50), "−24" on Can Subjects Join Yes (26, −25 "Has no Subjects" and 25
+cohesion, less 50); the tab shows that number. The lock colours on the laws are the centralization they need, which the tab's
+statuses match. Still open: `docs/open-points.md` "Federation votes".
 
 **Diplomacy tab** (`/diplomacy`, `#lib/diplomacy.ts` pure, `diplomacy()` and `ourIntel()` in
 `server/world.ts`; the user's ask 2026-10-23: "all the player knows(!) about all other empires"):
