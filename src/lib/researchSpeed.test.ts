@@ -35,10 +35,24 @@ describe('researchSpeed', () => {
 		const r = researchSpeed([idle('2201.02.01', 186.01548), idle('2201.03.01', 200.33419)]);
 		expect(r.physics).toEqual({ factor: expect.closeTo(1.02, 4), date: '2201.03.01', tech: null });
 	});
-	it('skips months with stored research, gaps and mid-month saves', () => {
-		expect(
-			researchSpeed([save('2214.01.01', 0, 88.95, 500), save('2214.02.01', 220.61, 88)])
-		).toEqual({});
+	it('takes the base output drawn from stored research off the progress (unboosted)', () => {
+		// Planetforgers 2214.01 → 02: 2.48 = 1.48 + 1 while points were stored
+		const full = researchSpeed([save('2214.01.01', 0, 88.95, 500), save('2214.02.01', 220.61, 88)]);
+		expect(full.physics.factor).toBeCloseTo(1.48, 2);
+		// Roaming Cyber Gang 2237.09 → 10: 84.41 output, 151.2 stored, +258.30 (84.41 drawn)
+		const rcg = researchSpeed([
+			save('2237.09.01', 0, 84.41, 151.2),
+			save('2237.10.01', 258.3, 84.41)
+		]);
+		expect(rcg.physics.factor).toBeCloseTo(2.06, 2);
+		// less stored than the output: only what is left is drawn (10.01: 66.79 left, +240.68)
+		const rest = researchSpeed([
+			save('2237.10.01', 258.3, 84.41, 66.79),
+			save('2237.11.01', 498.98, 84.41)
+		]);
+		expect(rest.physics.factor).toBeCloseTo(2.06, 2);
+	});
+	it('skips gaps and mid-month saves', () => {
 		expect(researchSpeed([save('2213.10.01', 0, 50), save('2213.12.01', 150, 50)])).toEqual({});
 		expect(researchSpeed([save('2213.10.01', 0, 50), save('2213.10.15', 30, 50)])).toEqual({});
 	});

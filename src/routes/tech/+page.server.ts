@@ -53,7 +53,8 @@ export function load({ url }) {
 		key,
 		name: techs[key]?.name ?? repeatables[key]?.name ?? key,
 		tier: techs[key]?.tier ?? null,
-		cost: techs[key]?.cost ?? null,
+		// what it costs this empire now, as the game shows it (base cost where that is unknown)
+		cost: (costed && techCost(key, costed, getGameData())) || techs[key]?.cost || null,
 		// a repeatable tech's cap: `max 5`, `∞`; null for the rest
 		repeats: key in repeatables ? repeatableLimit(repeatables[key].levels).badge : null
 	});
