@@ -79,7 +79,8 @@ describe('watchSaves', () => {
 		const { stop } = await watchSaves(db, root, {
 			onIngest: (r) => seen.push(r),
 			onError: (_f, e) => errors.push(e),
-			intervalMs: 50
+			intervalMs: 50,
+			parallelWorkers: 2
 		});
 		try {
 			expect(nodes(db).map((n) => n.date)).toEqual(['2200.01.01', '2201.01.01']);
@@ -276,7 +277,21 @@ describe('starting with several campaigns', () => {
 	it("reads only the newest save's campaign at first, the others in the background, newest first", async () => {
 		const { root } = setup();
 		const db = openDb(':memory:');
-		const w = await watchSaves(db, root, { ...quiet, intervalMs: 50 });
+		const preparing = new Set<string>();
+		let simultaneousCampaigns = 0;
+		const w = await watchSaves(db, root, {
+			...quiet,
+			intervalMs: 50,
+			parallelWorkers: 2,
+			parallelCampaigns: 2,
+			prepare: async (campaign) => {
+				preparing.add(campaign);
+				simultaneousCampaigns = Math.max(simultaneousCampaigns, preparing.size);
+				await new Promise((resolve) => setTimeout(resolve, 10));
+				preparing.delete(campaign);
+				return NO_READING_DATA;
+			}
+		});
 		try {
 			expect(campaigns(db)).toEqual(['played']);
 			const head = headId(db);
@@ -286,6 +301,7 @@ describe('starting with several campaigns', () => {
 				['middle', 2],
 				['oldest', 2]
 			]);
+			expect(simultaneousCampaigns).toBe(2);
 			expect(headId(db)).toBe(head); // the background is no observation
 			const middle = nodes(db).filter((n) => n.campaign === 'middle');
 			expect(middle.map((n) => n.parentId)).toEqual([null, middle[0].id]);

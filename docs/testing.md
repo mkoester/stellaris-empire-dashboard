@@ -121,6 +121,86 @@ A raw search over a 4.6 gamestate (45 MB) is quickest with `grep -n -a` for the 
 the line range: a Python regex that walked every country block ran past two minutes
 (2026-11-24). The nearest line above a hit that matches `^\t<id>=$` names the country it sits in.
 
+**Benchmarking save ingestion**: `node --experimental-strip-types scripts/bench-save-reading.mjs
+--saves <save games directory> [--workers 2,4]`. It runs the ordered sequential baseline and each
+worker count in a fresh Node process, parses all saves in the selected directory, serializes
+`record()` through one in-memory SQLite connection, and verifies matching snapshot hashes and node
+counts. Parsing runs in a bounded window that can cross campaign boundaries while commit order
+stays fixed; the report includes the maximum number of campaigns parsed at once. It separates
+read/parse work, serialized DB writes, head-campaign readiness, peak RSS and an injected live-save
+latency while a second campaign is catching up. It uses
+`NO_READING_DATA`: game-data extraction, per-campaign mod names and entry-event data are outside
+this parser benchmark. Use a stable copy of the save directory; a game can rotate autosaves while
+the benchmark runs, and files that change during a run make it fail.
+
+Observed 2026-11-29 on Node 26.13.1 with 16 logical CPUs, 127 saves across five campaigns:
+sequential runs took 204–276 s (head campaign ready in 168–228 s, peak RSS 746–774 MiB), two
+workers took 139 s (head ready in 114 s, 1,438 MiB), and four took 85 s (head ready in 70 s,
+2,363 MiB). The baseline varied substantially between runs. Snapshot hashes matched and all modes
+recorded 126 nodes; workers reached two and three simultaneous campaigns respectively. The
+injected live-save latency was 4.16 s sequential, 2.96 s with two workers and 3.37 s with four.
+SQLite writes took 2–3 s, so save parsing is the main cost. Parallel parsing is useful for a large
+backfill, with a substantial memory cost; this benchmark does not choose a production worker count.
+
+The application now defaults to two parse workers and at most two campaigns being processed at
+once (both configurable on `/setup`, from 1 to 8). Worker count is capped at the parallelism
+available to Node on the machine. Raising either can shorten a large backlog when CPU is available, but
+each active parser adds memory pressure; a four-worker run used about 2.3 GiB peak RSS on this
+corpus, compared with about 0.75 GiB sequentially. Campaign concurrency controls how broadly
+backfill work is spread; worker count controls the maximum simultaneous parsing work. Neither
+setting creates more CPU capacity, and higher values can make the game and other applications less
+responsive. A user with limited free memory should start at the defaults or lower workers; a user
+with spare CPU and memory can increase workers gradually and watch the result during the initial
+backfill.
+
+The helper `scripts/save-reading-worker.mjs` is the worker-thread entry point used by
+`scripts/bench-save-reading.mjs`. It receives a file path and campaign name, runs the same save
+parser and snapshot conversion as the main process, and returns the result for the benchmark to
+commit. It is separate from the production worker bundle (`src/lib/server/save-worker.ts`), which
+the app build emits alongside its server chunks. The benchmark does not exercise application
+setup, UI, campaign preparation, refresh/re-read paths, shutdown behaviour, or watcher scheduling.
+It demonstrates parser cost and a possible speed/memory tradeoff, not an end-to-end production
+result.
+
+To repeat the measurement, point `--saves` at a **copy** of a directory with representative saves;
+the script launches child processes and temporary SQLite databases. `--workers` accepts a
+comma-separated set of counts (for example `--workers 2,4`); the sequential run is always included.
+The script also runs an injected live-save priority scenario for each mode and checks snapshots
+against the sequential baseline. It reports an error if the corpus changes during a run or if
+snapshots/node counts differ. `scripts/save-reading-worker.mjs` is not run directly. Keep the two
+scripts together because the benchmark resolves its worker path relative to its own URL.
+
+The setup page shows processor and memory figures using Node's [OS APIs](https://nodejs.org/api/os.html):
+`os.cpus().length` is the logical processor count, `os.availableParallelism()` is the parallelism
+recommendation, and `os.totalmem()` / `os.freemem()` report total/free system memory. These values
+are context, not a promise about resources available to the dashboard: containers, virtual
+machines, memory pressure and other running applications can change what the process can use.
+“Free” is the OS-reported free amount, not a guarantee that all of it is available for this app.
+Use a live monitor while a backfill runs.
+
+To open a monitor and what to inspect:
+
+- **Windows:** press `Ctrl`+`Shift`+`Esc` for [Task Manager](https://support.microsoft.com/en-us/accessibility/windows/keyboard-shortcuts-in-windows).
+  Open **Performance** to see CPU,
+  logical processors and memory; use **Processes** to find the dashboard and check its CPU and
+  memory use.
+- **macOS:** press `Command`+`Space`, type **Activity Monitor**, and press Return. See Apple's
+  [Activity Monitor guide](https://support.apple.com/guide/activity-monitor/welcome/mac). **CPU** shows
+  processor activity; **Memory** shows memory pressure and process use. Search for the dashboard
+  process to inspect its use.
+- **Linux:** open the desktop's application menu and search for **System Monitor** (the name and
+  location depend on the desktop). Its Resources view shows CPU and memory, and its process list
+  can be sorted by CPU or memory. From a terminal, `top` is commonly available; `htop` is an
+  optional alternative if installed. GNOME documents [System Monitor](https://help.gnome.org/gnome-system-monitor/).
+  Check the dashboard process as well as overall system use.
+
+For tuning, if CPU remains busy and memory pressure is comfortable, increase workers one step and
+compare. If the game stutters, the system reports low available memory, or swapping rises, reduce
+workers. Live saves are queued ahead of background catch-up. The catch-up queue bounds parsed
+snapshots in flight to roughly twice the worker count across active campaigns, avoiding a large
+pile of completed snapshots waiting for ordered DB writes. A campaign limit affects how many
+histories make progress concurrently; a worker limit directly bounds simultaneous save parsing.
+
 **The current throwaway game** (2026-10-24): `yorphianextractorate_888024433` (Machine
 Intelligence, Shroud-Forged; companion mod 0.5.0). Holds: console stockpiles, a planet and a
 starbase Resource Silo, Construction Templates, Mega-Engineering, the galactic market founded from
