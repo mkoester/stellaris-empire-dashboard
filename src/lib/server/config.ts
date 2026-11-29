@@ -17,7 +17,26 @@ export type Config = {
 	saveDir?: string;
 	/** the companion mod's `game.log`; default `<userDir>/logs/game.log` */
 	gameLog?: string;
+	/** Maximum simultaneous save parsers. */
+	parallelWorkers?: number;
+	/** Maximum campaigns with catch-up work dispatched at once. */
+	parallelCampaigns?: number;
 };
+
+export const DEFAULT_PARALLEL_WORKERS = 2;
+export const DEFAULT_PARALLEL_CAMPAIGNS = 2;
+export const MAX_PARALLELISM = 8;
+
+export function configuredParallelism(config: Config) {
+	return {
+		parallelWorkers: bounded(config.parallelWorkers, DEFAULT_PARALLEL_WORKERS),
+		parallelCampaigns: bounded(config.parallelCampaigns, DEFAULT_PARALLEL_CAMPAIGNS)
+	};
+}
+
+function bounded(value: number | undefined, fallback: number) {
+	return Number.isInteger(value) && value! >= 1 && value! <= MAX_PARALLELISM ? value! : fallback;
+}
 
 export type Paths = {
 	dashboardDb: string;

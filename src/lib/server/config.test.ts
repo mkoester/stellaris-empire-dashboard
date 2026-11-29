@@ -2,7 +2,27 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { appDataDir, readConfig, resolvePaths, writeConfig } from './config.ts';
+import {
+	appDataDir,
+	configuredParallelism,
+	readConfig,
+	resolvePaths,
+	writeConfig
+} from './config.ts';
+
+describe('configuredParallelism', () => {
+	it('defaults old configs to two workers and two campaigns, and rejects invalid values', () => {
+		expect(configuredParallelism({})).toEqual({ parallelWorkers: 2, parallelCampaigns: 2 });
+		expect(configuredParallelism({ parallelWorkers: 0, parallelCampaigns: 99 })).toEqual({
+			parallelWorkers: 2,
+			parallelCampaigns: 2
+		});
+		expect(configuredParallelism({ parallelWorkers: 4, parallelCampaigns: 3 })).toEqual({
+			parallelWorkers: 4,
+			parallelCampaigns: 3
+		});
+	});
+});
 
 describe('appDataDir', () => {
 	it('uses APPDATA on Windows', () => {
