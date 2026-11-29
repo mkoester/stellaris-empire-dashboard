@@ -375,6 +375,8 @@ export function toLogSnapshot(m: Month, campaign: string): Snapshot {
 		storms: null,
 		eventChains: null,
 		openEvents: null,
+		delayedEvents: null,
+		eventPicks: null,
 		precursorIntel: null,
 		archives: null,
 		stationsSeen: null,

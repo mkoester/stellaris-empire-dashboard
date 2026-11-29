@@ -61,7 +61,9 @@ export const ALL_PANEL_TITLES: Record<PanelId, string | null> = {
 	shipyards: 'Shipyards',
 	'research-tiers': 'Research tiers',
 	species: 'Species',
-	expansion: 'Expansion'
+	expansion: 'Expansion',
+	'events-resolved': 'Events resolved',
+	'events-upcoming': 'Upcoming events (cheat)'
 };
 
 export const PAGES: readonly PageDef[] = [

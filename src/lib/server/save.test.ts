@@ -115,6 +115,8 @@ const raw: RawSave = {
 	patronRelations: {},
 	exhibits: {},
 	playerEvents: [],
+	lastEventId: null,
+	eventHistory: [],
 	aiIntel: [],
 	traderEnclaves: [],
 	starbases: {},

@@ -185,6 +185,15 @@ export const SWITCHES: Switch[] = [
 		tags: 'choice option trait alien box fallen empire splinter genetic'
 	},
 	{
+		key: 'upcomingEvents',
+		group: 'Events',
+		// the user's ask 2026-11-29: an event and its outcome sit in the save before the game shows them
+		kind: 'cheat',
+		label: 'Upcoming events: what the save has scheduled for your empire, and what each will do',
+		note: 'a panel at the end of the all tab; the game shows an event only when it fires',
+		tags: 'delayed scheduled future event'
+	},
+	{
 		key: 'precursorsAll',
 		group: 'Frontier',
 		// the user's ask 2026-11-20; which precursors a galaxy has is the game's secret until found

@@ -10,6 +10,8 @@ import {
 import { storageRows } from '#lib/storage.ts';
 import { getExplanations, getGameData } from './app.ts';
 import { recommendationOptions } from './whatIfs.ts';
+import { resolvedEvents, upcomingEvents } from './outcomes.ts';
+import { facts } from '#lib/government.ts';
 import { pick } from './explain.ts';
 import { empireSwaps, swapExplanations } from '#lib/swaps.ts';
 import { expansionOf, expansionRows, habitatData, speciesChoices } from './expansion.ts';
@@ -79,6 +81,7 @@ export function empireData(url: URL) {
 		),
 		government,
 		recommendations: recommendationOptions(b),
+		...eventPanels(b.snaps, latestSave(b.snaps)),
 		// what each civilian ship's current order counts to (anomalies need the game data's levels)
 		shipTotals: Object.fromEntries(
 			(latest.civilianShips ?? []).map((s) => [
@@ -287,3 +290,18 @@ const sourceKind = (id: string): EffectKind =>
 	id === 'ethic:ethic_gestalt_consciousness' ? 'gestalt' : (id.split(':')[0] as EffectKind);
 
 export type EmpireData = Extract<ReturnType<typeof empireData>, { empty: false }>;
+
+const latestSave = (snaps: Snapshot[]) => snaps.findLast((s) => s.kind === 'save') ?? null;
+
+/** The all tab's last two panels: the event windows a save showed and what was chosen in them,
+ * and — a cheat, null while off — what the save has scheduled for us. */
+function eventPanels(snaps: Snapshot[], save: Snapshot | null) {
+	const data = getGameData();
+	const opts = display();
+	const f = save ? facts(save, data.scriptedTriggers, { shipKinds: data.shipKinds }) : null;
+	return {
+		eventsResolved: resolvedEvents(snaps, data, opts, f, save),
+		eventsUpcoming: opts.upcomingEvents ? upcomingEvents(data, f, save) : null,
+		eventSpoilers: opts.eventSpoilers
+	};
+}

@@ -296,7 +296,15 @@ elsewhere read as the frontier's trees (`resolve()`). A target is named only und
 rules (`targetLabel()`: us, an empire met by the name we know, a species living with us); the
 snapshot keeps ids, so `latest` names no one. A random trait draw (`trait_tag`) lists every
 candidate, negative ones red: the game leaves out what the species cannot take, and its tooltip
-names the trait drawn, so in game the hover is the last word.
+names the trait drawn, so in game the hover is the last word. The `all` tab ends with two panels
+(the user, 2026-11-29: the outcomes of a window that has fired are a spoiler, a reload shows them
+all; an event that sits in the save before it fires is a cheat): **Events resolved**
+(`resolvedEvents()`): each window a save caught open (`openEvents`, its `instance`) with the option
+chosen, named through `pickedOption()` from a later save's `eventPicks` (the newest `PICKS_KEPT` = 60
+windows' choices, READER 85), plus the count of choices after the first save read in windows no
+save caught; **Upcoming events** (`upcomingEvents()`, cheat `upcomingEvents`, absent when off): the
+save's `delayedEvents` (ours and our planets', not `sdash.*`), soonest first, with every tree
+shown.
 
 **Frontier tab** (`/frontier`; the situations tab until 2026-11-15 — renamed because situations and
 events are the game's own terms for one panel each, `/situations` redirects; `#lib/situations.ts` pure,

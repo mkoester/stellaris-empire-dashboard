@@ -137,6 +137,8 @@ const snap = (date: string, fingerprint: string, energy = 0): Snapshot => ({
 	storms: null,
 	eventChains: null,
 	openEvents: null,
+	delayedEvents: null,
+	eventPicks: null,
 	precursorIntel: null,
 	archives: null,
 	stationsSeen: null,
