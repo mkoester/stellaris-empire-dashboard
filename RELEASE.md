@@ -103,7 +103,9 @@ rewrite the clone's committer to the user's identity before the worktree pulls f
 
 A fix meant for both lines goes on `develop` as a commit of code and tests only: `CHANGELOG.md`
 and `AGENTS.md` differ between the lines, so they go in a commit of their own on each, and the
-cherry-pick (`-x`) applies cleanly. Check the patch beforehand on a copy, never in the worktree:
+cherry-pick (`-x`) applies cleanly. A cherry-pick that carries `CHANGELOG.md` anyway puts its
+entry under the line's last released version, which has no `Unreleased` section (the save-version
+note, 2026-11-29, also conflicting on imports the lines no longer share). Check the patch beforehand on a copy, never in the worktree:
 `git archive maint/<game X.Y>` into `$TMPDIR` with the worktree's `node_modules` symlinked in,
 `git apply`, then vitest and eslint. svelte-check fails in such a copy with hundreds of
 "Cannot find module './$types.js'" errors, which come from the copy, not the patch (the live-stream
