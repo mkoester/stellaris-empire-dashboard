@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ChoiceEvent from '#lib/ChoiceEvent.svelte';
 	import ContractMarks from '#lib/ContractMarks.svelte';
 	import OutcomeCell from '#lib/Outcome.svelte';
 	import Painted from '#lib/Painted.svelte';
@@ -913,7 +914,20 @@
 				{/if}
 			</Panel>
 
-			<Panel title="Events" note="The campaign's bigger events are in their own tab.">
+			<Panel
+				title="Events"
+				note="Open in the latest save: an event window waiting for your choice. The campaign's bigger events are in their own tab."
+			>
+				<div class="mb-2 flex flex-col gap-2">
+					{#each data.openEvents as e (e.id)}<ChoiceEvent
+							event={e}
+							spoilers={data.opts.eventSpoilers}
+						/>{:else}<p class="text-sm text-gray-500">
+							{data.latest.openEvents === null
+								? 'Not read from this save yet: it is read again on the next start.'
+								: 'No event window open in the latest save.'}
+						</p>{/each}
+				</div>
 				<a class="text-sm hover:underline" href={resolve('/events')}>→ events</a>
 			</Panel>
 		</div>

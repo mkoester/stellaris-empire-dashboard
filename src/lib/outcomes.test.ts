@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
 	branchLabels,
+	changesSpecies,
+	speciesChoices,
 	displayList,
 	effectText,
 	condHead,
@@ -536,5 +538,99 @@ describe('rewardBadges', () => {
 		expect(labels([ev([[{ t: 'leader' }], []])])).toEqual(['leader offered']);
 		expect(labels([ev([[{ t: 'leader' }]])])).toEqual(['leader granted']);
 		expect(labels([ev([[{ t: 'leader' }], []]), { t: 'leader' }])).toEqual(['leader granted']);
+	});
+});
+
+describe('species choices', () => {
+	// shaped like bio.3220 (Genetic Entertainment) and distar.3055 (Alien Box Opened), 4.6.1
+	const draw: OutcomeNode = {
+		t: 'trait_tag',
+		tag: 'necroid',
+		not: 'special',
+		traits: [
+			{ k: 'trait_brittle', name: 'Brittle', cost: -3 },
+			{ k: 'trait_shelled', name: 'Shelled', cost: 3 }
+		]
+	};
+	const genetic: OutcomeNode[] = [
+		{
+			t: 'event',
+			id: 'bio.3220',
+			title: 'Genetic Entertainment',
+			e: [],
+			o: [
+				{ name: 'Give us the necroid modification.', cond: true, e: [draw] },
+				{
+					name: 'We won’t change a species on your whim!',
+					cond: false,
+					e: [{ t: 'opinion', k: 'opinion_refused_fallen_empire_request', name: 'Refused Request' }]
+				}
+			]
+		}
+	];
+	const box = (id: string): OutcomeNode[] => [
+		{
+			t: 'event',
+			id,
+			title: 'Alien Box Opened',
+			e: [],
+			o: [
+				{
+					name: 'Use the red solution.',
+					cond: false,
+					e: [{ t: 'species', add: [{ k: 'trait_social_pheromones', name: 'Social Pheromones' }] }]
+				},
+				{ name: 'Sell them.', cond: false, e: [] }
+			]
+		}
+	];
+	const plain: OutcomeNode[] = [
+		{
+			t: 'event',
+			id: 'x.1',
+			title: 'Plain',
+			e: [],
+			o: [
+				{ name: 'a', cond: false, e: [{ t: 'species' }] }, // an older data DB: no traits named
+				{ name: 'b', cond: false, e: [] }
+			]
+		}
+	];
+
+	it('texts', () => {
+		expect(effectText(draw)).toBe('a random necroid trait (one of Brittle, Shelled)');
+		expect(
+			effectText({
+				t: 'species',
+				add: [{ k: 'trait_a', name: 'A' }],
+				remove: [{ k: 'trait_bad_b', name: null }]
+			})
+		).toBe('species traits +A, −bad b');
+		expect(effectText({ t: 'species' })).toBe('species modified');
+		expect(effectText({ t: 'opinion', k: 'o', name: 'Refused Request' })).toBe(
+			'opinion Refused Request'
+		);
+	});
+
+	it('a draw is random, and a risk with a negative trait among it', () => {
+		expect(markers([draw])).toEqual(['random', 'risk']);
+		expect(markers([{ ...draw, traits: [draw.traits[1]] }])).toEqual(['fixed']);
+	});
+
+	it('finds the events that change a species, one per title', () => {
+		expect(changesSpecies(genetic)).toBe(true);
+		expect(changesSpecies(box('distar.3055'))).toBe(true);
+		expect(changesSpecies(plain)).toBe(false);
+		expect(
+			speciesChoices({
+				'x.1': plain,
+				'distar.3055': box('distar.3055'),
+				'bio.3220': genetic,
+				'distar.3050': box('distar.3050')
+			})
+		).toEqual([
+			{ title: 'Alien Box Opened', ids: ['distar.3050', 'distar.3055'] },
+			{ title: 'Genetic Entertainment', ids: ['bio.3220'] }
+		]);
 	});
 });

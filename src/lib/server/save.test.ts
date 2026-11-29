@@ -116,6 +116,7 @@ const raw: RawSave = {
 	patronRelations: {},
 	exhibits: {},
 	ideologies: {},
+	playerEvents: [],
 	tenets: {},
 	aiIntel: [],
 	traderEnclaves: [],

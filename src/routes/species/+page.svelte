@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ChoiceEvent from '#lib/ChoiceEvent.svelte';
 	import Effects from '#lib/Effects.svelte';
 	import { pretty } from '#lib/format.ts';
 	import InfoPopup from '#lib/InfoPopup.svelte';
@@ -68,4 +69,17 @@
 			{/if}
 		</Panel>
 	{:else}<p class="text-sm text-gray-500">No species read yet.</p>{/each}
+	{#if data.choices.length}
+		<Panel
+			title="Choices that change a species"
+			collapse="species-choices"
+			note="Events whose options add, remove or draw a species trait, from the game files (with your mods). Each shows its options read against your empire: what it cannot get is greyed."
+		>
+			<div class="flex flex-col gap-3">
+				{#each [...data.choices].sort((a, b) => Number(b.open) - Number(a.open)) as c (c.id)}
+					<ChoiceEvent event={c} spoilers={data.eventSpoilers} variants={c.variants} />
+				{/each}
+			</div>
+		</Panel>
+	{/if}
 </div>

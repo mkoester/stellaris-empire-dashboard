@@ -41,7 +41,13 @@ export type OutcomeNode =
 	| ({ t: 'project'; sub?: OutcomeNode[] } & Named)
 	| ({ t: 'option' | 'deposit' | 'trait' | 'relic' | 'pc' | 'megastructure' } & Named)
 	| ({ t: 'specimen'; cat?: string } & Named) // cat: its category (`withSpecimens()`)
-	| { t: 'clear_deposits' | 'leader' | 'pops' | 'species' | 'kill_leader' | 'destroy' }
+	| { t: 'clear_deposits' | 'leader' | 'pops' | 'kill_leader' | 'destroy' }
+	// the traits `modify_species` adds and removes (data DBs since 2026-11-29; before: neither)
+	| { t: 'species'; add?: Named[]; remove?: Named[] }
+	// a random species trait with `tag`, not `not`, from `traits` (cost < 0: a negative one); the
+	// game leaves out what the species cannot take (data DBs since 2026-11-29)
+	| { t: 'trait_tag'; tag: string; not?: string; traits: (Named & { cost?: number })[] }
+	| ({ t: 'opinion' } & Named) // add_opinion_modifier, whoever's of whom
 	| { t: 'xp'; n: number }
 	| { t: 'fleet'; mine: boolean }
 	| { t: 'note'; text: string }
@@ -168,7 +174,7 @@ export const MARKERS: Record<Marker, { label: string; title: string; color: stri
 	risk: {
 		label: 'risk',
 		title:
-			'Can cost a leader, a ship or resources, or bring a fleet that is not yours (in some branch)',
+			'Can cost a leader, a ship or resources, give a negative trait, or bring a fleet that is not yours (in some branch)',
 		color: '#e34948'
 	}
 };
@@ -466,6 +472,10 @@ export function markers(tree: OutcomeNode[]): Marker[] {
 			case 'res':
 				if (n.n < 0) found.add('risk');
 				break;
+			case 'trait_tag': // drawn at random, possibly a negative trait
+				if (n.traits.length !== 1) found.add('random');
+				if (n.traits.some((t) => (t.cost ?? 0) < 0)) found.add('risk');
+				break;
 			default:
 				break;
 		}
@@ -590,6 +600,8 @@ export function branchLabels(b: Branch[]): string[] {
 
 const resource = (r: string) => pretty(r);
 const name = (n: Named) => n.name ?? pretty(n.k);
+// a species trait without its text: its key without `trait_`, as the species tab shows it
+const traitName = (n: Named) => n.name ?? pretty(n.k.replace(/^trait_/, ''));
 const pct = (p: number) => `${fmt(p * 100)} %`;
 const NO_MAX = 100000; // the game's "no maximum" for months of income
 
@@ -946,8 +958,17 @@ export function effectText(n: OutcomeNode, now?: Now | null): string | null {
 			return 'a new leader';
 		case 'pops':
 			return 'new pops';
-		case 'species':
-			return 'species modified';
+		case 'species': {
+			const parts = [
+				...(n.add ?? []).map((t) => `+${traitName(t)}`),
+				...(n.remove ?? []).map((t) => `−${traitName(t)}`)
+			];
+			return parts.length ? `species traits ${parts.join(', ')}` : 'species modified';
+		}
+		case 'trait_tag':
+			return `a random ${n.tag} trait${n.traits.length ? ` (one of ${n.traits.map(traitName).join(', ')})` : ''}`;
+		case 'opinion':
+			return `opinion ${name(n)}`;
 		case 'kill_leader':
 			return 'a leader dies';
 		case 'destroy':
@@ -1128,4 +1149,33 @@ export function outcomeText(
 	return lines.length > MAX_LINES + 1
 		? [...lines.slice(0, MAX_LINES), '  …'].join('\n')
 		: lines.join('\n');
+}
+
+/** Whether a choice event's tree changes a species in some option: a trait added or removed
+ * (`modify_species`) or drawn at random (`trait_tag`). */
+export function changesSpecies(tree: OutcomeNode[]): boolean {
+	const root = tree[0];
+	if (root?.t !== 'event') return false;
+	return root.o.some((o) =>
+		[...nodes(o.e)].some(
+			(n) => n.t === 'trait_tag' || (n.t === 'species' && !!(n.add?.length || n.remove?.length))
+		)
+	);
+}
+
+/** The choice events that change a species, one entry per title (the game repeats an event per
+ * variant: Synthesized Society five times), by title; `ids` in key order. */
+export function speciesChoices(
+	trees: Record<string, OutcomeNode[]>
+): { title: string; ids: string[] }[] {
+	const by = new Map<string, string[]>();
+	for (const [id, tree] of Object.entries(trees).sort(([a], [b]) => a.localeCompare(b))) {
+		if (!changesSpecies(tree)) continue;
+		const root = tree[0];
+		const title = (root.t === 'event' ? root.title : null) ?? id;
+		by.set(title, [...(by.get(title) ?? []), id]);
+	}
+	return [...by]
+		.map(([title, ids]) => ({ title, ids }))
+		.sort((a, b) => a.title.localeCompare(b.title));
 }

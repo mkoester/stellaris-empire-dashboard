@@ -100,6 +100,7 @@ const SNAPSHOT: Omit<Snapshot, 'kind' | 'campaign' | 'date' | 'fingerprint' | 'e
 	digSites: null,
 	storms: null,
 	eventChains: null,
+	openEvents: null,
 	precursorIntel: null,
 	archives: null,
 	ideologies: null,
