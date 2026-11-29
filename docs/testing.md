@@ -111,6 +111,27 @@ showed two queries. Measure the packaged path, not `vite dev`:
 country's start: it runs into the next country's block and reads their values (2026-10-24: a
 "lost" silo that was there all along) — bound the block by its braces, or use the snapshot.
 
+**Benchmarking save ingestion**: `node --experimental-strip-types scripts/bench-save-reading.mjs
+--saves <save games directory> [--workers 2,4]`. It runs the ordered sequential baseline and each
+worker count in a fresh Node process, parses all saves in the selected directory, serializes
+`record()` through one in-memory SQLite connection, and verifies matching snapshot hashes and node
+counts. Parsing runs in a bounded window that can cross campaign boundaries while commit order
+stays fixed; the report includes the maximum number of campaigns parsed at once. It separates
+read/parse work, serialized DB writes, head-campaign readiness, peak RSS and an injected live-save
+latency while a second campaign is catching up. It uses
+`NO_READING_DATA`: game-data extraction, per-campaign mod names and entry-event data are outside
+this parser benchmark. Use a stable copy of the save directory; a game can rotate autosaves while
+the benchmark runs, and files that change during a run make it fail.
+
+Observed 2026-11-29 on Node 26.13.1 with 16 logical CPUs, 127 saves across five campaigns:
+sequential runs took 204–276 s (head campaign ready in 168–228 s, peak RSS 746–774 MiB), two
+workers took 139 s (head ready in 114 s, 1,438 MiB), and four took 85 s (head ready in 70 s,
+2,363 MiB). The baseline varied substantially between runs. Snapshot hashes matched and all modes
+recorded 126 nodes; workers reached two and three simultaneous campaigns respectively. The
+injected live-save latency was 4.16 s sequential, 2.96 s with two workers and 3.37 s with four.
+SQLite writes took 2–3 s, so save parsing is the main cost. Parallel parsing is useful for a large
+backfill, with a substantial memory cost; this benchmark does not choose a production worker count.
+
 **The current throwaway game** (2026-10-24): `yorphianextractorate_888024433` (Machine
 Intelligence, Shroud-Forged; companion mod 0.5.0). Holds: console stockpiles, a planet and a
 starbase Resource Silo, Construction Templates, Mega-Engineering, the galactic market founded from
