@@ -316,7 +316,11 @@ and technology categories too (`INTEL_LEVELS`, 00_intel_levels.txt: both move to
 members agree to federation laws", and laws as goals). **Our federation** (`Snapshot.federation`,
 READER 86): type, level and experience to the next (data DB `federation_type_perk.experience`),
 cohesion, president and succession, voting (one per member or diplomatic weight), envoys,
-associates, perks. **Members**: votes, personality, Relations (`relation_current`, which the game
+associates, perks. Our federation and Members sit left, the laws right, in two
+panels side by side where there is room (`Laws`, and from War Declaration on `Laws: votes and
+treaties`; split at the middle where a version lacks that category). The level shows a bar over
+this level's XP span, the monthly gain (≈ cohesion × `FEDERATION_COHESION_TO_XP`) and the
+estimated date of the next level. **Members**: votes, personality, Relations (`relation_current`, which the game
 shows as Relations; their opinion of us is not in the save, `docs/open-points.md`); a subject of a member votes with
 it. **Laws**, per category (data DB `federation_law`, the game's order): in force, can be proposed,
 category on cooldown until (the federation's `timed_modifier`

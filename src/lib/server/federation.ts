@@ -2,6 +2,7 @@ import { OFFER_ACTION, offer, type Offer, type OfferKind } from '#lib/federation
 import {
 	federationScope,
 	lawStatuses,
+	levelChange,
 	voterScope,
 	type FederationPlan,
 	type LawStatus
@@ -17,6 +18,7 @@ import {
 	type Voter
 } from '#lib/federationVotes.ts';
 import { aiFacts, facts } from '#lib/government.ts';
+import { addGameDays } from '#lib/series.ts';
 import { evaluate, type Facts } from '#lib/triggers.ts';
 import type { DiploCountry, Federation, GameData, Snapshot } from '#lib/types.ts';
 
@@ -64,6 +66,13 @@ export type FederationView = {
 	federation: Federation | null;
 	typeName: string | null;
 	nextLevel: { level: number; experience: number } | null; // XP the next level needs
+	// the level bar: this level's XP span, the monthly gain at today's cohesion, when it changes
+	xp: {
+		floor: number;
+		next: number | null;
+		perMonth: number | null;
+		eta: { date: string; level: number } | null;
+	} | null;
 	perks: { key: string; name: string; level: number }[];
 	members: MemberRow[];
 	categories: CategoryRow[];
@@ -168,6 +177,7 @@ export function federationView(s: Snapshot, data: GameData): FederationView {
 			federation: null,
 			typeName: null,
 			nextLevel: null,
+			xp: null,
 			perks: [],
 			members: [],
 			categories: [],
@@ -257,6 +267,8 @@ export function federationView(s: Snapshot, data: GameData): FederationView {
 
 	const t = fd.types[fed.type];
 	const next = t?.levels.find((l) => l.level === fed.level);
+	const toXp = data.defines.FEDERATION_COHESION_TO_XP;
+	const step = t && toXp !== undefined ? levelChange(fed, t.levels, toXp) : null;
 	return {
 		federation: fed,
 		typeName: t?.name ?? fed.type,
@@ -264,6 +276,12 @@ export function federationView(s: Snapshot, data: GameData): FederationView {
 			next?.experience != null && t?.levels.some((l) => l.level === fed.level + 1)
 				? { level: fed.level + 1, experience: next.experience }
 				: null,
+		xp: {
+			floor: t?.levels.find((l) => l.level === fed.level - 1)?.experience ?? 0,
+			next: next?.experience ?? null,
+			perMonth: toXp === undefined ? null : fed.cohesion * toXp,
+			eta: step ? { date: addGameDays(s.date, step.months * 30), level: step.level } : null
+		},
 		perks: fed.perks.map((key) => ({
 			key,
 			name: fd.perks[key]?.name ?? key,
