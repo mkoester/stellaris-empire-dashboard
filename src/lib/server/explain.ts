@@ -18,6 +18,16 @@ export type Explanations = Record<string, Explanation & CardVariants>;
 export const traitCost = (cost: number) =>
 	`${cost > 0 ? 'costs' : 'gives'} ${Math.abs(cost)} trait point${Math.abs(cost) === 1 ? '' : 's'}`;
 
+/** A relic passive's condition, as the extractor writes it ("is_machine_empire = yes", parts
+ * joined by ", "), as a trigger; null where it is more than such tests (an OR, a NOT): kept. */
+export function relicCondition(text: string | null): Trigger | null {
+	if (!text) return null;
+	const parts = text.split(', ').map((p) => /^(\w+) = (\w+)$/.exec(p));
+	if (parts.some((m) => !m)) return null;
+	const leaves = parts.map((m) => ({ leaf: m![1], value: m![2] }));
+	return leaves.length === 1 ? leaves[0] : { op: 'and', args: leaves };
+}
+
 export function loadExplanations(file: string): Explanations {
 	const db = new DatabaseSync(file, { readOnly: true });
 	try {
@@ -285,6 +295,68 @@ export function loadExplanations(file: string): Explanations {
 						: [])
 				]
 			};
+		}
+
+		// Relics (extractor 0.1.29, table `relic`): `relic:<key>`, every relic, not only a
+		// precursor's — an event's reward (C.A.R.E.'s Defragmentor). Its passives by condition on
+		// the empire (`modifiersWhen`), its triumph as `after`.
+		if (rows("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'relic'").length) {
+			const passive = new Map<string, { modifiers: Modifier[]; when: Trigger | null }[]>();
+			for (const r of rows<{ owner: string; key: string; value: number; cond: string | null }>(
+				'SELECT relic_key AS owner, modifier_key AS key, modifier_value AS value, condition AS cond FROM relic_modifier ORDER BY sort_order'
+			)) {
+				const groups = passive.get(r.owner) ?? passive.set(r.owner, []).get(r.owner)!;
+				const when = relicCondition(r.cond);
+				const g = groups.find((x) => JSON.stringify(x.when) === JSON.stringify(when));
+				if (g) g.modifiers.push(modifier(r.key, r.value));
+				else groups.push({ modifiers: [modifier(r.key, r.value)], when });
+			}
+			const active = grouped(
+				'SELECT relic_key AS owner, modifier_key AS key, modifier_value AS value FROM relic_active_modifier ORDER BY sort_order'
+			);
+			const texts = new Map<string, string[]>();
+			for (const r of rows<{ owner: string; text: string; cond: string | null }>(
+				'SELECT relic_key AS owner, text, condition AS cond FROM relic_passive_text ORDER BY sort_order'
+			))
+				texts.set(r.owner, [
+					...(texts.get(r.owner) ?? []),
+					r.cond ? `${r.text} (if ${r.cond})` : r.text
+				]);
+			for (const r of rows<{
+				key: string;
+				name: string | null;
+				description: string | null;
+				active_effect: string | null;
+				active_detail: string | null;
+				triumph_cooldown_days: number | null;
+			}>(
+				'SELECT key, name, description, active_effect, active_detail, triumph_cooldown_days FROM relic'
+			)) {
+				const groups = passive.get(r.key);
+				const triumph = active.get(r.key) ?? [];
+				const days = r.triumph_cooldown_days;
+				out[`relic:${r.key}`] = {
+					title: r.name ?? pretty(r.key),
+					description: r.description,
+					modifiers: groups?.flatMap((g) => g.modifiers) ?? [],
+					...(groups?.some((g) => g.when) ? { modifiersWhen: groups } : {}),
+					text: [...(texts.get(r.key) ?? []), r.active_effect].filter(Boolean).join('\n') || null,
+					...(triumph.length
+						? {
+								after: {
+									label: `Triumph${r.active_detail ? ` (${r.active_detail.replace(/\.$/, '').toLowerCase()})` : ''}`,
+									modifiers: triumph
+								}
+							}
+						: {}),
+					facts: [
+						'relic',
+						...(days
+							? [`triumph cooldown ${days % 360 ? `${days} days` : `${days / 360} years`}`]
+							: [])
+					]
+				};
+			}
 		}
 
 		// Buildings: what they cost, use and make, their jobs, their modifiers (planet-wide unless

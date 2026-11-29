@@ -26,6 +26,8 @@ import {
 	segments,
 	techFlags,
 	techMarkFlags,
+	sameWindows,
+	withEvents,
 	withProjects,
 	withSpecimens,
 	type Now,
@@ -122,6 +124,99 @@ describe('withProjects', () => {
 		const loop: OutcomeNode[] = [{ t: 'project', k: 'A', name: null }];
 		const [a] = withProjects(loop, { A: loop });
 		expect(a.t === 'project' && a.sub?.[0].t === 'project' && a.sub[0].sub).toBeUndefined();
+	});
+});
+
+// C.A.R.E. (ancrel.2062, data DB of 2026-11-29, shortened): option b's follow-up windows, inlined
+// by the extractor; a choice leading to a choice is a ref to that one's row
+const care: OutcomeNode[] = [
+	{
+		t: 'event',
+		id: 'ancrel.2064',
+		title: 'The C.A.R.E Interactive Interface',
+		e: [],
+		o: [
+			{
+				name: 'Crew, dismantle that machine!',
+				cond: false,
+				e: [
+					{ t: 'res', r: 'influence', n: 100 },
+					{ t: 'owner', to: 'other' },
+					{ t: 'building', k: 'building_machine_capital', name: 'Administrative Array' },
+					{ t: 'hostile' },
+					{ t: 'army', mine: false, n: 6 }
+				]
+			}
+		]
+	}
+];
+
+describe('withEvents', () => {
+	const ref = (id: string): OutcomeNode => ({ t: 'ref', id, title: null });
+	const choice = (id: string, e: OutcomeNode[]): OutcomeNode[] => [
+		{ t: 'event', id, title: id, e: [], o: [{ name: 'a', cond: false, e }] }
+	];
+	it('puts in the row of a ref, not past the depth or round a loop', () => {
+		const rows = { 'x.1': choice('x.1', [ref('x.2')]), 'x.2': choice('x.2', [ref('x.1')]) };
+		const [a] = withEvents([ref('x.1')], rows, 5);
+		expect(a.t === 'event' && a.id).toBe('x.1');
+		const b = a.t === 'event' ? a.o[0].e[0] : null;
+		expect(b?.t === 'event' && b.id).toBe('x.2');
+		// x.1 again: seen higher up
+		expect(b?.t === 'event' ? b.o[0].e[0] : null).toEqual(ref('x.1'));
+		expect(withEvents([ref('x.1')], rows, 0)).toEqual([ref('x.1')]);
+		// no row, or a shared side event: stays
+		expect(withEvents([ref('y.1')], rows)).toEqual([ref('y.1')]);
+		const shared: OutcomeNode = { t: 'ref', id: 'x.1', title: null, shared: true };
+		expect(withEvents([shared], rows)).toEqual([shared]);
+	});
+});
+
+describe('sameWindows', () => {
+	const win = (title: string, e: OutcomeNode[], extra = {}): OutcomeNode => ({
+		t: 'event',
+		id: title,
+		title,
+		e: [],
+		o: [{ name: 'OK', cond: false, e }],
+		...extra
+	});
+	it('folds a window repeating the one before it, not one with a delay or another title', () => {
+		const xp: OutcomeNode = { t: 'xp', n: 1 };
+		const [root] = sameWindows([win('C.A.R.E', [win('C.A.R.E', [xp])])]);
+		expect(root.t === 'event' && root.o[0].e).toEqual([xp]);
+		const kept = [win('C.A.R.E', [win('C.A.R.E', [xp], { delay: 400 }), win('Other', [xp])])];
+		expect(sameWindows(kept)).toEqual(kept);
+	});
+});
+
+describe('the world an outcome changes', () => {
+	it('texts, popups and the risk', () => {
+		const o = care[0].t === 'event' ? care[0].o[0].e : [];
+		expect(o.map((n) => effectText(n))).toEqual([
+			'+100 influence',
+			'it goes to another empire',
+			'building Administrative Array',
+			'turns hostile',
+			'6 armies (not yours)'
+		]);
+		expect(effectRef(o[2])).toBe('building:building_machine_capital');
+		expect(effectRef({ t: 'relic', k: 'r_the_defragmentor', name: 'The Defragmentor' })).toBe(
+			'relic:r_the_defragmentor'
+		);
+		expect(markers(care)).toEqual(['fixed', 'risk']);
+		expect(effectText({ t: 'modifier', k: 'm', name: 'Unrest', remove: true })).toBe(
+			'modifier Unrest removed'
+		);
+		expect(effectText({ t: 'government' })).toBe('the government changes at random');
+	});
+	it('what is removed is no reward', () => {
+		const badges = rewardBadges([
+			{ t: 'trait', k: 'trait_x', name: 'X', remove: true },
+			{ t: 'modifier', k: 'm', name: 'M', remove: true },
+			{ t: 'owner', to: 'us' }
+		]).map((b) => b.label);
+		expect(badges).toEqual(['a planet becomes yours']);
 	});
 });
 
