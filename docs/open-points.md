@@ -286,14 +286,24 @@ screen, trade calibration, stored research, releases).
   first intel drop (lost embassy or pact), whether the tab marks its facts "unverified since".
   Federations, first seen 2026-11-22 (Roaming Cybergang, 2227–2234), read since READER 86: the
   save shape is in `save-format.md`.
-- **Federation votes** (the federation tab, ≈ from the files only): in a throwaway game with a
-  federation of two or three AI members, propose a law and compare each voter's acceptance in the
-  game's federation view with the tab's terms and verdict — whether the threshold is 50 on the
-  weight plus a quarter of the cohesion, whether opinion of the proposer counts, what a favour adds
-  (+5 assumed), how a tie ends, whether subjects vote with their overlord. Also: which `relative_power`
-  step the game gives against the tab's, how the 180-day resubmit delay shows in the save, and an
-  invite's acceptance tooltip against the Offers terms (shared threat, conqueror difference and
-  crisis not counted).
+- **Federation votes** (the federation tab): the per-member number is confirmed (2026-11-29,
+  `docs/tabs-galaxy.md` "Federation tab"). Still open: what a favour adds (+5 assumed; the vote
+  dialog's favour buttons), how a tie ends, whether subjects vote with their overlord, a real vote's
+  outcome against the tab's, the 180-day resubmit delay in the save, and an invite's acceptance
+  tooltip against the Offers terms (shared threat, conqueror difference and crisis not counted).
+  `relative_power`: the game rates fleet, economy and tech each on its own (Slerpanoran Hegemony
+  against us: Equivalent, Pathetic, Inferior — economy 846 vs 2008 Pathetic, tech 780 vs 2020 only
+  Inferior, so not one ratio threshold); the laws' combined step is shown nowhere, and the tab's
+  "equivalent" (1.47×) agreed with the −24 (no "Is less powerful" +25).
+- **Opinion is not `relation_current`** (2026-11-29, screenshot `screenshot_2026-11-29_18-25-34`):
+  the game's tooltip shows "Relations: Positive Relations (+702)" — `relation_current` — and
+  "Their Opinion of Us: +364", the sum of the relation's `modifier` values (269.6 in the save) and
+  engine terms the save does not hold (Trust +100, Infidel Unbelievers −100, Mutual Rivals +50,
+  Federation +50, Mutual Threats +5, Xenophile Diplomacy +10, Materialist Fools −20). Every
+  "opinion" the dashboard shows or weighs is `relation_current` (`save/country.ts`,
+  `save/diplomacy.ts`, `world.ts`): the contacts and diplomacy tabs, pact acceptance (whose sum ran
+  far above the game's, open-checks 10), the GalCom opinion factor. Federation law votes do not
+  use it.
 - **Diplomacy tab, ethics**: check the chips against the game's contacts screen (ethics column)
   for two or three empires, and `federation fit` against a real federation's cohesion tooltip
   ("Opposing ethics(N)", the defines' lines) — how a fanatic ethic and a gestalt count.

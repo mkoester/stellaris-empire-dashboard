@@ -68,6 +68,7 @@ export type Facts = {
 	modifiers?: string[] | null; // timed modifiers in this scope (`has_modifier`)
 	federationLeader?: boolean | null; // `is_federation_leader`: the president
 	aiPersonality?: string | null;
+	subjectCount?: number | null; // `subjects`: how many subjects the empire has
 	// `relative_power = { who = <scope> value … }`: the step of that scope's empire against this one
 	relativePower?: Record<string, string | null>;
 	// the scopes a dotted leaf opens (`from.has_ai_personality`, `federation.federation_cohesion`)
@@ -162,6 +163,8 @@ function leaf(name: string, value: string, f: Facts): boolean | null {
 			return has(f.modifiers ?? null);
 		case 'is_federation_leader':
 			return yes(f.federationLeader ?? null);
+		case 'subjects':
+			return f.subjectCount == null ? null : f.subjectCount === Number(value);
 		case 'has_ai_personality':
 			return f.aiPersonality == null ? null : f.aiPersonality === value;
 		case 'is_subject':
@@ -250,13 +253,15 @@ function compare(name: string, cmp: string, value: number, f: Facts): boolean | 
 				? (f.perks?.length ?? null)
 				: name === 'num_tradition_categories'
 					? (f.traditions?.filter((t) => t.endsWith('_adopt')).length ?? null)
-					: name === 'federation_cohesion'
-						? (f.federationCohesion ?? null)
-						: name === 'federation_cohesion_growth'
-							? (f.federationCohesionGrowth ?? null)
-							: name === 'federation_level'
-								? (f.federationLevel ?? null)
-								: null;
+					: name === 'subjects'
+						? (f.subjectCount ?? null)
+						: name === 'federation_cohesion'
+							? (f.federationCohesion ?? null)
+							: name === 'federation_cohesion_growth'
+								? (f.federationCohesionGrowth ?? null)
+								: name === 'federation_level'
+									? (f.federationLevel ?? null)
+									: null;
 	return n === null ? null : ordered(n, cmp, value);
 }
 

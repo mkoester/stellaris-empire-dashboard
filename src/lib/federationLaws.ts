@@ -46,6 +46,7 @@ export function voterScope(
 		president: boolean;
 		personality: string | null;
 		subject: boolean;
+		subjects: number | null; // how many subjects it has
 		fromStep: string | null; // relative_power of the proposer against it
 	},
 	federation: Facts,
@@ -57,6 +58,7 @@ export function voterScope(
 		federationLeader: o.president,
 		aiPersonality: o.personality,
 		subject: o.subject,
+		subjectCount: o.subjects,
 		relativePower: { from: o.fromStep },
 		scopes: { federation, from: proposer }
 	};
