@@ -347,10 +347,28 @@ passes on a majority of the votes, ours counted for; a tie fails (≈). Costs: t
 is not in the save: `federation_cohesion_growth` conditions read as unknown. Roaming Cybergang
 2243.08.02 (our Research Cooperative, level 1, cohesion 100, one AI member): Low centralization not
 possible (level 1), its vote ≈ for (26 + 50 at cohesion ≥ 99 + 25); succession term on cooldown
-until 2248.05.07. **Offers** (the `federationAdvice` spoiler, `intel`: the game shows an empire's
-acceptance only when you open the offer): every regular empire we talk to that is in no
-federation (invite into ours; from outside one, form one with it) or in one we are not in (ask to
-join), ranked by the sum of the action's base (−50), the scripted `ai_acceptance` (ideology) and
+until 2248.05.07. **Presidency** row (the user's ask 2026-11-29): last change, next ≈ (a term of
+n years of 360 days from `last_succession_date`, `nextPresident()`) in months, and to whom where
+the law says; the level ETA in months too. **Envoys**: the leaders the federation's `envoy` lists
+(READER 88; class `official`, `assignment=federation` — the game's Envoy assignment), ours by
+name, each worth `FEDERATION_ENVOY_BASE_EFFECT` (1) cohesion a month before traits (extracted from
+2026-11-29: "?" with an older data DB) plus the envoy-scope perks. **Associates**: by name, each
+with how it would take an invite. **Candidates** (`#lib/federationCandidates.ts` pure; the user's
+ask 2026-11-29): a sortable table of every regular empire we talk to, faded where both offers are
+surely impossible, "hide those we surely cannot offer anything" (per browser,
+`federation-hide-unavailable`; a ? never hides). What a row shows follows our intel on it
+(`common/intel_categories`): authority and ethics from intel 10, federation and overlord from 20,
+systems (the history map's owners), colonies and each area's strength as the game words it
+(Pathetic … Overwhelming, theirs against ours, `RELATIVE_POWER_*`) from 30; its ideology where we
+know that ideology and have government intel, or with `ideologiesAll`. The new cheat
+`federationNumbers` (`intel`) shows power, pops and sprawl as numbers (CountryInfo `size`, READER
+88; `pageLatest()` keeps it off every page). An empire's standing decides first: in a federation,
+a member's subject (only its overlord invites it) or someone else's; then the action's
+`possible`. **Association** (`action_offer_federation_association_status`: base −50, no scripted
+acceptance, 20 trust or good opinion) is weighed by the same engine terms. **Acceptance** (the
+`federationAdvice` spoiler, `intel`: the game shows an empire's
+acceptance only when you open the offer; without it only what diplomacy intel shows of the
+standing): invite into ours; from outside one, form one with it or ask to join, ranked by the sum of the action's base (−50), the scripted `ai_acceptance` (ideology) and
 the engine's terms from `FEDERATION_ACCEPTANCE_*` — their opinion of us × 0.1, attitude (+30 / 0 /
 −50, data DB `attitude.alliance`/`coexist`), shared rivals × 10 (both sides' `is_rival`),
 relative strength 5 per 1× we are stronger (capped at ±20, ≈), border distance × −0.1; forming,

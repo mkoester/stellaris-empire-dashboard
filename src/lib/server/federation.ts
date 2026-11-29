@@ -3,6 +3,7 @@ import {
 	federationScope,
 	lawStatuses,
 	levelChange,
+	nextPresident,
 	voterScope,
 	type FederationPlan,
 	type LawStatus
@@ -19,10 +20,23 @@ import {
 } from '#lib/federationVotes.ts';
 import { aiFacts, facts } from '#lib/government.ts';
 import { totalEffects, type EffectTotal } from '#lib/effects.ts';
-import { ourPerkSources, perkRows, type PerkRow } from '#lib/federationPerks.ts';
+import { ourPerkSources, perkRows, type PerkGroup, type PerkRow } from '#lib/federationPerks.ts';
+import {
+	AREAS,
+	areaStep,
+	associateChance,
+	inviteChance,
+	knows,
+	surelyUnavailable,
+	type Area,
+	type Chance,
+	type Standing
+} from '#lib/federationCandidates.ts';
+import { knownIds } from '#lib/ideologies.ts';
+import { toDays } from '#lib/events.ts';
 import { addGameDays } from '#lib/series.ts';
 import { evaluate, type Facts } from '#lib/triggers.ts';
-import type { DiploCountry, Federation, GameData, Snapshot } from '#lib/types.ts';
+import type { AiIntel, DiploCountry, Federation, GameData, Snapshot } from '#lib/types.ts';
 
 // The federation tab's reading of a snapshot: our federation, its members, each law with where it
 // stands and how the members would vote, and what the empires we talk to would say to a
@@ -54,13 +68,31 @@ export type CategoryRow = {
 	laws: LawRow[];
 };
 
-export type OfferRow = {
+/** One empire we talk to: what we could offer it and, as far as our intel goes, what it is.
+ * `null`: our intel does not show it; `undefined` (federation, overlord): no diplomacy intel. */
+export type CandidateRow = {
 	id: number;
 	name: string;
-	kind: OfferKind;
-	federation: string | null; // join: theirs
-	offer: Offer;
+	intel: number;
+	kind: OfferKind; // the first offer: invite into ours, form one with it, or ask to join its
+	authority: string | null;
+	ethics: string[] | null;
+	ideology: string | null;
+	federation: string | null | undefined;
+	associate: 'ours' | 'other' | null | undefined;
+	overlord: Standing['overlord'] | undefined;
+	systems: number | null;
+	colonies: number | null;
+	pops: number | null; // cheat
+	sprawl: number | null; // cheat
+	steps: Record<Area, string | null>; // their power against ours, as the game words it
+	power: Power | null; // cheat
+	first: Chance;
+	association: Chance;
+	unavailable: boolean; // sure: every offer that applies is impossible
 };
+
+export const ASSOCIATE_ACTION = 'action_offer_federation_association_status';
 
 export type TypeRow = { key: string; name: string; allowed: boolean | null; ours: boolean };
 
@@ -73,13 +105,20 @@ export type FederationView = {
 		floor: number;
 		next: number | null;
 		perMonth: number | null;
-		eta: { date: string; level: number } | null;
+		eta: { date: string; level: number; months: number } | null;
 	} | null;
 	perks: PerkRow[];
 	perkEffects: EffectTotal[]; // what of them applies to us
 	members: MemberRow[];
 	categories: CategoryRow[];
-	offers: OfferRow[];
+	candidates: CandidateRow[];
+	// when the presidency changes next (≈, `nextPresident()`), and to whom where the law says
+	presidency: { date: string; months: number; to: string | null } | null;
+	// the leaders assigned to it as envoys: ours by name; what each brings
+	envoys: { name: string; ours: boolean }[];
+	envoyEffect: { cohesion: number | null; perks: PerkGroup[] };
+	// our associates, each with how it would take an invitation (as on the candidates)
+	associates: { id: number; name: string; invite: Chance | null }[];
 	types: TypeRow[];
 	rules: VoteRules | null;
 	dataReady: boolean; // the data DB weighs laws (extractor 2026-11-29)
@@ -91,7 +130,15 @@ const rivalsOf = (d: DiploCountry | undefined) =>
 		(d?.relations ?? []).filter((r) => r.agreements.includes('is_rival')).map((r) => r.countryId)
 	);
 
-export function federationView(s: Snapshot, data: GameData): FederationView {
+/** What the cheats open on the candidates: exact numbers (`federationNumbers`), every ideology's
+ * adopters (`ideologiesAll`). */
+export type CandidateCheats = { size: boolean; ideologies: boolean };
+
+export function federationView(
+	s: Snapshot,
+	data: GameData,
+	numbers: CandidateCheats = { size: false, ideologies: false }
+): FederationView {
 	const fd = data.federations;
 	const fed = s.federation ?? null;
 	const self = s.countryId ?? -1;
@@ -126,54 +173,110 @@ export function federationView(s: Snapshot, data: GameData): FederationView {
 		ours: fed?.type === key
 	}));
 
-	// --- offers to the empires we talk to ---
-	const offers: OfferRow[] = (s.aiIntel ?? []).flatMap((a) => {
-		const c = info.get(a.countryId);
-		const d = diplo.get(a.countryId);
-		if (!c || c.type !== 'default' || fed?.members.includes(a.countryId)) return [];
-		const theirFed = d?.federation ?? null;
-		const kind: OfferKind | null = fed
-			? theirFed === null && !d?.associate
-				? 'invite'
-				: null
-			: theirFed !== null
-				? 'join'
-				: 'form';
-		if (!kind) return [];
+	// --- every empire we talk to: what we could offer it, and what we know of it ---
+	const intelOf = new Map((s.intel ?? []).map((x) => [x.countryId, x.intel]));
+	const systemsOf = new Map<number, number>();
+	for (const [, owner] of s.history?.owners ?? [])
+		systemsOf.set(owner, (systemsOf.get(owner) ?? 0) + 1);
+	const known = s.ideologies ? knownIds(s.ideologies, self) : new Set<number>();
+	const ideologyOf = (id: number) =>
+		s.ideologies?.ideologies.find((i) => i.adopters.includes(id)) ?? null;
+	const offerTo = (
+		kind: OfferKind,
+		action: string,
+		a: AiIntel,
+		d: DiploCountry | undefined
+	): Offer => {
 		const theirRivals = rivalsOf(d);
 		const shared = d ? [...ourRivals].filter((r) => theirRivals.has(r)).length : null;
-		const me = identity(a.countryId) as Facts;
 		const rel = relation.get(a.countryId);
+		return offer(
+			kind,
+			{
+				ai: a,
+				identity: {
+					...(identity(a.countryId) as Facts),
+					aiPersonality: a.personality,
+					federation: (d?.federation ?? null) !== null,
+					scopes: { from: { ...ours, federation: fed !== null } }
+				},
+				borderRange: rel ? rel.borderRange : undefined,
+				sharedRivals: shared,
+				power: powerOf(d)
+			},
+			{ power: ourPower },
+			data,
+			fd.actions[action],
+			pr,
+			kind === 'form' ? (fd.types.default_federation?.aiWeight ?? null) : null
+		);
+	};
+	const candidates: CandidateRow[] = (s.aiIntel ?? []).flatMap((a) => {
+		const id = a.countryId;
+		const c = info.get(id);
+		const d = diplo.get(id);
+		if (!c || c.type !== 'default' || fed?.members.includes(id)) return [];
+		if (!relation.get(id)?.communications) return [];
+		const intel = Math.round(intelOf.get(id) ?? 0);
+		const theirFed = d?.federation ?? null;
+		const lord = d?.overlord ?? null;
+		const standing: Standing = {
+			ourFederation: fed !== null,
+			federation: theirFed,
+			associateOf: d?.associate == null ? null : d.associate === fed?.id ? 'ours' : 'other',
+			overlord:
+				lord === null
+					? null
+					: {
+							name: nameOf(lord),
+							member: fed?.members.includes(lord) ?? false,
+							us: lord === self
+						}
+		};
+		const kind: OfferKind = fed ? 'invite' : theirFed !== null ? 'join' : 'form';
+		const firstOffer = offerTo(kind, OFFER_ACTION[kind], a, d);
+		const first: Chance =
+			kind === 'join'
+				? { applies: true, possible: firstOffer.possible, why: null, offer: firstOffer }
+				: inviteChance(standing, firstOffer);
+		const association = associateChance(standing, offerTo('invite', ASSOCIATE_ACTION, a, d));
+		const gov = knows(intel, 'government');
+		const dip = knows(intel, 'diplomacy');
+		const eco = knows(intel, 'economy');
+		const ideology = ideologyOf(id);
+		const p = powerOf(d);
 		return [
 			{
-				id: a.countryId,
+				id,
 				name: c.name,
+				intel,
 				kind,
-				federation: kind === 'join' ? theirFed : null,
-				offer: offer(
-					kind,
-					{
-						ai: a,
-						identity: {
-							...me,
-							aiPersonality: a.personality,
-							federation: theirFed !== null,
-							scopes: { from: { ...ours, federation: fed !== null } }
-						},
-						borderRange: rel ? rel.borderRange : undefined,
-						sharedRivals: shared,
-						power: powerOf(d)
-					},
-					{ power: ourPower },
-					data,
-					fd.actions[OFFER_ACTION[kind]],
-					pr,
-					kind === 'form' ? (fd.types.default_federation?.aiWeight ?? null) : null
-				)
+				authority: gov ? c.authority : null,
+				ethics: gov ? c.ethics : null,
+				ideology:
+					ideology && (numbers.ideologies || (gov && known.has(ideology.id)))
+						? ideology.name
+						: null,
+				federation: dip ? theirFed : undefined,
+				associate: dip ? standing.associateOf : undefined,
+				overlord: dip ? standing.overlord : undefined,
+				systems: eco || numbers.size ? (systemsOf.get(id) ?? 0) : null,
+				colonies: eco || numbers.size ? (c.size?.colonies ?? null) : null,
+				pops: numbers.size ? (c.size?.pops ?? null) : null,
+				sprawl: numbers.size ? (c.size?.empireSize ?? null) : null,
+				steps: Object.fromEntries(
+					AREAS.map((x) => [x, eco || numbers.size ? areaStep(p, ourPower, pr, x) : null])
+				) as Record<Area, string | null>,
+				power: numbers.size ? p : null,
+				first,
+				association,
+				unavailable: surelyUnavailable([first, association])
 			}
 		];
 	});
-	offers.sort((x, y) => y.offer.total - x.offer.total);
+	candidates.sort(
+		(x, y) => (y.first.offer?.total ?? -Infinity) - (x.first.offer?.total ?? -Infinity)
+	);
 
 	if (!fed)
 		return {
@@ -185,7 +288,11 @@ export function federationView(s: Snapshot, data: GameData): FederationView {
 			perkEffects: [],
 			members: [],
 			categories: [],
-			offers,
+			candidates,
+			presidency: null,
+			envoys: [],
+			envoyEffect: { cohesion: null, perks: [] },
+			associates: [],
 			types,
 			rules,
 			dataReady: Object.values(fd.laws).some((l) => l.aiWeight !== null)
@@ -284,7 +391,13 @@ export function federationView(s: Snapshot, data: GameData): FederationView {
 			floor: t?.levels.find((l) => l.level === fed.level - 1)?.experience ?? 0,
 			next: next?.experience ?? null,
 			perMonth: toXp === undefined ? null : fed.cohesion * toXp,
-			eta: step ? { date: addGameDays(s.date, step.months * 30), level: step.level } : null
+			eta: step
+				? {
+						date: addGameDays(s.date, step.months * 30),
+						level: step.level,
+						months: Math.ceil(step.months)
+					}
+				: null
 		},
 		perks: perkRows(
 			fed.perks,
@@ -294,7 +407,32 @@ export function federationView(s: Snapshot, data: GameData): FederationView {
 		perkEffects: totalEffects(ourPerkSources(fed.perks, fd.perks, fed.president === self, ours)),
 		members,
 		categories,
-		offers,
+		candidates,
+		envoys: (fed.envoyIds ?? []).map((id) => {
+			const l = (s.leaderList ?? []).find((x) => x.id === id);
+			return l ? { name: l.name, ours: true } : { name: 'another member’s envoy', ours: false };
+		}),
+		envoyEffect: {
+			cohesion: data.defines.FEDERATION_ENVOY_BASE_EFFECT ?? null,
+			perks: perkRows(fed.perks, fd.perks, () => 0).flatMap((r) =>
+				r.groups.filter((g) => g.scope === 'envoy')
+			)
+		},
+		associates: fed.associates.map((id) => ({
+			id,
+			name: nameOf(id),
+			invite: candidates.find((c) => c.id === id)?.first ?? null
+		})),
+		presidency: (() => {
+			const n = nextPresident(fed);
+			return n
+				? {
+						date: n.date,
+						months: Math.max(0, Math.round((toDays(n.date) - toDays(s.date)) / 30)),
+						to: n.next === null ? null : nameOf(n.next)
+					}
+				: null;
+		})(),
 		types,
 		rules,
 		dataReady: Object.values(fd.laws).some((l) => l.aiWeight !== null)
@@ -328,7 +466,11 @@ export function federationPlan(v: FederationView, advice: boolean): FederationPl
 			)
 		),
 		offers: advice
-			? Object.fromEntries(v.offers.map((o) => [o.id, { total: o.offer.total, kind: o.kind }]))
+			? Object.fromEntries(
+					v.candidates.flatMap((c) =>
+						c.first.offer ? [[c.id, { total: c.first.offer.total, kind: c.kind }]] : []
+					)
+				)
 			: {},
 		typeAllowed: Object.fromEntries(v.types.map((t) => [t.key, t.allowed]))
 	};

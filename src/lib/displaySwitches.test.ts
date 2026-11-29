@@ -68,6 +68,7 @@ describe('effectiveDisplay', () => {
 			'contractSpoilers',
 			'diplomacyAll',
 			'federationAdvice',
+			'federationNumbers',
 			'historyAll',
 			'historyMet',
 			'lgates',

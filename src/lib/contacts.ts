@@ -303,12 +303,16 @@ export const pageLatest = <
 	...('archives' in s
 		? { archives: s.archives?.filter((a) => a.countryId === s.countryId) ?? null }
 		: {}),
+	// those we talk to; another empire's true size is intel the game shows in part (the federation
+	// tab sends what it may)
 	countries:
-		s.countries?.filter(
-			(c) =>
-				c.id === s.countryId ||
-				(s.relations ?? []).some((r) => r.countryId === c.id && r.communications)
-		) ?? null
+		s.countries
+			?.filter(
+				(c) =>
+					c.id === s.countryId ||
+					(s.relations ?? []).some((r) => r.countryId === c.id && r.communications)
+			)
+			.map((c) => (c.id === s.countryId || !('size' in c) ? c : { ...c, size: null })) ?? null
 });
 
 /** A first contact's change since the previous save that read it; difficulty null where unknown. */

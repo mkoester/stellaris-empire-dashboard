@@ -257,6 +257,16 @@ export const SWITCHES: Switch[] = [
 		tags: 'federation invite join form acceptance recommendation'
 	},
 	{
+		key: 'federationNumbers',
+		group: 'Diplomacy and trade',
+		kind: 'cheat',
+		intel: true,
+		label:
+			'Federation candidates: each empire’s military, economy and tech power, systems, colonies and pops as numbers',
+		note: 'the game compares power only as Pathetic … Overwhelming, and shows size only as far as your intel goes',
+		tags: 'federation invite associate candidate power size pops'
+	},
+	{
 		key: 'subjectNumbers',
 		group: 'Diplomacy and trade',
 		// a spoiler since 2026-11-17 (the user's ask): another empire's numbers, off where cheats are

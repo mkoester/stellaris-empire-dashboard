@@ -89,6 +89,7 @@ export type Display = {
 	pactIntel: boolean; // pacts tab: what intel shows of partners — tech counts, trade at economy intel 3 (spoiler)
 	pactAdvice: boolean; // pacts tab: whom to offer a research agreement or commercial pact, ranked (spoiler)
 	federationAdvice: boolean; // federation tab: whom to invite or ask, ranked by acceptance (spoiler)
+	federationNumbers: boolean; // federation tab: candidates' power, size and pops as numbers (cheat)
 	subjectNumbers: boolean; // subjects tab: a subject's power, fleet, size and pops as numbers (cheat)
 	pactAll: boolean; // pacts tab: partners' techs and trade whatever our intel, tech hints (cheat)
 	contractSpoilers: boolean; // contracts: offers from issuers we do not talk to (nomad), others' near our border (settled) (spoiler)
@@ -138,6 +139,7 @@ export const DEFAULT_DISPLAY: Display = {
 	pactIntel: false,
 	pactAdvice: false,
 	federationAdvice: false,
+	federationNumbers: false,
 	subjectNumbers: false,
 	pactAll: false,
 	contractSpoilers: false,
@@ -248,6 +250,7 @@ export function parseDisplay(v: unknown): Display {
 		pactIntel: o.pactIntel === true,
 		pactAdvice: o.pactAdvice === true,
 		federationAdvice: o.federationAdvice === true,
+		federationNumbers: o.federationNumbers === true,
 		subjectNumbers: o.subjectNumbers === true,
 		pactAll: o.pactAll === true,
 		contractSpoilers: o.contractSpoilers === true,

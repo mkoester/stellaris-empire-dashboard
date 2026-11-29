@@ -725,6 +725,9 @@ export type CountryInfo = {
 	civics: string[];
 	governmentType: string | null;
 	origin: string | null;
+	// its size as the save has it, whatever we know (the federation tab gates it by intel);
+	// absent before READER 88
+	size?: { empireSize: number | null; pops: number | null; colonies: number } | null;
 };
 
 /**
@@ -1071,6 +1074,7 @@ export type Federation = {
 	associates: number[];
 	president: number; // `leader`
 	envoys: number; // envoys assigned to it
+	envoyIds?: number[]; // the leaders assigned to it as envoys (`envoy`), every member's; READER 88
 	perks: string[];
 	flags: string[];
 	cooldowns: { modifier: string; until: string }[]; // timed modifiers (law category cooldowns)
