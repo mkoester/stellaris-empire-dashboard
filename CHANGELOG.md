@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.4] - 2026-11-29
 
 ### Added
 
@@ -13,8 +13,8 @@ All notable changes to this project are documented here. The format follows
   an estimate (≈) of how each member would vote, the favours that would carry a member against it,
   and what passing or failing costs in cohesion. With the new spoiler switch "Federation: whom to
   invite …" (⚙, Diplomacy and trade) it ranks the empires we talk to by how they would take an
-  invitation, a new federation or our request to join theirs. The estimates need the data of the
-  next extraction release.
+  invitation, a new federation or our request to join theirs. The estimates need the data of
+  extraction 0.1.29 or later.
 - The federation tab's candidates: every empire we talk to in a sortable table — whether we could
   invite it or offer it association and how it would take it, its federation or overlord,
   authority, ethics, ideology, size and strength in each area, each as far as our intel goes, with
