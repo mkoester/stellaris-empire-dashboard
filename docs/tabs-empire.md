@@ -456,7 +456,10 @@ inline and the new effect kinds (buildings, districts, traditions, civics, gover
 modifiers, a planet changing hands, armies, hostility…: `extractor/outcomes.py`'s docstring);
 `withEvents()` puts in a referenced choice event's own row, two levels deep (a loop stays a ref);
 `sameWindows()` folds a one-option window titled like the one before it into that one, the
-conversation's repeated headings gone. Relics have cards (`relic:<key>`, data DB `relic`,
+conversation's repeated headings gone. A one-branch `if` without else reads "only if …:" and has no
+"otherwise: nothing" (`otherwiseNothing()`; the user's question 2026-11-29: was C.A.R.E.'s modifier
+beside the relic's `if` the alternative?). Folded levels show their first two rewards with popups
+(`briefOf`); `effectTitle()` says on hover who gets a planet, how many pops, who turns hostile. Relics have cards (`relic:<key>`, data DB `relic`,
 extractor 0.1.29): passives by condition on the empire (`CardVariants.modifiersWhen`), the
 triumph as `after`; a condition's `has_relic` is named (`identityNames`). Not followed yet: what
 an on_action fires later (conquering C.A.R.E.'s planet, ancrel.2068). **A contract's project** shows the contract's reward

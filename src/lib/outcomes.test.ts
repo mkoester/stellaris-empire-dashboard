@@ -8,6 +8,8 @@ import {
 	condHead,
 	condNote,
 	effectRef,
+	effectTitle,
+	otherwiseNothing,
 	mergeComplements,
 	opposite,
 	optionCond,
@@ -141,7 +143,13 @@ const care: OutcomeNode[] = [
 				cond: false,
 				e: [
 					{ t: 'res', r: 'influence', n: 100 },
-					{ t: 'owner', to: 'other' },
+					{
+						t: 'owner',
+						to: 'other',
+						what: 'planet',
+						target: 'event_target:mechanocalibrator_country'
+					},
+					{ t: 'pops', n: 100, species: 'other' },
 					{ t: 'building', k: 'building_machine_capital', name: 'Administrative Array' },
 					{ t: 'hostile' },
 					{ t: 'army', mine: false, n: 6 }
@@ -195,12 +203,18 @@ describe('the world an outcome changes', () => {
 		const o = care[0].t === 'event' ? care[0].o[0].e : [];
 		expect(o.map((n) => effectText(n))).toEqual([
 			'+100 influence',
-			'it goes to another empire',
+			'the planet goes to another empire',
+			'100 new pops of another species',
 			'building Administrative Array',
-			'turns hostile',
+			'a faction turns hostile to you',
 			'6 armies (not yours)'
 		]);
-		expect(effectRef(o[2])).toBe('building:building_machine_capital');
+		expect(effectRef(o[3])).toBe('building:building_machine_capital');
+		expect(effectTitle(o[1])).toBe(
+			'set_owner = event_target:mechanocalibrator_country: the event’s “mechanocalibrator country”, a country the chain made or picked'
+		);
+		expect(effectText({ t: 'pops' })).toBe('new pops');
+		expect(effectText({ t: 'hostile', war: true })).toBe('war is declared');
 		expect(effectRef({ t: 'relic', k: 'r_the_defragmentor', name: 'The Defragmentor' })).toBe(
 			'relic:r_the_defragmentor'
 		);
@@ -454,7 +468,19 @@ describe('resolve and prune', () => {
 		expect(ifHead(n, 2).label).toBe('otherwise:');
 		expect(ifHead(resolve(orb, us)[1] as typeof n, 0).label).toBe('for your empire:');
 		const bare: typeof n = { t: 'if', b: [[{ t: 'xp', n: 1 }]], else: false };
-		expect(ifHead(bare, 0).label).toBe('depending on the planet, ship or empire:');
+		// one branch, no else: what comes beside it comes either way
+		expect(ifHead(bare, 0).label).toBe('only on a condition of the planet, ship or empire:');
+		expect(otherwiseNothing(bare)).toBe(false);
+		const two: typeof n = { ...bare, b: [...bare.b, [{ t: 'xp', n: 2 }]] };
+		expect(ifHead(two, 0).label).toBe('depending on the planet, ship or empire:');
+		expect(otherwiseNothing(two)).toBe(true);
+		const relic: typeof n = {
+			t: 'if',
+			b: [[{ t: 'relic', k: 'r_the_defragmentor', name: 'The Defragmentor' }]],
+			else: false,
+			c: [{ op: 'not', args: [{ leaf: 'has_relic', value: 'r_the_defragmentor' }] }]
+		};
+		expect(ifHead(relic, 0).label).toBe('only if not relic r the defragmentor:');
 	});
 	it('a condition on us says which parts hold now', () => {
 		const dlc = { leaf: 'host_has_dlc', value: 'Distant Stars Story Pack' };
