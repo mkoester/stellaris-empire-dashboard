@@ -2,6 +2,17 @@
 
 What is open, assumed, or confirmed in game, with dates and screenshots. Read before an in-game check and before calling a number verified; the numbered checks are in `open-checks.md`. _Moved verbatim from `AGENTS.md` on 2026-11-14._
 
+## To discuss
+
+- **A mod disabled in the playset stays in a campaign's data until the next save** (2026-11-29,
+  the user: "we might need to discuss this"). The data DB is extracted with the mods of the
+  campaign's latest save (`setup-and-data.md`, "Mods in the game data"), the playset only gives the
+  order. Roaming Cybergang 2243.08.02 lists 35 mods; its playset "4.5 changes" enables 34 of 43 —
+  Better Faction Info was switched off after that save, so the start still extracted "with 35 mods"
+  and kept its stale federation texts. Deliberate (the data matches what the save was played with),
+  but it surprises: the dashboard could say so at start ("Better Faction Info: in the save, disabled
+  in the playset"), or follow the playset for the campaign being played. Undecided.
+
 ## Open (waiting on a player)
 
 - **Which key a 4.5 save leaves empty** (2026-11-28, a Windows player on 0.1.32, Steam Cloud saves):
