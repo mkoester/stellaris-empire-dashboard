@@ -18,6 +18,8 @@ import {
 	type Voter
 } from '#lib/federationVotes.ts';
 import { aiFacts, facts } from '#lib/government.ts';
+import { totalEffects, type EffectTotal } from '#lib/effects.ts';
+import { ourPerkSources, perkRows, type PerkRow } from '#lib/federationPerks.ts';
 import { addGameDays } from '#lib/series.ts';
 import { evaluate, type Facts } from '#lib/triggers.ts';
 import type { DiploCountry, Federation, GameData, Snapshot } from '#lib/types.ts';
@@ -73,7 +75,8 @@ export type FederationView = {
 		perMonth: number | null;
 		eta: { date: string; level: number } | null;
 	} | null;
-	perks: { key: string; name: string; level: number }[];
+	perks: PerkRow[];
+	perkEffects: EffectTotal[]; // what of them applies to us
 	members: MemberRow[];
 	categories: CategoryRow[];
 	offers: OfferRow[];
@@ -179,6 +182,7 @@ export function federationView(s: Snapshot, data: GameData): FederationView {
 			nextLevel: null,
 			xp: null,
 			perks: [],
+			perkEffects: [],
 			members: [],
 			categories: [],
 			offers,
@@ -282,11 +286,12 @@ export function federationView(s: Snapshot, data: GameData): FederationView {
 			perMonth: toXp === undefined ? null : fed.cohesion * toXp,
 			eta: step ? { date: addGameDays(s.date, step.months * 30), level: step.level } : null
 		},
-		perks: fed.perks.map((key) => ({
-			key,
-			name: fd.perks[key]?.name ?? key,
-			level: t?.levels.find((l) => l.perks.includes(key))?.level ?? 0
-		})),
+		perks: perkRows(
+			fed.perks,
+			fd.perks,
+			(key) => t?.levels.find((l) => l.perks.includes(key))?.level ?? 0
+		),
+		perkEffects: totalEffects(ourPerkSources(fed.perks, fd.perks, fed.president === self, ours)),
 		members,
 		categories,
 		offers,

@@ -237,6 +237,7 @@ export const PAGES: readonly PageDef[] = [
 		panels: [
 			'Our federation',
 			'Members',
+			'Perks',
 			'Laws',
 			'Laws: votes and treaties',
 			'Offers',
