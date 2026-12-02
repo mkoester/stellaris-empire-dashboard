@@ -97,7 +97,10 @@ jobs:
 
       - name: Package
         working-directory: stellaris-empire-dashboard
-        run: node scripts/package.mjs
+        run: |
+          node scripts/package.mjs
+          # the Flatpak's manifest, desktop file and metainfo beside the noarch zip (flatpak job)
+          node scripts/flatpak.mjs --zip dist/*-noarch.zip --out dist/flatpak
 
       - name: Release notes and title
         working-directory: stellaris-empire-dashboard
@@ -120,6 +123,7 @@ jobs:
           name: zips
           path: |
             stellaris-empire-dashboard/dist/*.zip
+            stellaris-empire-dashboard/dist/flatpak/
             stellaris-empire-dashboard/release-meta/
           if-no-files-found: error
 
@@ -155,8 +159,34 @@ jobs:
           path: setup/*.exe
           if-no-files-found: error
 
+  # The Flatpak bundle from the noarch zip and the files scripts/flatpak.mjs wrote beside it, in
+  # Flathub's builder image (docs/packaging.md). The bundle names Flathub for its runtime.
+  flatpak:
+    needs: release
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08
+      options: --privileged
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: zips
+          path: artifact
+      - name: Bundle name
+        id: name
+        shell: bash
+        run: |
+          zip=$(ls artifact/dist/*-noarch.zip)
+          version=$(basename "$zip" | sed -E 's/^stellaris-empire-dashboard-(.+)-noarch\.zip$/\1/')
+          echo "bundle=stellaris-empire-dashboard-$version-linux-x86_64.flatpak" >> "$GITHUB_OUTPUT"
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          manifest-path: artifact/dist/flatpak/io.github.mkoester.StellarisEmpireDashboard.json
+          bundle: ${{ steps.name.outputs.bundle }}
+          cache: false
+
   publish:
-    needs: [release, installer]
+    needs: [release, installer, flatpak]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8
@@ -169,6 +199,6 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -a; . artifact/release-meta/release.env; set +a
-          gh release create "$GITHUB_REF_NAME" artifact/dist/*.zip artifact/*.exe --verify-tag \
+          gh release create "$GITHUB_REF_NAME" artifact/dist/*.zip artifact/*.exe artifact/*.flatpak --verify-tag \
             ${PRERELEASE:+--prerelease} ${NOT_LATEST:+--latest=false} \
             --title "$TITLE" --notes-file artifact/release-meta/notes.md

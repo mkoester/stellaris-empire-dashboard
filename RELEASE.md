@@ -5,7 +5,8 @@ tagged `vX.Y.Z` (the OKF vault's procedure, `practices/git-and-workspaces.md`). 
 carries the version being released (`package.json`). **Pushing the tag publishes the release**:
 `.github/workflows/release.yml` checks the tag is on `main` and matches `package.json`, tests,
 builds the zips (Windows, Linux, macOS arm64 and x64, and `noarch` without runtimes for MacPorts),
-the Windows installer (a Windows job, Inno Setup) and creates the GitHub release with this
+the Windows installer (a Windows job, Inno Setup), the Flatpak bundle (a job in Flathub's builder
+image) and creates the GitHub release with this
 version's `CHANGELOG.md` section.
 
 1. **Extractor first**: the zips bundle `stellaris-data-extraction` at the tag `package.json`

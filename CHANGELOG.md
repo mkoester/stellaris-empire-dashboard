@@ -20,6 +20,9 @@ All notable changes to this project are documented here. The format follows
 - **MacPorts**: a port that runs with MacPorts' own Node and Python, for macOS on Apple silicon and
   Intel (submitted to MacPorts after this release). Installed that way,
   the "newer version available" notice leads to ⚙ Updates, which names the update command.
+- **Flatpak** on Linux: the release's `…-linux-x86_64.flatpak` (`flatpak install --user <file>`)
+  adds a menu entry. It shares its history with a zip install. A Steam library on another drive
+  needs one `flatpak override`, which the setup page names.
 
 ### Changed
 

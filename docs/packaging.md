@@ -129,13 +129,39 @@ stellaris-empire-dashboard`), and the tab bar's "vX available" then links to ⚙
 shows the command with a copy button and the release notes, instead of to the zips; the console
 line names it too (`upgradeCommand()`, `server/updates.ts`). The Portfile sets `sudo port selfupdate
 && sudo port upgrade stellaris-empire-dashboard`; the Windows installer writes it to `upgrade.txt` when
-winget runs it. Flatpak will set the same variable.
+winget runs it. The Flatpak bundle sets none: it has no repository to update from, so its notice
+links to the release page like a zip's.
 
-Still to come: **Flatpak** (Python from the freedesktop runtime, Node from
-an SDK extension; read access to the Steam and Paradox folders, Flatpak Steam's
-`~/.var/app/com.valvesoftware.Steam` unknown to `locate.ts`; Flathub's offline build has no pnpm
-lockfile generator). Each carries one version, so `maint/<game X.Y>` stays
-zip-only.
+**Flatpak: a bundle on the release page, not Flathub** (2026-12-02). `scripts/flatpakManifest.mjs`
+(tested) makes the manifest, desktop file and AppStream metainfo; `scripts/flatpak.mjs` writes
+them, with the icon (`src/lib/assets/favicon.svg`), beside the `noarch` zip; the release
+workflow's `flatpak` job builds `…-linux-x86_64.flatpak` in Flathub's builder image
+(`ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08`,
+`flatpak/flatpak-github-actions/flatpak-builder@v6`). Players install it with
+`flatpak install --user <file>`; the bundle names Flathub for the runtime.
+
+- Runtime `org.freedesktop.Platform` 26.08 (Python 3.14, and `xdg-open` through the portal), Node
+  from the SDK extension `node26`, copied into `/app/node` by its `install.sh`.
+- Permissions: the network (the browser outside, the update check); read-only Steam
+  (`xdg-data/Steam`, `~/.steam`, Flatpak Steam's `~/.var/app/com.valvesoftware.Steam`) and the
+  game's user folder; read-write only `xdg-data/stellaris-empire-dashboard`, **the same folder a
+  zip install uses**, so history moves between the two. Inside the sandbox `XDG_DATA_HOME` is the
+  app's own, so `dataHome()` (`server/config.ts`) takes `HOST_XDG_DATA_HOME` or `~/.local/share`
+  when `FLATPAK_ID` is set, for that folder and for finding Steam (`locate.ts`).
+- A Steam library on another drive is invisible to it: /setup's error then names the
+  `flatpak override --user --filesystem=<folder>:ro <id>` to run (`sandboxHint()`, `locate.ts`).
+- **Why not Flathub** (its requirements, read 2026-12-02): every submission must be built from
+  source, offline — no tool generates pnpm sources, and the extractor comes from another repo;
+  the name must not carry a vendor's trademark ("Stellaris"); console software and thin launchers
+  or web wrappers are refused, and this is a server that opens the browser. Each is a reviewer's
+  call; the first is work, the second a rename.
+- **Not yet built anywhere**: no `flatpak-builder` here, and the sandbox cannot nest Flatpak's
+  bubblewrap. `appstreamcli validate` and `desktop-file-validate` pass on the generated files.
+  Check with an rc tag, then install the bundle and start it from the menu; or build locally:
+  `flatpak install --user flathub org.flatpak.Builder`, then
+  `node scripts/package.mjs --os noarch && node scripts/flatpak.mjs --zip dist/<name>-noarch.zip --out $TMPDIR/fp && flatpak run org.flatpak.Builder --user --install --force-clean $TMPDIR/fp/build $TMPDIR/fp/io.github.mkoester.StellarisEmpireDashboard.json`.
+
+Each carries one version, so `maint/<game X.Y>` stays zip-only.
 
 The version in the header and the zip names is `scripts/version.mjs` (decorated with git state;
 a commit tagged `v<version>` counts as a release, since CI builds from the detached tag).
