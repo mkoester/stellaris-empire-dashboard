@@ -65,22 +65,26 @@ the app, before it listens, starts a second instance. Checked 2026-12-02 on Linu
 
 ## Package managers (2026-12-02)
 
-**Homebrew: a formula in our own tap** (`mkoester/homebrew-tap`, `workspace_oss/homebrew-tap`).
-It installs the `macos-arm64` or `macos-x64` zip (`on_arm` / `on_intel`), bundled Node and Python
-included, and writes a wrapper that runs `node/bin/node launcher.mjs`
-(`scripts/brewFormula.mjs`, tested; `scripts/package-managers.mjs --tap` hashes the released zips). Bundled,
-not brew's `node` and `python@3.14`: Homebrew builds no bottles for Intel macOS any more (Tier 3,
-Homebrew on Intel ends in or after 2027-09; both have `arm64_*` and Linux bottles only, checked
-2026-12-02), so an Intel Mac would compile both, for hours on an old one (the user, 2026-12-02).
-Casks are the vendors' builds, unaffected. It is a formula, not a cask: Homebrew quarantines cask
-downloads only, so no notarization (an official cask needs one since Homebrew 5). macOS only;
-Linux has the zip. Its test runs `--version` and the bundled Python on the extractor's `--help`.
-Checked: the generator on v0.2.4's real assets (both hashed; a second run refuses, as does
-`0.2.5-rc.1`); the wrapper's shape on Linux (start, both test steps, Stop). **Not yet on a Mac**:
-`brew install --build-from-source ./Formula/stellaris-empire-dashboard.rb`, `brew test`,
-`brew audit --strict` — and that the bundled Python runs without `start.command`'s quarantine
-clearing and `chmod`. The first formula is 0.2.5's (0.2.4's launcher has no `--version`). Brew's
-downloads count in the macOS assets, with the zips'. Release step: `RELEASE.md` step 7.
+**Homebrew: a formula in our own tap** (`mkoester/homebrew-tap`, `workspace_oss/homebrew-tap`;
+`scripts/brewFormula.mjs`, tested; `scripts/package-managers.mjs --tap` hashes the released zips).
+Which zip it installs follows where Homebrew has bottles (2026-12-02: `node` and `python@3.14`
+for Apple silicon on macOS 15+ only, none for Intel any more — Intel macOS is Tier 3, Homebrew on
+Intel ends in or after 2027-09): Apple silicon on macOS 15+ gets the `noarch` zip with brew's own
+`node` and `python@3.14` (the user, 2026-12-02); Apple silicon on 13/14 and every Intel Mac get
+the `macos-arm64` / `macos-x64` zip with its own Node and Python, since brew would compile both
+there (the user: for hours on an old Mac). The wrapper runs whichever the install holds. The
+choice is a Ruby `if` inside `on_macos`: Homebrew's style check refuses `url` and `sha256`
+inside `on_arm` / `on_intel` (`rubocops/components_order.rb`; GoReleaser's formulae do the same).
+Casks are the vendors' builds, unaffected. A formula, not a cask: Homebrew quarantines cask
+downloads only, so no notarization (an official cask needs one since Homebrew 5). Its test runs
+`--version` and the extractor's `--help` with the install's Python. Checked: the generator on
+v0.2.4's real assets (hashes; a second run and `0.2.5-rc.1` refused), the bundled wrapper's shape
+on Linux (start, both test steps, Stop). **Not yet on a Mac, and not even parsed as Ruby** (no
+Ruby here): `brew install --build-from-source ./Formula/stellaris-empire-dashboard.rb` on an
+Apple silicon Mac with macOS 15+ and on an Intel one, `brew test`, `brew audit --strict`, and
+that the bundled Python runs without `start.command`'s quarantine clearing and `chmod`. The
+first formula is 0.2.5's (0.2.4 has no `--version` and no `noarch` zip). Release step:
+`RELEASE.md` step 7.
 
 **MacPorts: a port in the official `macports-ports`** (`games/stellaris-empire-dashboard/Portfile`;
 a self-hosted port repo would need every user to edit `sources.conf`). It fetches the `noarch` zip

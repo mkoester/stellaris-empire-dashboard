@@ -12,7 +12,8 @@ All notable changes to this project are documented here. The format follows
   runs on only. Starting the dashboard while it already runs now opens the running one in the
   browser instead of starting a second.
 - **Homebrew** on macOS (Apple silicon and Intel): `brew install mkoester/tap/stellaris-empire-dashboard`
-  installs the macOS download, its own Node and Python included, and `brew upgrade` updates it.
+  installs it — with Homebrew's own Node and Python on Apple silicon with macOS 15 or newer, with
+  the macOS download's own elsewhere, so nothing is compiled — and `brew upgrade` updates it.
 - **MacPorts**: a port that runs with MacPorts' own Node and Python, for macOS on Apple silicon and
   Intel (submitted to MacPorts after this release). Installed that way,
   the "newer version available" notice leads to ⚙ Updates, which names the update command.

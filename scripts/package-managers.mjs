@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
-	ARCHS,
+	ASSETS,
 	assetUrl,
 	formula,
 	formulaVersion,
@@ -56,8 +56,8 @@ async function update(file, read, make) {
 if (tap)
 	await update(join(tap, 'Formula', `${NAME}.rb`), formulaVersion, async () => {
 		const sha256 = {};
-		for (const arch of Object.keys(ARCHS))
-			sha256[arch] = digest('sha256', await download(assetUrl(version, arch)));
+		for (const asset of ASSETS)
+			sha256[asset] = digest('sha256', await download(assetUrl(version, asset)));
 		return formula(version, sha256);
 	});
 if (macports)
