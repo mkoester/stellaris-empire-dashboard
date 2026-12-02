@@ -4,9 +4,11 @@
 // and macOS, Python. Linux uses the system's python3; a Mac has none recent enough (only Apple's
 // 3.9 with the Command Line Tools). Runtimes are pinned and checked against their published
 // SHA-256 (nodejs.org SHASUMS256.txt, python.org's release API, python-build-standalone's
-// GitHub release assets).
+// GitHub release assets). The Homebrew formula (scripts/brewFormula.mjs) installs the macOS zips;
+// the `noarch` zip has no runtimes, for package managers that bring their own (MacPorts,
+// scripts/macportsPortfile.mjs).
 //
-//   node scripts/package.mjs [--os windows|linux|macos] [--extraction <repo>]   → dist/*.zip
+//   node scripts/package.mjs [--os windows|linux|macos|noarch] [--extraction <repo>]   → dist/*.zip
 //
 // A release build (clean `main`, or a `v<version>-rc.<n>` / `-beta.<n>` tag, see RELEASE.md)
 // refuses an extractor that is not on the pinned tag.
@@ -60,8 +62,10 @@ const version = decoratedVersion();
 // a release or a prerelease (`-rc.<n>`, `-beta.<n>`): each bundles exactly the pinned extractor
 const release = /^\d+\.\d+\.\d+(-(rc|beta)\.\d+)?$/.test(version);
 /** `--os macos` builds both Mac architectures */
-const TARGETS = ['windows-x64', 'linux-x64', 'macos-arm64', 'macos-x64'];
-const targets = arg('os') ? TARGETS.filter((t) => t.startsWith(`${arg('os')}-`)) : TARGETS;
+const TARGETS = ['windows-x64', 'linux-x64', 'macos-arm64', 'macos-x64', 'noarch'];
+const targets = arg('os')
+	? TARGETS.filter((t) => t === arg('os') || t.startsWith(`${arg('os')}-`))
+	: TARGETS;
 if (!targets.length) throw new Error(`unknown --os ${arg('os')}`);
 const extraction = resolve(root, arg('extraction') ?? '../stellaris-data-extraction');
 const cache = join(root, '.cache');
@@ -119,7 +123,7 @@ function notices() {
 	return [...seen.values()].sort().join(`\n\n${'='.repeat(78)}\n\n`);
 }
 
-function stageCommon(dir, extractorRef) {
+function stageCommon(dir, extractorRef, bundled) {
 	mkdirSync(join(dir, 'app', 'node_modules'), { recursive: true });
 	cpSync(join(root, 'build'), join(dir, 'app'), { recursive: true });
 	cpSync(
@@ -158,11 +162,11 @@ function stageCommon(dir, extractorRef) {
 	cpSync(join(root, 'LICENSE'), join(dir, 'LICENSE'));
 	writeFileSync(
 		join(dir, 'THIRD-PARTY-NOTICES.txt'),
-		`Bundled with the Stellaris Empire Dashboard.\nNode.js: node/LICENSE. The extractor: extractor/LICENSE.\n\n${notices()}\n`
+		`Bundled with the Stellaris Empire Dashboard.\n${bundled ? 'Node.js: node/LICENSE. ' : ''}The extractor: extractor/LICENSE.\n\n${notices()}\n`
 	);
 	writeFileSync(
 		join(dir, 'VERSIONS.txt'),
-		`dashboard ${version}\nextractor ${extractorRef}\nnode ${NODE}\n`
+		`dashboard ${version}\nextractor ${extractorRef}\n${bundled ? `node ${NODE}\n` : ''}`
 	);
 }
 
@@ -276,10 +280,10 @@ for (const target of targets) {
 	rmSync(stage, { recursive: true, force: true });
 	const dir = join(stage, name);
 	mkdirSync(dir, { recursive: true });
-	stageCommon(dir, extractorRef);
+	stageCommon(dir, extractorRef, target !== 'noarch');
 	if (target === 'windows-x64') await stageWindows(dir);
 	else if (target === 'linux-x64') await stageLinux(dir);
-	else await stageMac(dir, target);
+	else if (target !== 'noarch') await stageMac(dir, target);
 	const zip = join(dist, `${name}-${target}.zip`);
 	rmSync(zip, { force: true });
 	// -y: symlinks as symlinks (macOS's python3 → python3.14), not as copies

@@ -1,5 +1,6 @@
 import { campaignsOnDisk, getDb } from '#lib/server/app.ts';
 import { campaignRows } from '#lib/server/campaigns.ts';
+import { stoppable } from '#lib/server/launcher.ts';
 import { nodeParam } from '#lib/server/request.ts';
 import {
 	activeProfile,
@@ -9,7 +10,7 @@ import {
 	updateHours,
 	viewedNoCheats
 } from '#lib/server/settings.ts';
-import { updateState } from '#lib/server/updates.ts';
+import { updateAvailable, updateState, upgradeCommand } from '#lib/server/updates.ts';
 import { isRelease } from '#lib/updates.ts';
 
 // The config tab: profiles, display options and the games in the history.
@@ -27,6 +28,13 @@ export function load({ url }) {
 		noCheats: viewedNoCheats(db),
 		campaigns: campaignsOf(db),
 		games: campaignRows(db, campaignsOnDisk()),
-		updates: { hours: updateHours(), release: isRelease(__APP_VERSION__), ...updateState() }
+		updates: {
+			hours: updateHours(),
+			release: isRelease(__APP_VERSION__),
+			...updateState(),
+			offer: updateAvailable(),
+			upgrade: upgradeCommand()
+		},
+		stoppable: stoppable()
 	};
 }

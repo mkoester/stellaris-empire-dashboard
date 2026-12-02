@@ -1,6 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { configure, setupState, status } from '#lib/server/app.ts';
 import { existsSync, statSync } from 'node:fs';
+import { stoppable } from '#lib/server/launcher.ts';
 import { discover, isCloudDir, isGameDir, isUserDir } from '#lib/server/locate.ts';
 import type { Actions } from './$types';
 
@@ -8,7 +9,7 @@ import type { Actions } from './$types';
 // (Steam Cloud), the saves —: offers what `discover()` finds, takes any typed path that holds
 // the game's files, stores them (`config.json`) and starts the dashboard.
 export function load() {
-	return { ...setupState(), found: discover() };
+	return { ...setupState(), found: discover(), stoppable: stoppable() };
 }
 
 export const actions: Actions = {

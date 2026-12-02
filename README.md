@@ -38,6 +38,11 @@ accident — it cannot stop someone set on cheating, so please don't use it agai
 
 ## For players
 
+On a Mac with [Homebrew](https://brew.sh): `brew install mkoester/tap/stellaris-empire-dashboard`;
+with [MacPorts](https://www.macports.org): `sudo port install stellaris-empire-dashboard`. Then
+start `stellaris-empire-dashboard` and continue at step 3; `brew upgrade` or `sudo port upgrade`
+updates it. Otherwise:
+
 1. Download the zip for your system from the
    [latest release](https://github.com/mkoester/stellaris-empire-dashboard/releases/latest):
    `…-windows-x64.zip`, `…-macos-arm64.zip` or `…-linux-x64.zip`.

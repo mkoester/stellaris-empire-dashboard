@@ -52,6 +52,66 @@ second Ctrl+C exits at once. A stop during start-up never serves. Checked 2026-1
 a built app and a DB copy (SIGINT/HUP/TERM: exit 0 in ~15 ms, no `-wal` left; the old launcher:
 exit 130, `-wal` left). **Not yet seen on Windows or a Mac.** `pnpm dev` is Vite's, unaffected.
 
+**Stop button and one instance** (2026-12-02, for package managers: a menu entry has no window to
+close). The launcher puts its `shutdown` on `globalThis` (`Symbol.for('stellaris-dashboard.stop')`);
+`POST /api/stop` (`#lib/server/launcher.ts`) calls it 200 ms after answering, and Settings → Stop
+and /setup show the button only when it is there (`vite dev` has none: 404). It is in `LOCAL_ONLY`
+and passes `leadsToSetup`, so it works before the folders are set but never from another device
+or site. Before loading the app, the launcher asks the 20 ports it would take for
+`/.well-known/stellaris-empire-dashboard` (answered by the launcher itself); if one answers, it
+opens the browser there and exits. Not covered: a second start while the first is still loading
+the app, before it listens, starts a second instance. Checked 2026-12-02 on Linux with a built app
+(second start exit 0 and the URL; cross-site stop 403; stop 204, `stopped`, exit 0).
+
+## Package managers (2026-12-02)
+
+**Homebrew: a formula in our own tap** (`mkoester/homebrew-tap`, `workspace_oss/homebrew-tap`).
+It installs the `macos-arm64` or `macos-x64` zip (`on_arm` / `on_intel`), bundled Node and Python
+included, and writes a wrapper that runs `node/bin/node launcher.mjs`
+(`scripts/brewFormula.mjs`, tested; `scripts/package-managers.mjs --tap` hashes the released zips). Bundled,
+not brew's `node` and `python@3.14`: Homebrew builds no bottles for Intel macOS any more (Tier 3,
+Homebrew on Intel ends in or after 2027-09; both have `arm64_*` and Linux bottles only, checked
+2026-12-02), so an Intel Mac would compile both, for hours on an old one (the user, 2026-12-02).
+Casks are the vendors' builds, unaffected. It is a formula, not a cask: Homebrew quarantines cask
+downloads only, so no notarization (an official cask needs one since Homebrew 5). macOS only;
+Linux has the zip. Its test runs `--version` and the bundled Python on the extractor's `--help`.
+Checked: the generator on v0.2.4's real assets (both hashed; a second run refuses, as does
+`0.2.5-rc.1`); the wrapper's shape on Linux (start, both test steps, Stop). **Not yet on a Mac**:
+`brew install --build-from-source ./Formula/stellaris-empire-dashboard.rb`, `brew test`,
+`brew audit --strict` — and that the bundled Python runs without `start.command`'s quarantine
+clearing and `chmod`. The first formula is 0.2.5's (0.2.4's launcher has no `--version`). Brew's
+downloads count in the macOS assets, with the zips'. Release step: `RELEASE.md` step 7.
+
+**MacPorts: a port in the official `macports-ports`** (`games/stellaris-empire-dashboard/Portfile`;
+a self-hosted port repo would need every user to edit `sources.conf`). It fetches the `noarch` zip
+(`package.mjs`: no runtimes) and runs it with MacPorts' `nodejs26` and `python314` (the user,
+2026-12-02: the MacPorts way, best chance of acceptance). Prebuilt on 2026-12-02: `python314` for
+Intel on every macOS, `nodejs26` for Intel on macOS 15 and 26 only (it compiles on Intel 13 and 14),
+and for Apple silicon throughout — the reason to have MacPorts beside Homebrew, which ends on Intel.
+`scripts/macportsPortfile.mjs` (tested) writes it, `scripts/package-managers.mjs --macports` with
+the zip's rmd160, sha256 and size. No `test` phase: MacPorts runs it before activation, when the
+wrapper's launcher is not under the prefix yet. Checked on Linux: the Portfile parses as Tcl, and
+its `destroot` run for real (stubbed MacPorts commands, a fake prefix with the system's Node and
+Python as `bin/node` and `bin/python3.14`) installs a wrapper that starts and stops the dashboard.
+**Not yet** `port lint --nitpick`, `sudo port -vst install` on a Mac, nor the PR (a fork of
+`macports/macports-ports` in `workspace_oss`, its upstream rules; the first PR adds the port, each
+release one updating it). MacPorts also serves distfiles from its own mirrors, so GitHub sees only
+part of its downloads.
+
+**The update notice of a package-managed install** names the package manager's command:
+the package sets `STELLARIS_DASHBOARD_UPGRADE` (the formula: `brew upgrade
+stellaris-empire-dashboard`), and the tab bar's "vX available" then links to ⚙ Updates, which
+shows the command with a copy button and the release notes, instead of to the zips; the console
+line names it too (`upgradeCommand()`, `server/updates.ts`). The Portfile sets `sudo port selfupdate
+&& sudo port upgrade stellaris-empire-dashboard`; winget and Flatpak will set the same variable.
+
+Still to come, in order: **winget** (needs a real `.exe`: Inno Setup or a
+Node SEA; runtimes stay bundled), then **Flatpak** (Python from the freedesktop runtime, Node from
+an SDK extension; read access to the Steam and Paradox folders, Flatpak Steam's
+`~/.var/app/com.valvesoftware.Steam` unknown to `locate.ts`; Flathub's offline build has no pnpm
+lockfile generator). Each carries one version, so `maint/<game X.Y>` stays
+zip-only.
+
 The version in the header and the zip names is `scripts/version.mjs` (decorated with git state;
 a commit tagged `v<version>` counts as a release, since CI builds from the detached tag).
 The launcher's start line names it and the head campaign's game version: `startVersions()` in

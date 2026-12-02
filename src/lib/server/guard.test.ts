@@ -12,6 +12,10 @@ describe('leadsToSetup', () => {
 	it('keeps the event stream open while starting, or the browser drops it for good', () => {
 		expect(leadsToSetup(false, '/api/events')).toBe(false);
 	});
+
+	it('lets the dashboard be stopped before it runs', () => {
+		expect(leadsToSetup(false, '/api/stop')).toBe(false);
+	});
 });
 
 const asked = (a: Partial<Asked> = {}): Asked => ({
@@ -88,7 +92,7 @@ describe('refusal', () => {
 			origin: 'http://192.168.1.20:5174',
 			client: '192.168.1.77'
 		};
-		for (const path of ['/setup', '/api/campaigns'])
+		for (const path of ['/setup', '/api/campaigns', '/api/stop'])
 			expect(refusal(asked({ ...lan, method: 'POST', path })), path).toMatch(/only possible/);
 		// reading them, and every other change, stays possible on the network
 		expect(refusal(asked({ ...lan, path: '/setup' }))).toBeNull();

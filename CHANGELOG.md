@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- A **Stop** button in ⚙ Settings and on the setup page ends the dashboard, from the computer it
+  runs on only. Starting the dashboard while it already runs now opens the running one in the
+  browser instead of starting a second.
+- **Homebrew** on macOS (Apple silicon and Intel): `brew install mkoester/tap/stellaris-empire-dashboard`
+  installs the macOS download, its own Node and Python included, and `brew upgrade` updates it.
+- **MacPorts**: a port that runs with MacPorts' own Node and Python, for macOS on Apple silicon and
+  Intel (submitted to MacPorts after this release). Installed that way,
+  the "newer version available" notice leads to ⚙ Updates, which names the update command.
+
 ## [0.2.4] - 2026-11-29
 
 ### Added
