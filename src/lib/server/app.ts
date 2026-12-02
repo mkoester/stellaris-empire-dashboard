@@ -33,7 +33,7 @@ import { campaignModSet, trackedMods, type CampaignMods } from '#lib/addons.ts';
 import type { GameData, ModInfo, Tick } from '#lib/types.ts';
 import { tailLog, toLogSnapshot, type FeedFormat } from './feed.ts';
 import { loadDataMods, loadDataVersion, loadGameData } from './gamedata.ts';
-import { READER } from './save.ts';
+import { LINE_READER } from './readerLine.ts';
 import { loadExplanations, type Explanations } from './explain.ts';
 import { dataStore, type DataStore } from './dataStore.ts';
 import { dataDbFor, ensureDataDb, extractorFromEnv, type DataMod } from './extract.ts';
@@ -340,9 +340,9 @@ function gameDataStore(gameDir: string, fixed: string | undefined) {
  */
 function readerOf(campaign: string): string {
 	const file = state.data?.get(campaignData(campaign).mods)?.file;
-	if (!file || !existsSync(file)) return `${READER}:pending`;
+	if (!file || !existsSync(file)) return `${LINE_READER}:pending`;
 	const data = statSync(file);
-	return `${READER}:${data.mtimeMs}:${data.size}`;
+	return `${LINE_READER}:${data.mtimeMs}:${data.size}`;
 }
 
 /** A new save may name other mods: the campaign's data follows it, its saves read again. */

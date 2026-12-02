@@ -10,7 +10,16 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { deleteCampaign, headCampaign, headId, history, nodes, openDb } from './db.ts';
+import {
+	deleteCampaign,
+	headCampaign,
+	headId,
+	history,
+	nodes,
+	noteFile,
+	openDb,
+	readFiles
+} from './db.ts';
 import { campaignOf, shareWorkers, watchSaves, type Ingested } from './watch.ts';
 import { NO_READING_DATA, readSave, type ReadingData } from './save.ts';
 
@@ -221,6 +230,47 @@ describe('watchSaves', () => {
 		} finally {
 			await w.stop();
 		}
+	});
+
+	it('leaves a newer line’s readings alone on an older line, and re-reads an older line’s', async () => {
+		// develop (4.6) and maint/4.5 share the player's DB after a rollback (`readerLine.ts`)
+		const root = mkdtempSync(join(tmpdir(), 'saves-'));
+		mkdirSync(join(root, 'empire_1'));
+		mkdirSync(join(root, 'empire_2'));
+		const old = writeSave(join(root, 'empire_1'), 'a.sav', '2200.01.01', 1, 10);
+		const played = writeSave(join(root, 'empire_2'), 'b.sav', '2230.01.01', 2, 20);
+		utimesSync(old, 1000, 1000);
+		utimesSync(played, 2000, 2000);
+		const db = openDb(':memory:');
+		const quiet = { onIngest: () => {}, onError: () => {} };
+		const run = async (reader: string) => {
+			const reread: string[] = [];
+			const w = await watchSaves(db, root, {
+				...quiet,
+				onRefresh: (r) => reread.push(r.file),
+				reader
+			});
+			try {
+				await w.refreshCampaign('empire_1');
+				await w.refreshCampaign('empire_2');
+			} finally {
+				await w.stop();
+			}
+			return reread.sort();
+		};
+		const w1 = await watchSaves(db, root, { ...quiet, reader: '4.6/85:data' });
+		await w1.catchUp();
+		await w1.stop();
+
+		// maint/4.5 at the same number: another reader, but a newer line's reading stays
+		expect(await run('4.5/85:data')).toEqual([]);
+		expect(await run('4.5/90:data')).toEqual([]);
+		// the control: the newer line itself re-reads a reading of its own older reader
+		expect(await run('4.6/86:data')).toEqual([old, played].sort());
+		// and once maint/4.5 read them (stored as the older line's), develop reads them again
+		expect(await run('4.5/86:data')).toEqual([]);
+		readFiles(db).forEach((f, path) => noteFile(db, path, { ...f, reader: '4.5/86:data' }));
+		expect(await run('4.6/86:data')).toEqual([old, played].sort());
 	});
 
 	it('reads one campaign again once its reader changes (new game data), with that data', async () => {
