@@ -92,6 +92,9 @@ extractor work needs an extractor tag first.
 
 ## Maintenance release (an older game version)
 
+Whether one build could serve every game version instead (postponed, maybe until 4.7):
+`docs/one-build-for-all-game-versions.md`.
+
 Players who stay on an older game (Steam's Betas list rolls it back) get a line of their own: a
 branch **`maint/<game X.Y>`**, named after the game version it serves, not the dashboard's own
 (`maint/4.5`: the 0.1.x line, cut from v0.1.31, the last release for 4.5), its worktree
