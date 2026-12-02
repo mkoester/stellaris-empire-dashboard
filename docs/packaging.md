@@ -158,8 +158,8 @@ workflow's `flatpak` job builds `…-linux-x86_64.flatpak` in Flathub's builder 
 - **Not yet built anywhere**: no `flatpak-builder` here, and the sandbox cannot nest Flatpak's
   bubblewrap. `appstreamcli validate` and `desktop-file-validate` pass on the generated files.
   Check with an rc tag, then install the bundle and start it from the menu; or build locally:
-  `flatpak install --user flathub org.flatpak.Builder`, then
-  `node scripts/package.mjs --os noarch && node scripts/flatpak.mjs --zip dist/<name>-noarch.zip --out $TMPDIR/fp && flatpak run org.flatpak.Builder --user --install --force-clean $TMPDIR/fp/build $TMPDIR/fp/io.github.mkoester.StellarisEmpireDashboard.json`.
+  `flatpak install flathub org.flatpak.Builder`, then
+  `node scripts/package.mjs --os noarch && node scripts/flatpak.mjs --zip dist/<name>-noarch.zip --out dist/flatpak && flatpak run org.flatpak.Builder --system --install --install-deps-from=flathub --force-clean --state-dir=dist/.flatpak-builder dist/flatpak-build dist/flatpak/io.github.mkoester.StellarisEmpireDashboard.json`.
 
 Each carries one version, so `maint/<game X.Y>` stays zip-only.
 
