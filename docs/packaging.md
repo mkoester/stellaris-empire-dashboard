@@ -163,6 +163,21 @@ ps` empty). Not yet: the CI job (an rc tag), and reading saves inside it. Agents
   `flatpak install flathub org.flatpak.Builder`, then
   `node scripts/package.mjs --os noarch && node scripts/flatpak.mjs --zip dist/<name>-noarch.zip --out dist/flatpak && flatpak run org.flatpak.Builder --install-deps-from=flathub --force-clean --state-dir=dist/.flatpak-builder --repo=dist/flatpak-repo dist/flatpak-build dist/flatpak/io.github.mkoester.StellarisEmpireDashboard.json && flatpak build-bundle --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo dist/flatpak-repo dist/stellaris-empire-dashboard.flatpak io.github.mkoester.StellarisEmpireDashboard && flatpak install dist/stellaris-empire-dashboard.flatpak` — a bundle, as players get it. The Builder's own `--system --install` fails at the end: as a Flatpak itself it cannot write the system installation (`open(O_TMPFILE): Permission denied`, 2026-12-02).
 
+**At logout or shutdown** (2026-12-02) the launcher stops as on Ctrl+C: serving ends, the save
+being read is stored, the DB closed. A hard kill loses nothing either (every write is one SQLite
+transaction or a file renamed into place); the save being read is read again at the next start.
+
+- Flatpak: one SIGTERM to the app's scope; its outer `flatpak run` dies, the dashboard inside
+  finishes (the user, `systemctl --user stop app-flatpak-<id>-*.scope`: `Stopping …`, then
+  `stopped`).
+- Linux zip in a terminal: the terminal's SIGHUP and the session's SIGTERM arrive together. A
+  second signal used to force `exit(1)`; since 0.2.5 only a second SIGINT/SIGBREAK does
+  (`shutdown()` in `release/launcher.mjs`; SIGTERM + SIGHUP checked: exit 1 before, 0 after).
+- macOS (zip, Homebrew, MacPorts): Terminal may ask whether to end the running process and
+  cancel the logout; once confirmed, SIGHUP. Not checked.
+- Windows (zip, installer): Node handles a console's close (SIGHUP) but probably not logoff or
+  shutdown, so Windows ends the process without the clean stop. Not checked.
+
 Each carries one version, so `maint/<game X.Y>` stays zip-only.
 
 The version in the header and the zip names is `scripts/version.mjs` (decorated with git state;

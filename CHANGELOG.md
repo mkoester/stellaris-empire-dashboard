@@ -35,6 +35,10 @@ All notable changes to this project are documented here. The format follows
   mixes up which saves need reading again, and the older release keeps the newer one's readings.
   The first start re-reads the saves on disk once.
 
+- Logging out or shutting down while the dashboard runs no longer cuts its stop short: the second
+  signal a logout sends ended it at once, before it had closed its history. Only a second Ctrl+C
+  still does that.
+
 ## [0.2.4] - 2026-11-29
 
 ### Added
