@@ -113,12 +113,19 @@ so snapshots of deleted saves exist nowhere else — never delete the DB or drop
   gap, the Edict Fund, contracts completed, contract passengers aboard arkships, dig sites excavated by our fleets only, transport contracts' pickup and drop-off, cosmic storms and prescripted name templates, event chains, precursor intel, Grand Archive specimens, fallen-hive fragment names, scope-command name placeholders, first contacts' difficulty with the contact's protocol, the mod's export and xenophobes; the highway: the Ancient Highway mod) — that merge takes 79,
   and conflicts in `save.ts`'s import block (the highway's `readHighway`/`unclaimable` import) and
   in `world.ts`'s `galaxy()` (develop's `waystation`, the highway's fields).
+  **Across release lines**
+  (`develop` and `maint/<game X.Y>`, which share a player's DB after a rollback) each numbers its
+  own: the stored key names the line (`4.6/89:…`, `server/readerLine.ts`), an older line keeps a
+  newer line's reading instead of re-reading it, so a snapshot field means the same on every line
+  and is only ever added.
 - **The tables change only by a migration**: append a step to `MIGRATIONS` in `db.ts` (append
   only — a released step has run on players' DBs). The version is SQLite's `user_version` (0.1.0's
   `state.schema = '15'` is taken over as 15); a new DB is the 0.1.0 tables plus every step, so each
   step runs in every test. Before migrating, `openDb` leaves a copy beside the DB
   (`dashboard.v<old>.sqlite`); a DB of a newer dashboard is refused (the reason shows on `/setup`),
-  never dropped — a player who starts an older zip by mistake keeps their history.
+  never dropped — a player who starts an older zip by mistake keeps their history. **A migration
+  lands on every release line, in the same order**, even where that line does not use it: the
+  lines share a player's DB, and a line whose `MIGRATIONS` lack a step refuses the DB.
 - **A query a page runs is checked with `EXPLAIN QUERY PLAN` on a DB copy.** `USE TEMP B-TREE`
   beside a `json_extract` column means every snapshot is parsed before `LIMIT 1` keeps one (two
   layout queries took ~400 ms of every page until migration 18). Time a page by profiling it:

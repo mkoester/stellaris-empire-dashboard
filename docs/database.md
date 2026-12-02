@@ -37,3 +37,14 @@ Detail behind the DB rules in `AGENTS.md`. Read before changing `watch.ts`, `cam
   in `campaignName` and `campaignRows` (CPU profile on a copy of this machine's DB, 2026-11-15,
   330 nodes, 91 MB of snapshots). A query that should start from an expression index says so with
   `+n.campaign`, or the planner takes the campaign's index and parses each snapshot.
+
+- **Two release lines, one DB** (2026-12-02). A player who rolls the game back runs `maint/<game X.Y>`
+  on the DB `develop` wrote, and back. Each line numbers its `READER` on its own, and the numbers
+  had already collided (maint/4.5's 79–85 are other readers than `develop`'s; equal keys would have
+  made each line take the other's readings as its own). So the key in `save_file` names the line,
+  the game version the build is for (`__GAME_TARGET__`): `4.6/89:<data DB stamp>`, and
+  `isCurrentReading()` (`server/readerLine.ts`) decides: the same key, or a newer line's reading,
+  needs no re-read; an older line's or one from before lines (`89:…`) is read again. An older line
+  never re-reads a newer line's reading: that would drop the newer fields until the newer line read
+  it again, and the two would take turns re-reading every save. Their first start after the change
+  re-reads the saves on disk once. The schema stays shared: every migration lands on every line.

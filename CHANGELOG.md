@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Switching between this release and one for the current game (0.2.x, sharing your history after
+  you roll the game back or forward) no longer mixes up which saves need reading again, and this
+  release keeps the newer one's readings. The first start re-reads the saves on disk once.
+
 ## [0.1.35] - 2026-11-29
 
 A maintenance release for players who stay on Stellaris 4.5. For 4.6, use 0.2.4 or newer.
