@@ -1,5 +1,5 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, posix } from 'node:path';
 
 // Where the dashboard keeps its own files, and which game folders it reads. Environment variables
 // win (the dev setup in AGENTS.md), then `config.json` in the app data folder, written by /setup.
@@ -72,13 +72,24 @@ type Env = Record<string, string | undefined>;
 export const APP = 'stellaris-empire-dashboard';
 
 /**
+ * The user's data folder on Linux: `$XDG_DATA_HOME`, default `~/.local/share`. In a Flatpak
+ * (`FLATPAK_ID`), `XDG_DATA_HOME` is the app's own `~/.var/app/<id>/data`; the host's is
+ * `HOST_XDG_DATA_HOME` when the host set one. The Steam and Paradox folders are there, and so is
+ * the dashboard's own, which the Flatpak shares with a zip install (docs/packaging.md).
+ */
+export function dataHome(env: Env, home: string): string {
+	const fallback = posix.join(home, '.local', 'share');
+	return (env.FLATPAK_ID ? env.HOST_XDG_DATA_HOME : env.XDG_DATA_HOME) || fallback;
+}
+
+/**
  * `%APPDATA%\<app>` on Windows, `~/Library/Application Support/<app>` on macOS,
- * `$XDG_DATA_HOME/<app>` (default `~/.local/share`) elsewhere.
+ * `dataHome()/<app>` (`$XDG_DATA_HOME`, default `~/.local/share`) elsewhere.
  */
 export function appDataDir(platform: string, env: Env, home: string): string {
 	if (platform === 'win32') return join(env.APPDATA || join(home, 'AppData', 'Roaming'), APP);
 	if (platform === 'darwin') return join(home, 'Library', 'Application Support', APP);
-	return join(env.XDG_DATA_HOME || join(home, '.local', 'share'), APP);
+	return join(dataHome(env, home), APP);
 }
 
 export const saveDirOf = (userDir: string) => join(userDir, 'save games');

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+	sandboxHint,
 	buildOf,
 	cloudSaveGuesses,
 	discover,
@@ -189,6 +190,20 @@ describe('Windows guesses', () => {
 	});
 });
 
+describe('discover (Linux): the game run by Flatpak Steam', () => {
+	it("offers its user folder in Flatpak Steam's data", () => {
+		const home = mkdtempSync(join(tmpdir(), 'home-'));
+		const user = join(
+			home,
+			'.var/app/com.valvesoftware.Steam/.local/share/Paradox Interactive/Stellaris'
+		);
+		mkdirSync(join(user, 'save games', 'c'), { recursive: true });
+		writeFileSync(join(user, 'save games', 'c', 'a.sav'), '');
+		const { users } = discover({ platform: 'linux', home, env: {}, reg: () => null });
+		expect(users.map((u) => [u.dir, u.source, u.saves])).toEqual([[user, 'Flatpak Steam', 1]]);
+	});
+});
+
 describe('discover (Linux)', () => {
 	const home = mkdtempSync(join(tmpdir(), 'home-'));
 	const mk = (dir: string, files: Record<string, string> = {}) => {
@@ -229,6 +244,13 @@ describe('discover (Linux)', () => {
 			[proton, 'Proton', 2],
 			[native, 'Linux native', 1]
 		]);
+	});
+	it("finds the same from inside a Flatpak, whose XDG_DATA_HOME is the app's own", () => {
+		const env = { FLATPAK_ID: 'io.github.x.Y', XDG_DATA_HOME: join(home, '.var/app/x/data') };
+		const outside = discover({ platform: 'linux', home, env: {}, reg: () => null });
+		const inside = discover({ platform: 'linux', home, env, reg: () => null });
+		expect(inside.games).toEqual(outside.games);
+		expect(inside.users).toEqual(outside.users);
 	});
 	it("offers Steam Cloud's save folders that hold saves, never as a user folder", () => {
 		const { users, clouds } = discover({ platform: 'linux', home, env: {}, reg: () => null });
@@ -287,5 +309,22 @@ describe('discover (macOS)', () => {
 		// no Steam manifest beside the library: the branch is unknown
 		expect(games).toEqual([{ dir: game, source: 'Steam', version: 'v4.5.2', branch: null }]);
 		expect(users.map((u) => [u.dir, u.source, u.saves])).toEqual([[user, 'macOS', 1]]);
+	});
+});
+
+describe('sandboxHint', () => {
+	const env = { FLATPAK_ID: 'io.github.x.Y' };
+	it('tells a Flatpak user how to grant a folder it cannot see', () => {
+		expect(sandboxHint('/mnt/games/SteamLibrary', env, () => false)).toContain(
+			'`flatpak override --user --filesystem=/mnt/games/SteamLibrary:ro io.github.x.Y`'
+		);
+		expect(sandboxHint("/mnt/Bob's Games", env, () => false)).toContain(
+			`--filesystem='/mnt/Bob'\\''s Games':ro`
+		);
+	});
+	it('says nothing outside a Flatpak, for a folder it sees, or for no folder', () => {
+		expect(sandboxHint('/mnt/x', {}, () => false)).toBe('');
+		expect(sandboxHint('/mnt/x', env, () => true)).toBe('');
+		expect(sandboxHint('', env, () => false)).toBe('');
 	});
 });

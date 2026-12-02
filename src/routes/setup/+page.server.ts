@@ -2,7 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { configure, setupState, status } from '#lib/server/app.ts';
 import { existsSync, statSync } from 'node:fs';
 import { stoppable } from '#lib/server/launcher.ts';
-import { discover, isCloudDir, isGameDir, isUserDir } from '#lib/server/locate.ts';
+import { discover, isCloudDir, isGameDir, isUserDir, sandboxHint } from '#lib/server/locate.ts';
 import type { Actions } from './$types';
 
 // Picks the game's folders — the install, the user folder and, where the saves are elsewhere
@@ -25,15 +25,15 @@ export const actions: Actions = {
 		const errors = {
 			gameDir: isGameDir(gameDir)
 				? undefined
-				: 'no Stellaris install here (launcher-settings.json and common/)',
+				: 'no Stellaris install here (launcher-settings.json and common/)' + sandboxHint(gameDir),
 			userDir: isCloudDir(userDir)
 				? "this is Steam Cloud's folder, which holds only the saves: pick it under Saves below, and here the user folder (Documents\\Paradox Interactive\\Stellaris), where the game keeps its settings, logs, mods and the launcher's data"
 				: isUserDir(userDir)
 					? undefined
-					: 'no Stellaris user folder here (save games/ or settings.txt)',
+					: 'no Stellaris user folder here (save games/ or settings.txt)' + sandboxHint(userDir),
 			saveDir:
 				saveDir && !isFolder(saveDir)
-					? "no such folder (the one holding your campaigns' folders)"
+					? "no such folder (the one holding your campaigns' folders)" + sandboxHint(saveDir)
 					: undefined,
 			parallelWorkers:
 				Number.isInteger(parallelWorkers) && parallelWorkers >= 1 && parallelWorkers <= 8
