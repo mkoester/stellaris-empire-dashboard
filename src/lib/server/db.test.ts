@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync, mkdtempSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { Snapshot } from '#lib/types.ts';
 import { askGone, goneToAsk, keepCampaign } from './campaigns.ts';
 import {
+	OPENS_FROM,
 	addPlanEvents,
 	campaignIronman,
 	campaignMultiplayer,
@@ -447,6 +448,7 @@ describe('migrations', () => {
 	const version = (db: DatabaseSync) =>
 		(db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
 	const addColumn = (db: DatabaseSync) => db.exec('ALTER TABLE node ADD COLUMN note TEXT');
+	const addIndex = (db: DatabaseSync) => db.exec('CREATE INDEX node_note ON node (note)');
 	// a node as 0.1.0 recorded it (no `seq`)
 	const oldNode = (db: DatabaseSync, date: string, fingerprint: string, campaign = 'c') =>
 		db
@@ -567,13 +569,52 @@ describe('migrations', () => {
 		expect(nodes(db).at(-1)).toMatchObject({ campaign: 'a', seq: 3, id: 5 });
 	});
 
-	it('refuses a DB of a newer dashboard and leaves it as it is', () => {
+	it('refuses a DB of a newer dashboard whose step breaks this one, and leaves it as it is', () => {
+		const file = tmpDb();
+		const newer = openDb(file, steps, VERSION + 1);
+		record(newer, snap('2200.01.01', 'a'), 't');
+		newer.close();
+		expect(() => openDb(file)).toThrow(/newer dashboard/);
+		expect(nodes(openDb(file, steps, VERSION + 1))).toHaveLength(1);
+	});
+
+	it('uses a DB of a newer dashboard as it is when that one says this one can', () => {
+		// a rollback to maint/<game X.Y> after develop added a step that keeps OPENS_FROM
 		const file = tmpDb();
 		const newer = openDb(file, steps);
 		record(newer, snap('2200.01.01', 'a'), 't');
 		newer.close();
+		const older = openDb(file);
+		expect(version(older)).toBe(VERSION + 1); // not taken back, no copy made
+		expect(readdirSync(dirname(file)).filter((f) => f.endsWith('.sqlite'))).toEqual([
+			'dashboard.sqlite'
+		]);
+		record(older, snap('2200.02.01', 'b'), 't'); // and it writes: its rows lack the new column
+		older.close();
+		const back = openDb(file, steps);
+		expect(nodes(back)).toHaveLength(2);
+		expect(version(back)).toBe(VERSION + 1);
+	});
+
+	it('refuses a newer DB of a build before opensFrom, as before', () => {
+		const file = tmpDb();
+		const newer = openDb(file, steps);
+		newer.exec("DELETE FROM state WHERE key = 'opensFrom'");
+		newer.close();
 		expect(() => openDb(file)).toThrow(/newer dashboard/);
-		expect(nodes(openDb(file, steps))).toHaveLength(1);
+	});
+
+	it('stores what it can be opened by, raised by a breaking step and never lowered by older code', () => {
+		const opensFrom = (db: DatabaseSync) =>
+			(db.prepare("SELECT value FROM state WHERE key = 'opensFrom'").get() as { value: string })
+				.value;
+		const file = tmpDb();
+		expect(opensFrom(openDb(file))).toBe(String(OPENS_FROM));
+		const raised = openDb(file, [...steps, addIndex], VERSION + 2);
+		expect(opensFrom(raised)).toBe(String(VERSION + 2));
+		raised.close();
+		expect(() => openDb(file, steps)).toThrow(/newer dashboard/); // VERSION + 1 is too old now
+		expect(opensFrom(openDb(file, [...steps, addIndex], VERSION + 2))).toBe(String(VERSION + 2));
 	});
 
 	it('refuses a development DB from before 0.1.0 instead of dropping it', () => {
