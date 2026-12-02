@@ -75,11 +75,16 @@ function openBrowser(url) {
 // Ctrl+C, closing the window (SIGHUP on all three systems) or a kill: stop serving, then let the
 // app store the save it is reading and close its DB (`sveltekit:shutdown`, adapter-node's
 // event). The process then ends by itself; Windows kills a closed console's process ~10 s later
-// anyway, so this gives up after 5. A second Ctrl+C stops at once.
+// anyway, so this gives up after 5. A second Ctrl+C (Ctrl+Break) stops at once; any other
+// signal meanwhile is ignored: a logout sends several at once (the terminal's SIGHUP, the
+// session's SIGTERM), which must not cut the clean stop short.
 let server;
 let stopping = false;
-function shutdown() {
-	if (stopping) process.exit(1);
+function shutdown(signal) {
+	if (stopping) {
+		if (signal === 'SIGINT' || signal === 'SIGBREAK') process.exit(1);
+		return;
+	}
 	stopping = true;
 	console.log('Stopping …');
 	setTimeout(() => process.exit(0), 5000).unref();
@@ -88,7 +93,7 @@ function shutdown() {
 	server.closeAllConnections(); // open pages hold an event stream that never goes idle
 }
 // the app's Stop button (Settings, `#lib/server/launcher.ts`)
-globalThis[Symbol.for('stellaris-dashboard.stop')] = shutdown;
+globalThis[Symbol.for('stellaris-dashboard.stop')] = () => shutdown();
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP', ...(win ? ['SIGBREAK'] : [])])
 	process.on(signal, shutdown);
 
