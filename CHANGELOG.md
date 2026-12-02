@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- This release opens the history a newer one (0.2.x) wrote, instead of refusing it, as long as
+  nothing in between rules that out. This holds for releases from this one on.
+
 ### Fixed
 
 - Switching between this release and one for the current game (0.2.x, sharing your history after
