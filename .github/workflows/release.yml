@@ -1,4 +1,5 @@
-# A version tag builds the player zips and publishes them as a GitHub release (RELEASE.md), by branch:
+# A version tag builds the player zips and the Windows installer (a Windows job, Inno Setup) and
+# publishes them as a GitHub release (RELEASE.md), by branch:
 #   main       `vX.Y.Z`         "Stellaris Empire Dashboard X.Y.Z (vG)", notes: CHANGELOG's X.Y.Z section
 #   maint/*    `vX.Y.Z`         the same, for an older game version, never marked "Latest"
 #   develop    `vX.Y.Z-rc.N`    "… X.Y.Z rc-N (vG)", a prerelease (release candidate), notes: Unreleased
@@ -98,10 +99,8 @@ jobs:
         working-directory: stellaris-empire-dashboard
         run: node scripts/package.mjs
 
-      - name: Publish the release
+      - name: Release notes and title
         working-directory: stellaris-empire-dashboard
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           # this version's CHANGELOG section (a prerelease's: Unreleased), without its heading
           section=$([ -n "$PRERELEASE" ] && echo Unreleased || echo "${GITHUB_REF_NAME#v}")
@@ -110,9 +109,66 @@ jobs:
           # the game it was built for: a beta's from package.json, else the bundled extractor's dump
           # (release-check holds that one to the public game's data)
           game=$(scripts/game-version.sh ../stellaris-data-extraction/sql/stellaris.sql "$OPEN_BETA")
-          { printf '**Built for %s.**\n\n' "$game"; cat notes.md; } > release-notes.md
+          mkdir -p release-meta
+          { printf '**Built for %s.**\n\n' "$game"; cat notes.md; } > release-meta/notes.md
           # the title names the game version too ("… 0.1.11 (v4.5.3)"); a beta's names it already
           [ -n "$OPEN_BETA" ] || TITLE="$TITLE ($(grep -o 'v[0-9][0-9.]*[0-9]' <<<"$game"))"
-          gh release create "$GITHUB_REF_NAME" dist/*.zip --verify-tag ${PRERELEASE:+--prerelease} \
-            ${NOT_LATEST:+--latest=false} \
-            --title "$TITLE" --notes-file release-notes.md
+          printf 'TITLE=%q\nPRERELEASE=%q\nNOT_LATEST=%q\n' "$TITLE" "$PRERELEASE" "$NOT_LATEST" > release-meta/release.env
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: zips
+          path: |
+            stellaris-empire-dashboard/dist/*.zip
+            stellaris-empire-dashboard/release-meta/
+          if-no-files-found: error
+
+  # The Windows installer (release/installer.iss, for winget and as a download of its own) from
+  # the windows-x64 zip, with Inno Setup on a Windows runner.
+  installer:
+    needs: release
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: release
+      - uses: actions/download-artifact@v8
+        with:
+          name: zips
+          path: artifact
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem artifact/dist/*-windows-x64.zip | Select-Object -First 1
+          if (-not $zip) { throw 'no windows-x64 zip' }
+          Expand-Archive $zip.FullName -DestinationPath unpacked
+          $source = (Get-ChildItem unpacked -Directory | Select-Object -First 1).FullName
+          # the zip's name carries the version package.mjs gave it (decorated for an rc or beta)
+          $version = $zip.Name -replace '^stellaris-empire-dashboard-(.+)-windows-x64\.zip$', '$1'
+          $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DVersion=$version" "/DSource=$source" "/DOutput=$PWD\setup" release\installer.iss
+          if ($LASTEXITCODE) { throw "ISCC failed: $LASTEXITCODE" }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installer
+          path: setup/*.exe
+          if-no-files-found: error
+
+  publish:
+    needs: [release, installer]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifact
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -a; . artifact/release-meta/release.env; set +a
+          gh release create "$GITHUB_REF_NAME" artifact/dist/*.zip artifact/*.exe --verify-tag \
+            ${PRERELEASE:+--prerelease} ${NOT_LATEST:+--latest=false} \
+            --title "$TITLE" --notes-file artifact/release-meta/notes.md

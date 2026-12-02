@@ -32,6 +32,16 @@ const APP = 'stellaris-empire-dashboard';
 const BASE_PORT = Number(process.env.PORT) || 5174;
 
 process.env.PROTOCOL_HEADER = PROTO;
+// A package manager's update command, for the update notice (`upgradeCommand()`): Homebrew and
+// MacPorts set it in their wrapper, the Windows installer writes upgrade.txt when winget runs it.
+try {
+	process.env.STELLARIS_DASHBOARD_UPGRADE ||= readFileSync(
+		join(here, 'upgrade.txt'),
+		'utf8'
+	).trim();
+} catch {
+	// not installed by a package manager
+}
 process.env.STELLARIS_EXTRACTOR ||= join(here, 'extractor', 'stellaris-extract.py');
 // Windows and macOS bring their own Python, Linux uses the system's
 process.env.STELLARIS_PYTHON ||= win

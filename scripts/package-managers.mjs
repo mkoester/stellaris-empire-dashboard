@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 // Writes the package-manager files for a published release: the Homebrew formula into the tap's
-// checkout, the MacPorts Portfile into a macports-ports checkout (games/<name>/Portfile). Hashes
+// checkout, the MacPorts Portfile into a macports-ports checkout (games/<name>/Portfile), the
+// winget manifests into <dir>/<version>/ (for `wingetcreate submit <dir>/<version>`). Hashes
 // the released zips downloaded from GitHub (CI builds them, so a local build's hashes would
 // differ). Refuses a prerelease and a version not later than the file's own (a
 // maint/<game X.Y> release must not take either back). RELEASE.md, after the release.
 //
 //   node scripts/package-managers.mjs --version X.Y.Z [--tap <homebrew-tap>] [--macports <macports-ports>]
+//                                     [--winget <dir>]
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -18,16 +20,17 @@ import {
 	releaseVersion
 } from './brewFormula.mjs';
 import { NAME, noarchUrl, portfile, portfileVersion } from './macportsPortfile.mjs';
+import { installerUrl, wingetManifests } from './wingetManifests.mjs';
 
 const arg = (name) => {
 	const i = process.argv.indexOf(`--${name}`);
 	return i > 0 ? process.argv[i + 1] : undefined;
 };
 const version = releaseVersion(arg('version') ?? '');
-const [tap, macports] = [arg('tap'), arg('macports')];
-if (!version || !(tap || macports)) {
+const [tap, macports, winget] = [arg('tap'), arg('macports'), arg('winget')];
+if (!version || !(tap || macports || winget)) {
 	console.error(
-		'usage: node scripts/package-managers.mjs --version X.Y.Z [--tap <homebrew-tap>] [--macports <macports-ports>]'
+		'usage: node scripts/package-managers.mjs --version X.Y.Z [--tap <homebrew-tap>] [--macports <macports-ports>] [--winget <dir>]'
 	);
 	process.exit(2);
 }
@@ -69,3 +72,11 @@ if (macports)
 			size: zip.length
 		});
 	});
+if (winget) {
+	const dir = join(winget, version);
+	mkdirSync(dir, { recursive: true });
+	const sha256 = digest('sha256', await download(installerUrl(version)));
+	for (const [name, text] of Object.entries(wingetManifests(version, sha256)))
+		writeFileSync(join(dir, name), text);
+	console.log(`${dir}: winget manifests for ${version}`);
+}

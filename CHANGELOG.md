@@ -14,6 +14,9 @@ All notable changes to this project are documented here. The format follows
 - **Homebrew** on macOS (Apple silicon and Intel): `brew install mkoester/tap/stellaris-empire-dashboard`
   installs it — with Homebrew's own Node and Python on Apple silicon with macOS 15 or newer, with
   the macOS download's own elsewhere, so nothing is compiled — and `brew upgrade` updates it.
+- **Windows installer** (`…-windows-x64-setup.exe`) with a Start-menu entry and an uninstaller,
+  for your user only (no administrator rights), also on **winget**:
+  `winget install mkoester.StellarisEmpireDashboard`.
 - **MacPorts**: a port that runs with MacPorts' own Node and Python, for macOS on Apple silicon and
   Intel (submitted to MacPorts after this release). Installed that way,
   the "newer version available" notice leads to ⚙ Updates, which names the update command.

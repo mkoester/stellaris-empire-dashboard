@@ -102,15 +102,36 @@ Python as `bin/node` and `bin/python3.14`) installs a wrapper that starts and st
 release one updating it). MacPorts also serves distfiles from its own mirrors, so GitHub sees only
 part of its downloads.
 
+**winget: the Windows installer** (`release/installer.iss`, Inno Setup 6). The release workflow's
+Windows job builds `…-windows-x64-setup.exe` from the `windows-x64` zip; players can download it
+directly too. Per user, no admin rights (`%LOCALAPPDATA%\Programs\Stellaris Empire Dashboard`),
+with a Start-menu entry that runs `start.bat` in its console window and an uninstaller, which leaves
+the history in `%APPDATA%` alone. An update replaces `app`, `extractor`, `node` and `python` whole
+(`[InstallDelete]`). Its AppId never changes: winget and Windows know the install by it (the
+manifests' `ProductCode` is the AppId plus `_is1`, a test checks both agree). The icon
+`release/dashboard.ico` is `src/lib/assets/favicon.svg` at 16–256 px (`rsvg-convert` per size,
+packed with Pillow). winget runs the installer with `/WINGET=1`, and only then does it write
+`upgrade.txt`, which the launcher reads into `STELLARIS_DASHBOARD_UPGRADE` (`winget upgrade
+mkoester.StellarisEmpireDashboard`); a directly downloaded installer keeps the notice's link to
+GitHub. `scripts/wingetManifests.mjs` (tested) writes the version, installer and en-US locale
+manifests (schema 1.10.0, `InstallerType: inno`, `Scope: user`); `scripts/package-managers.mjs
+--winget <dir>` hashes the released installer, and `wingetcreate submit <dir>/X.Y.Z` opens the PR
+to `microsoft/winget-pkgs`. Unsigned: a direct download meets SmartScreen ("More info" → "Run
+anyway"); SignPath signs open-source projects for free, if that gets in the way. **Not yet run
+anywhere**: neither Inno Setup nor the Windows job (no Windows and no Wine here). Check it with a
+`vX.Y.Z-rc.N` tag (a prerelease: the job builds its installer too), then on Windows: install,
+start from the Start menu, Stop, upgrade with the next one, uninstall; `winget validate` and
+`winget install --manifest <dir>`.
+
 **The update notice of a package-managed install** names the package manager's command:
 the package sets `STELLARIS_DASHBOARD_UPGRADE` (the formula: `brew upgrade
 stellaris-empire-dashboard`), and the tab bar's "vX available" then links to ⚙ Updates, which
 shows the command with a copy button and the release notes, instead of to the zips; the console
 line names it too (`upgradeCommand()`, `server/updates.ts`). The Portfile sets `sudo port selfupdate
-&& sudo port upgrade stellaris-empire-dashboard`; winget and Flatpak will set the same variable.
+&& sudo port upgrade stellaris-empire-dashboard`; the Windows installer writes it to `upgrade.txt` when
+winget runs it. Flatpak will set the same variable.
 
-Still to come, in order: **winget** (needs a real `.exe`: Inno Setup or a
-Node SEA; runtimes stay bundled), then **Flatpak** (Python from the freedesktop runtime, Node from
+Still to come: **Flatpak** (Python from the freedesktop runtime, Node from
 an SDK extension; read access to the Steam and Paradox folders, Flatpak Steam's
 `~/.var/app/com.valvesoftware.Steam` unknown to `locate.ts`; Flathub's offline build has no pnpm
 lockfile generator). Each carries one version, so `maint/<game X.Y>` stays

@@ -4,7 +4,8 @@
 tagged `vX.Y.Z` (the OKF vault's procedure, `practices/git-and-workspaces.md`). `develop` already
 carries the version being released (`package.json`). **Pushing the tag publishes the release**:
 `.github/workflows/release.yml` checks the tag is on `main` and matches `package.json`, tests,
-builds the zips (Windows, Linux, macOS arm64 and x64, and `noarch` without runtimes for MacPorts) and creates the GitHub release with this
+builds the zips (Windows, Linux, macOS arm64 and x64, and `noarch` without runtimes for MacPorts),
+the Windows installer (a Windows job, Inno Setup) and creates the GitHub release with this
 version's `CHANGELOG.md` section.
 
 1. **Extractor first**: the zips bundle `stellaris-data-extraction` at the tag `package.json`
@@ -50,13 +51,15 @@ version's `CHANGELOG.md` section.
    does the rest (Actions tab). A failed run leaves no release: fix, move the tag only if it was
    never published (`git tag -f`, `git push -f origin vX.Y.Z`), or release the next patch.
 7. Once the release is out, the package managers (`vX.Y.Z` on `main` only: the script refuses a
-   prerelease and anything not later than the file's own, so a `maint/<game X.Y>` release never
-   takes them back): `node scripts/package-managers.mjs --version X.Y.Z --tap ~/Projects/workspace_oss/homebrew-tap --macports ~/Projects/workspace_oss/macports-ports`
+   prerelease, and the formula and Portfile anything not later than their own, so a
+   `maint/<game X.Y>` release never takes them back):
+   `node scripts/package-managers.mjs --version X.Y.Z --tap ~/Projects/workspace_oss/homebrew-tap --macports ~/Projects/workspace_oss/macports-ports --winget $TMPDIR/winget`
    (sandbox: `NODE_USE_ENV_PROXY=1`, allow `github.com` and `release-assets.githubusercontent.com`).
    Then commit and push the tap; for MacPorts, a branch in the fork, `port lint --nitpick` and
    `sudo port -vst install` on a Mac, and a PR to `macports/macports-ports` titled
-   `stellaris-empire-dashboard: update to X.Y.Z`. Until then, `brew upgrade` and `port upgrade` find
-   nothing new while the dashboard already announces it.
+   `stellaris-empire-dashboard: update to X.Y.Z`; for winget, `wingetcreate submit <dir>/X.Y.Z`
+   (needs a GitHub token; the first one adds the package). Until each is merged, its upgrade
+   command finds nothing new while the dashboard already announces it.
 
 ## Three kinds of build, by branch
 
