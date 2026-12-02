@@ -48,3 +48,11 @@ Detail behind the DB rules in `AGENTS.md`. Read before changing `watch.ts`, `cam
   never re-reads a newer line's reading: that would drop the newer fields until the newer line read
   it again, and the two would take turns re-reading every save. Their first start after the change
   re-reads the saves on disk once. The schema stays shared: every migration lands on every line.
+- **An older dashboard opens a newer DB** when nothing in between breaks it (2026-12-02). Each build
+  stores `OPENS_FROM` (`db.ts`) in `state` (`opensFrom`) when it opens or migrates a DB: the lowest
+  version whose code can still use it. A dashboard that finds a newer DB uses it as it is, without
+  migrating, copying or touching `user_version`, if `opensFrom` is not above its own version; and
+  refuses it otherwise, as before. A DB from before this has no `opensFrom` and is refused as
+  before, and so do builds released before it (0.2.4, 0.1.35). A step that keeps `OPENS_FROM` must
+  leave the older code's writes valid: its rows leave a new column NULL, so the newer code reads
+  NULL right (or fills it in). Set at 18, the version of the three steps after 0.1.0.

@@ -21,6 +21,11 @@ All notable changes to this project are documented here. The format follows
   Intel (submitted to MacPorts after this release). Installed that way,
   the "newer version available" notice leads to ⚙ Updates, which names the update command.
 
+### Changed
+
+- A release for an older game version opens the history a newer release wrote, instead of refusing
+  it, as long as nothing in between rules that out. This holds from this release on.
+
 ### Fixed
 
 - Switching between this release and one for an older game (after rolling the game back) no longer
