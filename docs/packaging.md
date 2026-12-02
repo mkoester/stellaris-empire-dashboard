@@ -159,7 +159,7 @@ workflow's `flatpak` job builds `…-linux-x86_64.flatpak` in Flathub's builder 
   bubblewrap. `appstreamcli validate` and `desktop-file-validate` pass on the generated files.
   Check with an rc tag, then install the bundle and start it from the menu; or build locally:
   `flatpak install flathub org.flatpak.Builder`, then
-  `node scripts/package.mjs --os noarch && node scripts/flatpak.mjs --zip dist/<name>-noarch.zip --out dist/flatpak && flatpak run org.flatpak.Builder --system --install --install-deps-from=flathub --force-clean --state-dir=dist/.flatpak-builder dist/flatpak-build dist/flatpak/io.github.mkoester.StellarisEmpireDashboard.json`.
+  `node scripts/package.mjs --os noarch && node scripts/flatpak.mjs --zip dist/<name>-noarch.zip --out dist/flatpak && flatpak run org.flatpak.Builder --install-deps-from=flathub --force-clean --state-dir=dist/.flatpak-builder --repo=dist/flatpak-repo dist/flatpak-build dist/flatpak/io.github.mkoester.StellarisEmpireDashboard.json && flatpak build-bundle --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo dist/flatpak-repo dist/stellaris-empire-dashboard.flatpak io.github.mkoester.StellarisEmpireDashboard && flatpak install dist/stellaris-empire-dashboard.flatpak` — a bundle, as players get it. The Builder's own `--system --install` fails at the end: as a Flatpak itself it cannot write the system installation (`open(O_TMPFILE): Permission denied`, 2026-12-02).
 
 Each carries one version, so `maint/<game X.Y>` stays zip-only.
 
