@@ -21,6 +21,12 @@ All notable changes to this project are documented here. The format follows
   Intel (submitted to MacPorts after this release). Installed that way,
   the "newer version available" notice leads to ⚙ Updates, which names the update command.
 
+### Fixed
+
+- Switching between this release and one for an older game (after rolling the game back) no longer
+  mixes up which saves need reading again, and the older release keeps the newer one's readings.
+  The first start re-reads the saves on disk once.
+
 ## [0.2.4] - 2026-11-29
 
 ### Added

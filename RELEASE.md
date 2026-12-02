@@ -107,7 +107,9 @@ own 4.5 line, `v0.1.29+4.5.4` (extraction `RELEASE.md` § Maintenance line), so 
 (the federation candidates' Ideology column too), ambitions, the ethic axis change and the ethics
 map on it, Ancient Highway (the mod needs 4.6). A backport drops those pages from `#lib/sitemap.ts` and `#lib/menu.ts`
 (`sitemap.test.ts` names any panel that differs) and numbers `READER` above the line's own (78 → 79
-for the event chains, not `develop`'s 81). Work it out in a clone in `$TMPDIR`: cherry-pick oldest
+for the event chains, not `develop`'s 81; the stored key names the line, so the numbers may
+collide: `server/readerLine.ts`). **A migration on `develop` is backported at once, in the same
+order**, used there or not: the lines share a player's DB, and a line that lacks a step refuses it. Work it out in a clone in `$TMPDIR`: cherry-pick oldest
 first, keep the line's side of `CHANGELOG.md`, `AGENTS.md` and `docs/` (the line writes its own),
 rewrite the clone's committer to the user's identity before the worktree pulls from it.
 The 0.1.35 backport (29 picks, 2026-11-29): each `READER` bump becomes the line's next number with
