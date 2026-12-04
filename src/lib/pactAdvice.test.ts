@@ -3,13 +3,15 @@ import {
 	acceptance,
 	advise,
 	commercialGain,
+	digSitesOpened,
 	pactUpkeep,
 	requirements,
 	researchGain,
 	type Other,
 	type Us
 } from './pactAdvice.ts';
-import type { AiIntel, Relation } from './types.ts';
+import type { DigContext } from './digAccess.ts';
+import type { AiIntel, DigSite, Relation } from './types.ts';
 
 // 4.5.4 defines (common/defines/00_defines.txt)
 const defines: Record<string, number> = {
@@ -232,6 +234,20 @@ describe('advise', () => {
 			)
 		).toEqual([]);
 	});
+	it('keeps an empire of unknown gain for the dig sites it would open', () => {
+		const opened = { opened: [{ id: 1 } as DigSite], calmed: [] };
+		const out = advise(
+			'research',
+			[other({ countryId: 1 }), other({ countryId: 2 })],
+			us,
+			data,
+			() => null,
+			() => 0,
+			0.25,
+			(o) => (o.countryId === 1 ? opened : { opened: [], calmed: [] })
+		)!;
+		expect(out.map((a) => [a.countryId, a.gain, a.digSites.opened.length])).toEqual([[1, {}, 1]]);
+	});
 });
 
 describe('pactUpkeep', () => {
@@ -255,5 +271,57 @@ describe('pactUpkeep', () => {
 			from: 'other'
 		});
 		expect(pactUpkeep('research', [])).toEqual({ amount: 0.25, from: 'base' });
+	});
+});
+
+describe('digSitesOpened', () => {
+	// systems 1, 2: empire 7's; 3: empire 8's (we hold an agreement); 4: unowned
+	const owner: Record<number, number | null> = { 1: 7, 2: 7, 3: 8, 4: null };
+	const ctx: DigContext = {
+		self: 0,
+		ownerOf: (id) => (id === null ? undefined : owner[id]),
+		nomadic: true,
+		frontierArchaeology: false,
+		researchAgreement: (id) => id === 8,
+		ourSubject: () => false,
+		nameOf: (id) => `#${id}`,
+		contact: () => true
+	};
+	const dig = (id: number, systemId: number, over: Partial<DigSite> = {}): DigSite => ({
+		id,
+		type: 'site_x',
+		planetId: id,
+		systemId,
+		clues: 0,
+		difficulty: 1,
+		daysLeft: null,
+		excavating: false,
+		excavatorId: null,
+		visible: true,
+		...over
+	});
+	const sites = [
+		{ site: dig(1, 1), done: false },
+		{ site: dig(2, 2), done: true }, // excavated
+		{ site: dig(3, 2, { excavatorId: 9 }), done: false }, // another empire digs
+		{ site: dig(4, 2, { visible: false }), done: false }, // not shown to us
+		{ site: dig(5, 3), done: false }, // their agreement we hold already
+		{ site: dig(6, 4), done: false } // unowned
+	];
+	it("opens a nomad's sites in the partner's space, and only those it may dig", () => {
+		expect(digSitesOpened(sites, ctx, 7).opened.map((d) => d.id)).toEqual([1]);
+		expect(digSitesOpened(sites, ctx, 7).calmed).toEqual([]);
+	});
+	it('calms what Frontier Archaeology already opens', () => {
+		const fa = digSitesOpened(sites, { ...ctx, frontierArchaeology: true }, 7);
+		expect(fa.opened).toEqual([]);
+		expect(fa.calmed.map((d) => d.id)).toEqual([1]);
+	});
+	it('gives nothing to a settled empire or with an agreement held', () => {
+		expect(digSitesOpened(sites, { ...ctx, nomadic: false }, 7)).toEqual({
+			opened: [],
+			calmed: []
+		});
+		expect(digSitesOpened(sites, ctx, 8)).toEqual({ opened: [], calmed: [] });
 	});
 });

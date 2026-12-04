@@ -27,6 +27,7 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import MenuSettings from '#lib/MenuSettings.svelte';
+	import StopButton from '#lib/StopButton.svelte';
 
 	let { data } = $props();
 	// what this browser keeps of its own about maps (localStorage): its width pick overrides the
@@ -84,7 +85,8 @@
 		['incomeWindow', 'Planner: mean income'],
 		['games', 'Games'],
 		['updates', 'Updates'],
-		['folders', 'Folders']
+		['folders', 'Folders'],
+		['stop', 'Stop']
 	] as const;
 
 	// Deleting a game's history; the saves still on disk are not read in again.
@@ -616,6 +618,26 @@
 							? `latest is v${data.updates.latest.version}`
 							: 'no release found'}.{/if}
 			</p>
+			{#if data.updates.upgrade}
+				<p class="mt-2">
+					{#if data.updates.offer}<b>v{data.updates.offer.version} is out</b> (<a
+							class="underline"
+							href="https://{data.updates.offer.url.replace(/^https:\/\//, '')}"
+							target="_blank"
+							rel="noopener">what's new</a
+						>).{/if}
+					Installed with a package manager: update it there, then start it again.
+				</p>
+				<p class="mt-1 flex items-center gap-2">
+					<code class="rounded bg-gray-100 px-1 dark:bg-gray-800">{data.updates.upgrade}</code>
+					<button
+						class="rounded border border-gray-300 px-2 dark:border-gray-700"
+						onclick={() => navigator.clipboard?.writeText(data.updates.upgrade ?? '')}
+					>
+						copy
+					</button>
+				</p>
+			{/if}
 		</section>
 		<section id="folders" class="scroll-mt-4">
 			<h2 class="mb-1 text-xl font-semibold">Folders</h2>
@@ -627,6 +649,16 @@
 					change them
 				</a>.
 			</p>
+		</section>
+		<section id="stop" class="scroll-mt-4">
+			<h2 class="mb-1 text-xl font-semibold">Stop</h2>
+			{#if data.stoppable}
+				<StopButton />
+			{:else}
+				<p class="text-gray-500">
+					This dashboard was not started by its launcher: stop it where you started it.
+				</p>
+			{/if}
 		</section>
 	</div>
 </div>

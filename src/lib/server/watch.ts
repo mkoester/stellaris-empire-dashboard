@@ -12,7 +12,8 @@ import {
 	type Db,
 	type Recorded
 } from './db.ts';
-import { NO_READING_DATA, READER, readSave, toSnapshot, type ReadingData } from './save.ts';
+import { NO_READING_DATA, readSave, toSnapshot, type ReadingData } from './save.ts';
+import { isCurrentReading, LINE_READER } from './readerLine.ts';
 import type { Snapshot } from '#lib/types.ts';
 
 // Ingests saves from the game's `save games/` folder, then each save as it is written. The
@@ -253,7 +254,7 @@ export type WatchOptions = {
 	loadedFrom?: () => number | null;
 	/**
 	 * Identifies the reader, per campaign (it holds the campaign's game data); a save read by
-	 * another is read again. Default `READER`.
+	 * another is read again. Default `LINE_READER` (`readerLine.ts`).
 	 */
 	reader?: string | ((campaign: string) => string);
 	/**
@@ -310,7 +311,7 @@ export async function watchSaves(db: Db, root: string, opts: WatchOptions): Prom
 	const ahead = workers?.active ? workerCount * 2 : 1;
 	opts.onReading?.({ workers: workers?.active ? workerCount : 0, campaigns: parallelCampaigns });
 	const readerOf = (campaign: string) =>
-		typeof opts.reader === 'function' ? opts.reader(campaign) : (opts.reader ?? READER);
+		typeof opts.reader === 'function' ? opts.reader(campaign) : (opts.reader ?? LINE_READER);
 	const done: Seen = new Map(); // last version ingested (or given up on, or left to the backlog)
 	const pending: Seen = new Map(); // version seen last tick, not yet ingested
 	const failures = new Map<string, number>();
@@ -408,7 +409,8 @@ export async function watchSaves(db: Db, root: string, opts: WatchOptions): Prom
 	for (const [file, version] of files) {
 		const k = known.get(relative(root, file));
 		const campaign = campaignOf(root, file);
-		if (k?.version === version && k.reader === readerOf(campaign)) done.set(file, version);
+		if (k?.version === version && isCurrentReading(k.reader, readerOf(campaign)))
+			done.set(file, version);
 		else if (campaign === first && k?.version !== version) headReads.push({ file, version });
 		else {
 			done.set(file, version);
@@ -540,7 +542,11 @@ export async function watchSaves(db: Db, root: string, opts: WatchOptions): Prom
 			for (const [file, version] of await scanned()) {
 				if (campaignOf(root, file) !== campaign || queued.has(file)) continue;
 				const k = known.get(relative(root, file));
-				if (done.get(file) === version && k?.version === version && k.reader !== readerOf(campaign))
+				if (
+					done.get(file) === version &&
+					k?.version === version &&
+					!isCurrentReading(k.reader, readerOf(campaign))
+				)
 					stale.push({ file, version, stale: true });
 			}
 			backlog.set(campaign, [...(backlog.get(campaign) ?? []), ...stale]);

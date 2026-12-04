@@ -116,13 +116,21 @@ so snapshots of deleted saves exist nowhere else — never delete the DB or drop
   independently**: on a merge (`develop` into `open-beta` or back) renumber above both and fix the
   "since READER n" notes, or one side's field is never re-read. 2026-10-31: both had 38 (the
   shipset on `develop`, ships' sizes and systems on `open-beta`), merged as 40. 2026-11-26: `develop`'s
-  81 and `feature/highway`'s 57 (the Ancient Highway mod) merged as 82.
+  81 and `feature/highway`'s 57 (the Ancient Highway mod) merged as 82. **Across release lines**
+  (`develop` and `maint/<game X.Y>`, which share a player's DB after a rollback) each numbers its
+  own: the stored key names the line (`4.6/89:…`, `server/readerLine.ts`), an older line keeps a
+  newer line's reading instead of re-reading it, so a snapshot field means the same on every line
+  and is only ever added.
 - **The tables change only by a migration**: append a step to `MIGRATIONS` in `db.ts` (append
   only — a released step has run on players' DBs). The version is SQLite's `user_version` (0.1.0's
   `state.schema = '15'` is taken over as 15); a new DB is the 0.1.0 tables plus every step, so each
   step runs in every test. Before migrating, `openDb` leaves a copy beside the DB
-  (`dashboard.v<old>.sqlite`); a DB of a newer dashboard is refused (the reason shows on `/setup`),
-  never dropped — a player who starts an older zip by mistake keeps their history.
+  (`dashboard.v<old>.sqlite`); a DB of a newer dashboard is used as it is when its `opensFrom`
+  allows (`OPENS_FROM` in `db.ts`: raise it to the new version with any step older code cannot
+  live with — new tables, indexes and nullable columns whose NULL the newer code reads right keep
+  it), else refused (the reason shows on `/setup`), never dropped — a player who starts an older zip
+  by mistake keeps their history. **A migration lands on every release line, in the same order**,
+  even where that line does not use it: the lines share a player's DB.
 - **A query a page runs is checked with `EXPLAIN QUERY PLAN` on a DB copy.** `USE TEMP B-TREE`
   beside a `json_extract` column means every snapshot is parsed before `LIMIT 1` keeps one (two
   layout queries took ~400 ms of every page until migration 18). Time a page by profiling it:

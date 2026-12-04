@@ -71,12 +71,23 @@ export const MIGRATIONS: ((db: Db) => void)[] = [
 
 export const VERSION = BASE + MIGRATIONS.length;
 
+/**
+ * The lowest version whose code can still use a DB at `VERSION`; stored in the DB (`state`
+ * `opensFrom`) whenever this build opens one. A dashboard that finds a newer DB opens it as it is,
+ * without migrating, if that DB's `opensFrom` is not above its own version, and refuses it
+ * otherwise. Release lines share a player's DB (`develop` and `maint/<game X.Y>`, RELEASE.md).
+ * A step keeps it where older code still works on the DB: new tables, indexes, nullable columns
+ * whose NULL (in the rows older code writes) the newer code reads right. Any other step raises it
+ * to the version it brings, and older code refuses the DB from then on.
+ */
+export const OPENS_FROM = 18;
+
 export type Db = DatabaseSync;
 
-export function openDb(file: string, steps = MIGRATIONS): Db {
+export function openDb(file: string, steps = MIGRATIONS, opensFrom = OPENS_FROM): Db {
 	const db = new DatabaseSync(file);
 	db.exec('PRAGMA journal_mode = WAL');
-	migrate(db, file, steps);
+	migrate(db, file, steps, opensFrom);
 	return db;
 }
 
@@ -150,18 +161,31 @@ function versionOf(db: Db): number {
 	return row ? Number(row.value) : 0;
 }
 
+/** The lowest version a DB says can open it (`OPENS_FROM` of the build that wrote it), or null. */
+function opensFromOf(db: Db): number | null {
+	const hasState = db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'state'").get();
+	if (!hasState) return null;
+	const row = db.prepare("SELECT value FROM state WHERE key = 'opensFrom'").get() as
+		{ value: string } | undefined;
+	return row ? Number(row.value) : null;
+}
+
 /**
  * Brings the tables to the current version, each step in its own transaction, after a copy of the
- * DB beside it (`dashboard.v15.sqlite`). Refuses a DB of a newer dashboard, or of a development
- * build before 0.1.0, rather than drop the history it holds.
+ * DB beside it (`dashboard.v15.sqlite`), and stores `opensFrom`. A DB of a newer dashboard is used
+ * as it is when its `opensFrom` allows this version (`OPENS_FROM`), else refused, as is one of a
+ * development build before 0.1.0, rather than drop the history it holds.
  */
-export function migrate(db: Db, file: string, steps = MIGRATIONS) {
+export function migrate(db: Db, file: string, steps = MIGRATIONS, opensFrom = OPENS_FROM) {
 	const latest = BASE + steps.length;
 	const v = versionOf(db);
-	if (v > latest)
+	if (v > latest) {
+		const floor = opensFromOf(db);
+		if (floor !== null && floor <= latest) return; // newer, and it says this version can use it
 		throw new Error(
 			`${file} was written by a newer dashboard (version ${v}, this one knows up to ${latest}): start the newer one`
 		);
+	}
 	if (v !== 0 && v < BASE)
 		throw new Error(`${file} is from a development build before 0.1.0 (version ${v})`);
 	const inTransaction = (to: number, f: () => void) =>
@@ -179,6 +203,9 @@ export function migrate(db: Db, file: string, steps = MIGRATIONS) {
 		if (!existsSync(copy)) db.prepare('VACUUM INTO ?').run(copy);
 	}
 	for (let i = Math.max(v, BASE); i < latest; i++) inTransaction(i + 1, () => steps[i - BASE](db));
+	db.prepare("INSERT OR REPLACE INTO state (key, value) VALUES ('opensFrom', ?)").run(
+		String(opensFrom)
+	);
 }
 
 /** A stored setting, or undefined when never set. */

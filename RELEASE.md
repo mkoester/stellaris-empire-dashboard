@@ -4,7 +4,9 @@
 tagged `vX.Y.Z` (the OKF vault's procedure, `practices/git-and-workspaces.md`). `develop` already
 carries the version being released (`package.json`). **Pushing the tag publishes the release**:
 `.github/workflows/release.yml` checks the tag is on `main` and matches `package.json`, tests,
-builds the zips (Windows, Linux, macOS arm64 and x64) and creates the GitHub release with this
+builds the zips (Windows, Linux, macOS arm64 and x64, and `noarch` without runtimes for MacPorts),
+the Windows installer (a Windows job, Inno Setup), the Flatpak bundle (a job in Flathub's builder
+image) and creates the GitHub release with this
 version's `CHANGELOG.md` section.
 
 1. **Extractor first**: the zips bundle `stellaris-data-extraction` at the tag `package.json`
@@ -49,6 +51,16 @@ version's `CHANGELOG.md` section.
 6. Publish (by hand): `git push origin main develop`, then `git push origin vX.Y.Z` — the workflow
    does the rest (Actions tab). A failed run leaves no release: fix, move the tag only if it was
    never published (`git tag -f`, `git push -f origin vX.Y.Z`), or release the next patch.
+7. Once the release is out, the package managers (`vX.Y.Z` on `main` only: the script refuses a
+   prerelease, and the formula and Portfile anything not later than their own, so a
+   `maint/<game X.Y>` release never takes them back):
+   `node scripts/package-managers.mjs --version X.Y.Z --tap ~/Projects/workspace_oss/homebrew-tap --macports ~/Projects/workspace_oss/macports-ports --winget $TMPDIR/winget`
+   (sandbox: `NODE_USE_ENV_PROXY=1`, allow `github.com` and `release-assets.githubusercontent.com`).
+   Then commit and push the tap; for MacPorts, a branch in the fork, `port lint --nitpick` and
+   `sudo port -vst install` on a Mac, and a PR to `macports/macports-ports` titled
+   `stellaris-empire-dashboard: update to X.Y.Z`; for winget, `wingetcreate submit <dir>/X.Y.Z`
+   (needs a GitHub token; the first one adds the package). Until each is merged, its upgrade
+   command finds nothing new while the dashboard already announces it.
 
 ## Three kinds of build, by branch
 
@@ -81,6 +93,9 @@ extractor work needs an extractor tag first.
 
 ## Maintenance release (an older game version)
 
+Whether one build could serve every game version instead (postponed, maybe until 4.7):
+`docs/one-build-for-all-game-versions.md`.
+
 Players who stay on an older game (Steam's Betas list rolls it back) get a line of their own: a
 branch **`maint/<game X.Y>`**, named after the game version it serves, not the dashboard's own
 (`maint/4.5`: the 0.1.x line, cut from v0.1.31, the last release for 4.5), its worktree
@@ -96,7 +111,9 @@ own 4.5 line, `v0.1.29+4.5.4` (extraction `RELEASE.md` § Maintenance line), so 
 (the federation candidates' Ideology column too), ambitions, the ethic axis change and the ethics
 map on it, Ancient Highway (the mod needs 4.6). A backport drops those pages from `#lib/sitemap.ts` and `#lib/menu.ts`
 (`sitemap.test.ts` names any panel that differs) and numbers `READER` above the line's own (78 → 79
-for the event chains, not `develop`'s 81). Work it out in a clone in `$TMPDIR`: cherry-pick oldest
+for the event chains, not `develop`'s 81; the stored key names the line, so the numbers may
+collide: `server/readerLine.ts`). **A migration on `develop` is backported at once, in the same
+order**, used there or not: the lines share a player's DB, and a line that lacks a step refuses it. Work it out in a clone in `$TMPDIR`: cherry-pick oldest
 first, keep the line's side of `CHANGELOG.md`, `AGENTS.md` and `docs/` (the line writes its own),
 rewrite the clone's committer to the user's identity before the worktree pulls from it.
 The 0.1.35 backport (29 picks, 2026-11-29): each `READER` bump becomes the line's next number with

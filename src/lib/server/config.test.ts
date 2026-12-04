@@ -57,6 +57,15 @@ describe('appDataDir', () => {
 			'/home/a/.local/share/stellaris-empire-dashboard'
 		);
 	});
+	it("uses the host's folder in a Flatpak, not the app's own XDG_DATA_HOME", () => {
+		const sandbox = { FLATPAK_ID: 'x', XDG_DATA_HOME: '/home/a/.var/app/x/data' };
+		expect(appDataDir('linux', sandbox, '/home/a')).toBe(
+			'/home/a/.local/share/stellaris-empire-dashboard'
+		);
+		expect(appDataDir('linux', { ...sandbox, HOST_XDG_DATA_HOME: '/d' }, '/home/a')).toBe(
+			'/d/stellaris-empire-dashboard'
+		);
+	});
 });
 
 describe('resolvePaths', () => {

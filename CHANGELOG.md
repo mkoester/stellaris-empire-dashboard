@@ -4,6 +4,45 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Pacts: for a nomadic empire, each research agreement offer shows the dig sites in that
+  empire's space it would let us excavate (a research partner's space is open to nomads), and
+  with Frontier Archaeology the ones it would let us dig without upsetting the owner. The frontier
+  tab's dig sites link to that offer.
+- A **Stop** button in ⚙ Settings and on the setup page ends the dashboard, from the computer it
+  runs on only. Starting the dashboard while it already runs now opens the running one in the
+  browser instead of starting a second.
+- **Homebrew** on macOS (Apple silicon and Intel): `brew install mkoester/tap/stellaris-empire-dashboard`
+  installs it — with Homebrew's own Node and Python on Apple silicon with macOS 15 or newer, with
+  the macOS download's own elsewhere, so nothing is compiled — and `brew upgrade` updates it.
+- **Windows installer** (`…-windows-x64-setup.exe`) with a Start-menu entry and an uninstaller,
+  for your user only (no administrator rights), also on **winget**:
+  `winget install mkoester.StellarisEmpireDashboard`.
+- **MacPorts**: a port that runs with MacPorts' own Node and Python, for macOS on Apple silicon and
+  Intel (submitted to MacPorts after this release). Installed that way,
+  the "newer version available" notice leads to ⚙ Updates, which names the update command.
+- **Flatpak** on Linux: the release's `…-linux-x86_64.flatpak` (`flatpak install --user <file>`)
+  adds a menu entry. It shares its history with a zip install. A Steam library on another drive
+  needs one `flatpak override`, which the setup page names.
+
+### Changed
+
+- A release for an older game version opens the history a newer release wrote, instead of refusing
+  it, as long as nothing in between rules that out. This holds from this release on.
+
+### Fixed
+
+- Switching between this release and one for an older game (after rolling the game back) no longer
+  mixes up which saves need reading again, and the older release keeps the newer one's readings.
+  The first start re-reads the saves on disk once.
+
+- Logging out or shutting down while the dashboard runs no longer cuts its stop short: the second
+  signal a logout sends ended it at once, before it had closed its history. Only a second Ctrl+C
+  still does that.
+
 ## [0.2.4] - 2026-11-29
 
 ### Added

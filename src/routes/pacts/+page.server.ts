@@ -1,4 +1,9 @@
 import { error } from '@sveltejs/kit';
+import { digContextOf } from '#lib/digAccess.ts';
+import { digSiteDone } from '#lib/mapLayers.ts';
+import { pretty } from '#lib/format.ts';
+import { nomadic } from '#lib/planner/kinds.ts';
+import { campaignGalaxy } from '#lib/server/mapSystems.ts';
 import { levelOf } from '#lib/diplomacy.ts';
 import { techCostFactor } from '#lib/events.ts';
 import { facts } from '#lib/government.ts';
@@ -16,6 +21,7 @@ import { getGameData } from '#lib/server/app.ts';
 import {
 	advise,
 	commercialGain,
+	digSitesOpened,
 	pactUpkeep,
 	researchGain,
 	type Other,
@@ -48,10 +54,14 @@ type AdviceRow = {
 	value: number;
 	available: boolean;
 	why: string[];
+	// the dig sites a research agreement would open, or stop upsetting the owner over (nomads)
+	digSites: { opened: DigSiteRow[]; calmed: DigSiteRow[] };
 	terms: { label: string; value: number | null }[];
 	total: number | null;
 	accepts: boolean | null;
 };
+
+type DigSiteRow = { name: string; system: string };
 
 export function load({ url }) {
 	const b = branch(url);
@@ -204,6 +214,24 @@ export function load({ url }) {
 		});
 		const values = valuesOf(snaps);
 		const worth = (r: Record<string, number>) => valueOf(r, values);
+		// the dig sites in each empire's space that an agreement would open (#lib/pactAdvice.ts):
+		// sites in systems we visited, owners from the campaign's galaxy, as the frontier tab reads them
+		const save = snaps.findLast((x) => x.kind === 'save' && x.digSites !== null) ?? null;
+		const galaxy = save ? (campaignGalaxy(save.campaign)?.systems ?? []) : [];
+		const digContext = digContextOf(
+			save,
+			new Map(galaxy.map((g) => [g.id, g.ownerId])),
+			save ? nomadic(save) : false
+		);
+		const sites = (save?.digSites ?? []).map((site) => ({
+			site,
+			done: digSiteDone(site.chapter, data.digSiteTypes[site.type]?.stages ?? null)
+		}));
+		const systemName = new Map(galaxy.map((g) => [g.id, g.name]));
+		const siteRow = (d: { type: string; systemId: number | null }): DigSiteRow => ({
+			name: data.digSiteTypes[d.type]?.name ?? pretty(d.type.replace(/^site_/, '')),
+			system: d.systemId === null ? '–' : (systemName.get(d.systemId) ?? String(d.systemId))
+		});
 		// what current partners already speed up counts once (#lib/pacts.ts)
 		const covered = new Set(
 			partnersOf('research_agreement').flatMap((p) => ai.get(p.countryId)?.techsWeLack ?? [])
@@ -221,6 +249,10 @@ export function load({ url }) {
 				value: x.value,
 				available: x.available,
 				why: x.why,
+				digSites: {
+					opened: x.digSites.opened.map(siteRow),
+					calmed: x.digSites.calmed.map(siteRow)
+				},
 				terms: x.acceptance.terms,
 				total: x.acceptance.total,
 				accepts: x.acceptance.accepts
@@ -243,7 +275,8 @@ export function load({ url }) {
 									? researchGain(o.ai.techsWeLack, next, covered, info, monthly)
 									: null,
 							worth,
-							upkeep.research.amount
+							upkeep.research.amount,
+							(o) => digSitesOpened(sites, digContext, o.countryId)
 						)
 					)
 				: null,

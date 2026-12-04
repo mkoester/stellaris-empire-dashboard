@@ -45,7 +45,10 @@ export async function checkForUpdate(deps: Deps = defaults()): Promise<UpdateSta
 		Object.assign(checks, { checkedAt: deps.now(), latest, error: null });
 		const offer = updateOffer(deps.version, checks);
 		if (offer && offer.version !== before)
-			console.log(`dashboard ${offer.version} is out (this is ${deps.version}): ${offer.url}`);
+			console.log(
+				`dashboard ${offer.version} is out (this is ${deps.version}): ${offer.url}` +
+					(upgradeCommand() ? ` — update with: ${upgradeCommand()}` : '')
+			);
 	} catch (e) {
 		Object.assign(checks, { checkedAt: deps.now(), error: (e as Error).message });
 		console.warn('cannot check for a newer dashboard:', (e as Error).message);
@@ -91,3 +94,10 @@ export const updateState = (): UpdateState => ({
 /** The release to offer this build, if a newer one is out. */
 export const updateAvailable = (version: string = __APP_VERSION__): Release | null =>
 	updateOffer(version, checks);
+
+/**
+ * How this install is updated when a package manager installed it (the Homebrew formula's
+ * wrapper sets it, `scripts/brewFormula.mjs`): the update notice names this command instead of
+ * sending the player to the zips. Null for the zips and a dev server.
+ */
+export const upgradeCommand = (): string | null => process.env.STELLARIS_DASHBOARD_UPGRADE || null;

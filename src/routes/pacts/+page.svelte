@@ -58,13 +58,29 @@
 				<tbody>
 					{#each rows as r, i (r.countryId)}
 						<tr
-							class={r.available ? '' : 'text-gray-500 opacity-60'}
+							id="offer-{title === 'Research agreements' ? 'research' : 'commercial'}-{r.countryId}"
+							class="scroll-mt-16 target:bg-amber-100 dark:target:bg-amber-900/40 {r.available
+								? ''
+								: 'text-gray-500 opacity-60'}"
 							title={r.why.length ? r.why.join('\n') : undefined}
 						>
 							<td class="p-1">{i + 1}</td>
 							<td class="p-1">
 								<EmpireName name={r.name} />{#if r.why.length}<span class="ml-1 text-xs">
 										· {r.why[0]}
+									</span>{/if}
+								{#if r.digSites.opened.length}<span
+										class="ml-1 cursor-help rounded bg-amber-100 px-1 text-xs text-amber-800 dark:bg-amber-900/50 dark:text-amber-200"
+										title={`As nomads we may excavate these in their space with the agreement (the game's rule; they get research and artifacts):\n${r.digSites.opened.map((d) => `${d.name} (${d.system})`).join('\n')}`}
+									>
+										+{r.digSites.opened.length} dig site{r.digSites.opened.length === 1 ? '' : 's'}
+									</span>{/if}
+								{#if r.digSites.calmed.length}<span
+										class="ml-1 cursor-help rounded bg-amber-50 px-1 text-xs text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
+										title={`Frontier Archaeology lets us dig these already, each chapter costing −100 opinion with them; with the agreement it costs nothing:\n${r.digSites.calmed.map((d) => `${d.name} (${d.system})`).join('\n')}`}
+									>
+										{r.digSites.calmed.length} dig site{r.digSites.calmed.length === 1 ? '' : 's'} without
+										upsetting them
 									</span>{/if}
 							</td>
 							<td class="p-1 text-right">
@@ -129,7 +145,7 @@
 				{@render offers(
 					'Research agreements',
 					data.advice.upkeep.research,
-					'+25 % research on the techs in progress and the cards on offer that they have and no research partner already gives',
+					'+25 % research on the techs in progress and the cards on offer that they have and no research partner already gives; for nomads also the dig sites in their space (not in the worth)',
 					data.advice.research
 				)}
 				{@render offers(

@@ -52,6 +52,134 @@ second Ctrl+C exits at once. A stop during start-up never serves. Checked 2026-1
 a built app and a DB copy (SIGINT/HUP/TERM: exit 0 in ~15 ms, no `-wal` left; the old launcher:
 exit 130, `-wal` left). **Not yet seen on Windows or a Mac.** `pnpm dev` is Vite's, unaffected.
 
+**Stop button and one instance** (2026-12-02, for package managers: a menu entry has no window to
+close). The launcher puts its `shutdown` on `globalThis` (`Symbol.for('stellaris-dashboard.stop')`);
+`POST /api/stop` (`#lib/server/launcher.ts`) calls it 200 ms after answering, and Settings → Stop
+and /setup show the button only when it is there (`vite dev` has none: 404). It is in `LOCAL_ONLY`
+and passes `leadsToSetup`, so it works before the folders are set but never from another device
+or site. Before loading the app, the launcher asks the 20 ports it would take for
+`/.well-known/stellaris-empire-dashboard` (answered by the launcher itself); if one answers, it
+opens the browser there and exits. Not covered: a second start while the first is still loading
+the app, before it listens, starts a second instance. Checked 2026-12-02 on Linux with a built app
+(second start exit 0 and the URL; cross-site stop 403; stop 204, `stopped`, exit 0).
+
+## Package managers (2026-12-02)
+
+**Homebrew: a formula in our own tap** (`mkoester/homebrew-tap`, `workspace_oss/homebrew-tap`;
+`scripts/brewFormula.mjs`, tested; `scripts/package-managers.mjs --tap` hashes the released zips).
+Which zip it installs follows where Homebrew has bottles (2026-12-02: `node` and `python@3.14`
+for Apple silicon on macOS 15+ only, none for Intel any more — Intel macOS is Tier 3, Homebrew on
+Intel ends in or after 2027-09): Apple silicon on macOS 15+ gets the `noarch` zip with brew's own
+`node` and `python@3.14` (the user, 2026-12-02); Apple silicon on 13/14 and every Intel Mac get
+the `macos-arm64` / `macos-x64` zip with its own Node and Python, since brew would compile both
+there (the user: for hours on an old Mac). The wrapper runs whichever the install holds. The
+choice is a Ruby `if` inside `on_macos`: Homebrew's style check refuses `url` and `sha256`
+inside `on_arm` / `on_intel` (`rubocops/components_order.rb`; GoReleaser's formulae do the same).
+Casks are the vendors' builds, unaffected. A formula, not a cask: Homebrew quarantines cask
+downloads only, so no notarization (an official cask needs one since Homebrew 5). Its test runs
+`--version` and the extractor's `--help` with the install's Python. Checked: the generator on
+v0.2.4's real assets (hashes; a second run and `0.2.5-rc.1` refused), the bundled wrapper's shape
+on Linux (start, both test steps, Stop). **Not yet on a Mac, and not even parsed as Ruby** (no
+Ruby here): `brew install --build-from-source ./Formula/stellaris-empire-dashboard.rb` on an
+Apple silicon Mac with macOS 15+ and on an Intel one, `brew test`, `brew audit --strict`, and
+that the bundled Python runs without `start.command`'s quarantine clearing and `chmod`. The
+first formula is 0.2.5's (0.2.4 has no `--version` and no `noarch` zip). Release step:
+`RELEASE.md` step 7.
+
+**MacPorts: a port in the official `macports-ports`** (`games/stellaris-empire-dashboard/Portfile`;
+a self-hosted port repo would need every user to edit `sources.conf`). It fetches the `noarch` zip
+(`package.mjs`: no runtimes) and runs it with MacPorts' `nodejs26` and `python314` (the user,
+2026-12-02: the MacPorts way, best chance of acceptance). Prebuilt on 2026-12-02: `python314` for
+Intel on every macOS, `nodejs26` for Intel on macOS 15 and 26 only (it compiles on Intel 13 and 14),
+and for Apple silicon throughout — the reason to have MacPorts beside Homebrew, which ends on Intel.
+`scripts/macportsPortfile.mjs` (tested) writes it, `scripts/package-managers.mjs --macports` with
+the zip's rmd160, sha256 and size. No `test` phase: MacPorts runs it before activation, when the
+wrapper's launcher is not under the prefix yet. Checked on Linux: the Portfile parses as Tcl, and
+its `destroot` run for real (stubbed MacPorts commands, a fake prefix with the system's Node and
+Python as `bin/node` and `bin/python3.14`) installs a wrapper that starts and stops the dashboard.
+**Not yet** `port lint --nitpick`, `sudo port -vst install` on a Mac, nor the PR (a fork of
+`macports/macports-ports` in `workspace_oss`, its upstream rules; the first PR adds the port, each
+release one updating it). MacPorts also serves distfiles from its own mirrors, so GitHub sees only
+part of its downloads.
+
+**winget: the Windows installer** (`release/installer.iss`, Inno Setup 6). The release workflow's
+Windows job builds `…-windows-x64-setup.exe` from the `windows-x64` zip; players can download it
+directly too. Per user, no admin rights (`%LOCALAPPDATA%\Programs\Stellaris Empire Dashboard`),
+with a Start-menu entry that runs `start.bat` in its console window and an uninstaller, which leaves
+the history in `%APPDATA%` alone. An update replaces `app`, `extractor`, `node` and `python` whole
+(`[InstallDelete]`). Its AppId never changes: winget and Windows know the install by it (the
+manifests' `ProductCode` is the AppId plus `_is1`, a test checks both agree). The icon
+`release/dashboard.ico` is `src/lib/assets/favicon.svg` at 16–256 px (`rsvg-convert` per size,
+packed with Pillow). winget runs the installer with `/WINGET=1`, and only then does it write
+`upgrade.txt`, which the launcher reads into `STELLARIS_DASHBOARD_UPGRADE` (`winget upgrade
+mkoester.StellarisEmpireDashboard`); a directly downloaded installer keeps the notice's link to
+GitHub. `scripts/wingetManifests.mjs` (tested) writes the version, installer and en-US locale
+manifests (schema 1.10.0, `InstallerType: inno`, `Scope: user`); `scripts/package-managers.mjs
+--winget <dir>` hashes the released installer, and `wingetcreate submit <dir>/X.Y.Z` opens the PR
+to `microsoft/winget-pkgs`. Unsigned: a direct download meets SmartScreen ("More info" → "Run
+anyway"); SignPath signs open-source projects for free, if that gets in the way. **Not yet run
+anywhere**: neither Inno Setup nor the Windows job (no Windows and no Wine here). Check it with a
+`vX.Y.Z-rc.N` tag (a prerelease: the job builds its installer too), then on Windows: install,
+start from the Start menu, Stop, upgrade with the next one, uninstall; `winget validate` and
+`winget install --manifest <dir>`.
+
+**The update notice of a package-managed install** names the package manager's command:
+the package sets `STELLARIS_DASHBOARD_UPGRADE` (the formula: `brew upgrade
+stellaris-empire-dashboard`), and the tab bar's "vX available" then links to ⚙ Updates, which
+shows the command with a copy button and the release notes, instead of to the zips; the console
+line names it too (`upgradeCommand()`, `server/updates.ts`). The Portfile sets `sudo port selfupdate
+&& sudo port upgrade stellaris-empire-dashboard`; the Windows installer writes it to `upgrade.txt` when
+winget runs it. The Flatpak bundle sets none: it has no repository to update from, so its notice
+links to the release page like a zip's.
+
+**Flatpak: a bundle on the release page, not Flathub** (2026-12-02). `scripts/flatpakManifest.mjs`
+(tested) makes the manifest, desktop file and AppStream metainfo; `scripts/flatpak.mjs` writes
+them, with the icon (`src/lib/assets/favicon.svg`), beside the `noarch` zip; the release
+workflow's `flatpak` job builds `…-linux-x86_64.flatpak` in Flathub's builder image
+(`ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08`,
+`flatpak/flatpak-github-actions/flatpak-builder@v6`). Players install it with
+`flatpak install --user <file>`; the bundle names Flathub for the runtime.
+
+- Runtime `org.freedesktop.Platform` 26.08 (Python 3.14, and `xdg-open` through the portal), Node
+  from the SDK extension `node26`, copied into `/app/node` by its `install.sh`.
+- Permissions: the network (the browser outside, the update check); read-only Steam
+  (`xdg-data/Steam`, `~/.steam`, Flatpak Steam's `~/.var/app/com.valvesoftware.Steam`) and the
+  game's user folder; read-write only `xdg-data/stellaris-empire-dashboard`, **the same folder a
+  zip install uses**, so history moves between the two. Inside the sandbox `XDG_DATA_HOME` is the
+  app's own, so `dataHome()` (`server/config.ts`) takes `HOST_XDG_DATA_HOME` or `~/.local/share`
+  when `FLATPAK_ID` is set, for that folder and for finding Steam (`locate.ts`).
+- A Steam library on another drive is invisible to it: /setup's error then names the
+  `flatpak override --user --filesystem=<folder>:ro <id>` to run (`sandboxHint()`, `locate.ts`).
+- **Why not Flathub** (its requirements, read 2026-12-02): every submission must be built from
+  source, offline — no tool generates pnpm sources, and the extractor comes from another repo;
+  the name must not carry a vendor's trademark ("Stellaris"); console software and thin launchers
+  or web wrappers are refused, and this is a server that opens the browser. Each is a reviewer's
+  call; the first is work, the second a rename.
+- **Checked on Linux** (2026-12-02, the user's desktop, a local bundle of 0.2.5-SNAPSHOT): built,
+  installed system-wide, started from the menu; /setup found the game and the user folders and
+  named the host's data folder; a second start only opened the browser; Stop ended it (`flatpak
+ps` empty). Not yet: the CI job (an rc tag), and reading saves inside it. Agents cannot build it
+  (the sandbox cannot nest Flatpak's bubblewrap). To build locally:
+  `flatpak install flathub org.flatpak.Builder`, then
+  `node scripts/package.mjs --os noarch && node scripts/flatpak.mjs --zip dist/<name>-noarch.zip --out dist/flatpak && flatpak run org.flatpak.Builder --install-deps-from=flathub --force-clean --state-dir=dist/.flatpak-builder --repo=dist/flatpak-repo dist/flatpak-build dist/flatpak/io.github.mkoester.StellarisEmpireDashboard.json && flatpak build-bundle --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo dist/flatpak-repo dist/stellaris-empire-dashboard.flatpak io.github.mkoester.StellarisEmpireDashboard && flatpak install dist/stellaris-empire-dashboard.flatpak` — a bundle, as players get it. The Builder's own `--system --install` fails at the end: as a Flatpak itself it cannot write the system installation (`open(O_TMPFILE): Permission denied`, 2026-12-02).
+
+**At logout or shutdown** (2026-12-02) the launcher stops as on Ctrl+C: serving ends, the save
+being read is stored, the DB closed. A hard kill loses nothing either (every write is one SQLite
+transaction or a file renamed into place); the save being read is read again at the next start.
+
+- Flatpak: one SIGTERM to the app's scope; its outer `flatpak run` dies, the dashboard inside
+  finishes (the user, `systemctl --user stop app-flatpak-<id>-*.scope`: `Stopping …`, then
+  `stopped`).
+- Linux zip in a terminal: the terminal's SIGHUP and the session's SIGTERM arrive together. A
+  second signal used to force `exit(1)`; since 0.2.5 only a second SIGINT/SIGBREAK does
+  (`shutdown()` in `release/launcher.mjs`; SIGTERM + SIGHUP checked: exit 1 before, 0 after).
+- macOS (zip, Homebrew, MacPorts): Terminal may ask whether to end the running process and
+  cancel the logout; once confirmed, SIGHUP. Not checked.
+- Windows (zip, installer): Node handles a console's close (SIGHUP) but probably not logoff or
+  shutdown, so Windows ends the process without the clean stop. Not checked.
+
+Each carries one version, so `maint/<game X.Y>` stays zip-only.
+
 The version in the header and the zip names is `scripts/version.mjs` (decorated with git state;
 a commit tagged `v<version>` counts as a release, since CI builds from the detached tag).
 The launcher's start line names it and the head campaign's game version: `startVersions()` in
