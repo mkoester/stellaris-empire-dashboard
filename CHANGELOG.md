@@ -30,6 +30,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Frontier: the dig sites list hides excavated sites; "also excavated ones" shows them again
+  (remembered in the browser).
 - A release for an older game version opens the history a newer release wrote, instead of refusing
   it, as long as nothing in between rules that out. This holds from this release on.
 
