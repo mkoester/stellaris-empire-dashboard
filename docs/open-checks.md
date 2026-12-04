@@ -433,6 +433,18 @@ line the history keeps its "≈ vote failed" estimate from the category's cooldo
   `logs/error.log` (copy both before restarting); the federation tab's history for that day.
   Check: passed/failed and the proposer against the game's federation window.
 
+### 47. Dig sites a research agreement opens — pacts and frontier tabs (from 2026-12-04)
+
+Built from the game rule alone (`digSitesOpened()`, docs/tabs-galaxy.md "Pacts to offer"), never
+seen on a real save.
+
+- **Do:** on a nomad campaign (Roaming Cybergang), with the `pactAdvice` spoiler on, open the
+  pacts tab, then the frontier tab's dig sites.
+- **Send:** a screenshot of the research offers with a "+N dig sites" badge (hover it), and the
+  game's dig-site window for one listed site. Check: the site lies in that empire's space and the
+  game refuses to excavate it now; the frontier row's "→ offer one" lands on that empire's row.
+  After an agreement is signed, the site turns "yes" on the frontier tab and the badge goes.
+
 ## B. Throwaway-game sessions (console cheats; separate `DASHBOARD_DB`)
 
 Setup as in `docs/testing.md` → "Testing in a throwaway game".

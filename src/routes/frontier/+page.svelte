@@ -326,10 +326,18 @@
 		digOnlyOpen = recall(DIG_KEY) === '1';
 	});
 	const rememberDig = () => keep(DIG_KEY, digOnlyOpen ? '1' : '0');
+	// excavated sites stay in the save: hidden unless asked for, remembered like the above
+	const DIG_DONE_KEY = 'frontier-dig-show-done';
+	let digShowDone = $state(false);
+	onMount(() => {
+		digShowDone = recall(DIG_DONE_KEY) === '1';
+	});
+	const rememberDigDone = () => keep(DIG_DONE_KEY, digShowDone ? '1' : '0');
 	const digRows = $derived(
-		digOnlyOpen ? data.digSites.filter((d) => d.access.ok !== false) : data.digSites
+		data.digSites.filter((d) => (d.done ? digShowDone : !digOnlyOpen || d.access.ok !== false))
 	);
-	const digClosed = $derived(data.digSites.filter((d) => d.access.ok === false).length);
+	const digClosed = $derived(data.digSites.filter((d) => !d.done && d.access.ok === false).length);
+	const digDone = $derived(data.digSites.filter((d) => d.done).length);
 	const digColumns: Column<Dig>[] = [
 		{ id: 'type', label: 'Site', value: (d) => d.name, cell: digName },
 		{ id: 'system', label: 'System', value: (d) => d.system },
@@ -1020,6 +1028,12 @@
 						we can dig (hides {digClosed})
 					</label>
 				{/if}
+				{#if digDone}
+					<label class="mb-2 flex items-center gap-1 text-sm">
+						<input type="checkbox" bind:checked={digShowDone} onchange={rememberDigDone} /> also
+						excavated ones ({digDone})
+					</label>
+				{/if}
 				{#if digRows.length}
 					<SortTable
 						rows={digRows}
@@ -1029,7 +1043,9 @@
 							`${rowOf('dig site')(d)} ${d.access.ok === false && !d.done ? 'opacity-60' : ''}`}
 						anchor={anchorOf('dig site')}
 					/>
-				{:else}<p class="text-sm text-gray-500">None found.</p>{/if}
+				{:else}<p class="text-sm text-gray-500">
+						{data.digSites.length ? 'All hidden by the switches above.' : 'None found.'}
+					</p>{/if}
 				{#if data.gone.digSites.length}
 					{@render goneToggle('digSites', data.gone.digSites.length)}
 					{#if showGone.digSites}
