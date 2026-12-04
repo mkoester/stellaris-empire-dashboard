@@ -59,7 +59,9 @@ describe('digAccess', () => {
 	});
 	it('drops excavated sites and sites not shown to us', () => {
 		expect(digAccess(site(483), true, nomad)).toEqual({ ok: false, reason: 'excavated' });
-		expect(digAccess(site(483, null, false), false, nomad).ok).toBe(false);
+		const hidden = digAccess(site(483, null, false), false, nomad);
+		expect(hidden.ok).toBe(false);
+		expect(hidden.tip).toMatch(/Findings list/);
 	});
 	it('reads an older snapshot (no visibility, no excavator) by the rule alone', () => {
 		expect(digAccess({ systemId: 483 }, false, nomad).ok).toBe(true);

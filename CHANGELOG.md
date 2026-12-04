@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Frontier dig sites: with the dig-site spoilers on, The Last Thought carries a ⚠ — entering its
+  system angers the three hive fallen empires.
 - Pacts: for a nomadic empire, each research agreement offer shows the dig sites in that
   empire's space it would let us excavate (a research partner's space is open to nomads), and
   with Frontier Archaeology the ones it would let us dig without upsetting the owner. The frontier
@@ -30,6 +32,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Frontier dig sites: "Frontier Archaeology" and "not revealed to us yet" (was "not shown to us")
+  explain themselves on hover, and the link to a research agreement offer says where it goes
+  ("→ their offer on Pacts", or "→ Pacts" with the spoiler switch it needs named).
 - Frontier: the dig sites list hides excavated sites; "also excavated ones" shows them again
   (remembered in the browser).
 - A release for an older game version opens the history a newer release wrote, instead of refusing
