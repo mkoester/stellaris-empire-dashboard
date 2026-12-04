@@ -399,7 +399,8 @@ being excavated by another empire (named once we talk to it); otherwise by the g
 unclaimed space for a nomad or with Frontier Archaeology, an empire's space for a nomad with
 Frontier Archaeology or a research agreement with it, and our subject's space (not in the rule;
 Under the Ice began there 2242.06.01). Cross-checked on every excavation of Roaming Cybergang by
-the save it began in. Not modelled: chain sites gated on a country flag. The game's Findings list
+the save it began in. A site a research agreement would open (a nomad, an empire we talk to) links
+"→ offer one" to that empire's row in the pacts tab's research offers (`DigAccess.agreementWith`). Not modelled: chain sites gated on a country flag. The game's Findings list
 is not this list (it left out Ruined Station, `docs/open-checks.md`). Rows that cannot be dug fade;
 "only sites we can dig" hides them (kept per browser, `frontier-dig-only-open`). Anomalies, dig sites and special projects fold by their title (`Panel`'s `collapse`, kept
 per browser). Stations seen: each shipset in a colour of its own, and "group by likely empire"

@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Pacts: for a nomadic empire, each research agreement offer shows the dig sites in that
+  empire's space it would let us excavate (a research partner's space is open to nomads), and
+  with Frontier Archaeology the ones it would let us dig without upsetting the owner. The frontier
+  tab's dig sites link to that offer.
 - A **Stop** button in ⚙ Settings and on the setup page ends the dashboard, from the computer it
   runs on only. Starting the dashboard while it already runs now opens the running one in the
   browser instead of starting a second.

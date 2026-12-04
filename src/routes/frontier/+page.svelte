@@ -501,7 +501,14 @@
 		>
 			?
 		</span>{:else}<span class="text-red-600 dark:text-red-400">
-			{d.access.reason ?? 'no'}
+			{d.access.reason ?? 'no'}{#if d.access.agreementWith !== undefined}
+				<a
+					class="ml-1 text-xs whitespace-nowrap underline"
+					href="{resolve('/pacts')}#offer-research-{d.access.agreementWith}"
+					title="the research agreement offers on the pacts tab (spoiler switch)"
+				>
+					→ offer one
+				</a>{/if}
 		</span>{/if}{/snippet}
 {#snippet digOutcome(d: Dig)}{#if d.tree}<OutcomeCell
 			tree={d.tree}

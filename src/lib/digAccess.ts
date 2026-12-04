@@ -1,4 +1,4 @@
-import type { DigSite } from './types.ts';
+import type { DigSite, Snapshot } from './types.ts';
 
 // Whether we may excavate a dig site now, and why not. The game's rule is
 // `can_excavate_outside_borders` (common/game_rules/00_rules.txt, 4.6): outside our borders only
@@ -14,6 +14,9 @@ import type { DigSite } from './types.ts';
 export type DigAccess = {
 	ok: boolean | null; // null: the rule and the game disagree, or the save cannot tell
 	reason: string | null; // why not, or what is uncertain
+	// the owner a research agreement would open the site with: we are a nomad, it is in the space
+	// of an empire we talk to
+	agreementWith?: number;
 };
 
 export type DigContext = {
@@ -24,6 +27,7 @@ export type DigContext = {
 	researchAgreement: (countryId: number) => boolean;
 	ourSubject: (countryId: number) => boolean;
 	nameOf: (countryId: number) => string; // "another empire" unless we talk to it
+	contact: (countryId: number) => boolean; // we have communications with it
 };
 
 export const FRONTIER_ARCHAEOLOGY = 'tr_archivism_frontier_archaeology';
@@ -52,10 +56,37 @@ export function digAccess(
 		return { ok: true, reason: `${space}: our research agreement allows it` };
 	if (c.nomadic && c.ourSubject(owner))
 		return { ok: true, reason: `${space}, our subject: seen allowed (not in the game's rule)` };
+	return c.nomadic
+		? {
+				ok: false,
+				reason: `${space}: needs Frontier Archaeology or a research agreement with it`,
+				...(c.contact(owner) && { agreementWith: owner })
+			}
+		: { ok: false, reason: `${space}` };
+}
+
+/**
+ * Our side of the rule, from the latest save: the systems' owners (`ownerOf`, from the campaign's
+ * galaxy: visited systems only), our research agreements and subjects, names only of empires we
+ * talk to.
+ */
+export function digContextOf(
+	save: Pick<Snapshot, 'countryId' | 'relations' | 'traditions' | 'subjects'> | null,
+	ownerOf: Map<number, number | null>,
+	nomadic: boolean
+): DigContext {
+	const relation = new Map((save?.relations ?? []).map((r) => [r.countryId, r]));
 	return {
-		ok: false,
-		reason: c.nomadic
-			? `${space}: needs Frontier Archaeology or a research agreement with it`
-			: `${space}`
+		self: save?.countryId ?? -1,
+		ownerOf: (id) => (id === null ? undefined : ownerOf.get(id)),
+		nomadic,
+		frontierArchaeology: (save?.traditions ?? []).includes(FRONTIER_ARCHAEOLOGY),
+		researchAgreement: (id) => relation.get(id)?.agreements.includes('research_agreement') ?? false,
+		ourSubject: (id) => (save?.subjects ?? []).some((x) => x.countryId === id && x.weAreOverlord),
+		nameOf: (id) => {
+			const r = relation.get(id);
+			return r?.communications ? r.name : 'another empire';
+		},
+		contact: (id) => relation.get(id)?.communications ?? false
 	};
 }
