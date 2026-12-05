@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Outcomes: a condition on an event chain's counter now reads "variable discloud_fixed >=
+  discloud_team" and shows the values the save holds — yours, or a federation partner's (the
+  Dismembered Cloud's coordinator: "in the save, Misharan Pact’s: discloud_fixed 2,
+  discloud_team 4"). A counter of your own empire also decides the option or branch it gates.
 - Frontier dig sites: with the dig-site spoilers on, The Last Thought carries a ⚠ — entering its
   system angers the three hive fallen empires.
 - Pacts: for a nomadic empire, each research agreement offer shows the dig sites in that

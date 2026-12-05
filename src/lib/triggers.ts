@@ -73,7 +73,42 @@ export type Facts = {
 	relativePower?: Record<string, string | null>;
 	// the scopes a dotted leaf opens (`from.has_ai_personality`, `federation.federation_cohesion`)
 	scopes?: Record<string, Facts>;
+	// the scope's variables that outcome conditions test (`Snapshot.conditionVariables`), a missing
+	// one 0 as in the game; null: not read
+	variables?: Record<string, number> | null;
+	// the same variables of our federation and its other members, for display only (a condition
+	// the extractor cannot place in a scope: the Dismembered Cloud's coordinator)
+	heldVariables?: { name: string; value: number; owner: string }[];
 };
+
+/** A `check_variable = { which value }` as the extractor writes it: an `and` of a `.which` and a
+ * `.value` leaf, with the scope they share in front (`owner.`, `event_target:x.`, or none). */
+export type VariableTest = { scope: string; which: string; cmp: string; value: string };
+
+export function variableTest(t: Trigger): VariableTest | null {
+	if (!('op' in t) || t.op !== 'and' || t.args.length !== 2) return null;
+	const [a, b] = t.args;
+	if (!('leaf' in a) || !('leaf' in b)) return null;
+	const m = /^(.*?)check_variable\.which$/.exec(a.leaf);
+	if (!m || b.leaf !== `${m[1]}check_variable.value`) return null;
+	return { scope: m[1].replace(/\.$/, ''), which: a.value, cmp: b.cmp ?? '=', value: b.value };
+}
+
+/** Every variable name an outcome condition tests (`which`, and a `value` that names one). */
+export function testedVariables(t: Trigger | null): string[] {
+	if (!t) return [];
+	const v = variableTest(t);
+	if (v) return [v.which, ...(/^[a-z_][a-z0-9_]*$/.test(v.value) ? [v.value] : [])];
+	return 'op' in t ? t.args.flatMap(testedVariables) : [];
+}
+
+/** A variable test against the scope's variables: null when they are unread or it is scoped. */
+function variableHolds(v: VariableTest, f: Facts): boolean | null {
+	const vars = f.variables;
+	if (v.scope || !vars) return null;
+	const num = (x: string) => (/^-?[\d.]+$/.test(x) ? Number(x) : (vars[x] ?? 0));
+	return ordered(num(v.which), v.cmp, num(v.value));
+}
 
 const ETHICS =
 	/^is_(fanatic_)?(pacifist|militarist|xenophile|xenophobe|egalitarian|authoritarian|spiritualist|materialist)$/;
@@ -317,6 +352,8 @@ export function evaluate(t: Trigger | null, f: Facts): boolean | null {
 		}
 		return t.cmp ? compare(t.leaf, t.cmp, Number(t.value), f) : leaf(t.leaf, t.value, f);
 	}
+	const v = variableTest(t);
+	if (v) return variableHolds(v, f);
 	const vals = t.args.map((a) => evaluate(a, f));
 	if (t.op === 'not') {
 		// a `not` of several conditions negates their conjunction (NOT = { a b })
@@ -356,6 +393,11 @@ export function describe(t: Trigger | null, names: Record<string, string> = {}):
 		if (t.value === 'yes') return what;
 		if (t.value === 'no') return `not ${what}`;
 		return `${what} ${nameOf(names, t.value)}`;
+	}
+	const v = variableTest(t);
+	if (v) {
+		const where = v.scope ? `${v.scope.split('.').map(scopeName).join(' → ')}: ` : '';
+		return `${where}variable ${v.which} ${v.cmp} ${v.value}`;
 	}
 	const parts = t.args.map((a) => {
 		const s = describe(a, names);

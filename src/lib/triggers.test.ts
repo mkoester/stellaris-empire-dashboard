@@ -1,5 +1,12 @@
 import { describe as group, expect, it } from 'vitest';
-import { describe, evaluate, type Facts, type Trigger } from './triggers.ts';
+import {
+	describe,
+	evaluate,
+	testedVariables,
+	variableTest,
+	type Facts,
+	type Trigger
+} from './triggers.ts';
 
 // Our 2207.03.10 empire: a democracy, not nomadic, with the policy flags the save lists.
 const facts: Facts = {
@@ -130,5 +137,54 @@ group('ship kinds', () => {
 		expect(evaluate(bio, { ...facts, shipKinds: ['bio_ship', 'tiyanki'] })).toBe(true);
 		expect(evaluate(bio, { ...facts, shipKinds: ['default_ship'] })).toBe(false);
 		expect(evaluate(bio, { ...facts, shipKinds: null })).toBeNull();
+	});
+});
+
+group('check_variable', () => {
+	// as the extractor writes `check_variable = { which = discloud_fixed value >= discloud_team }`
+	const test = (which: string, cmp: string, value: string, scope = ''): Trigger => ({
+		op: 'and',
+		args: [
+			{ leaf: `${scope}check_variable.which`, value: which },
+			{ leaf: `${scope}check_variable.value`, cmp, value }
+		]
+	});
+	const f: Facts = { ...facts, variables: { cyber_individualist_society: 2, discloud_fixed: 2 } };
+
+	it('reads the pair as one test, its scope in front', () => {
+		expect(variableTest(test('discloud_fixed', '>=', 'discloud_team'))).toEqual({
+			scope: '',
+			which: 'discloud_fixed',
+			cmp: '>=',
+			value: 'discloud_team'
+		});
+		expect(variableTest(test('x', '=', '1', 'owner.'))?.scope).toBe('owner');
+		expect(describe(test('discloud_fixed', '>=', 'discloud_team'))).toBe(
+			'variable discloud_fixed >= discloud_team'
+		);
+	});
+
+	it('names the variables tested, a number value not', () => {
+		expect(testedVariables(test('discloud_fixed', '>=', 'discloud_team'))).toEqual([
+			'discloud_fixed',
+			'discloud_team'
+		]);
+		expect(testedVariables(test('discloud_fixed', '=', '0'))).toEqual(['discloud_fixed']);
+	});
+
+	it('compares our variables, a missing one 0, against a number or another variable', () => {
+		expect(
+			evaluate(test('cyber_individualist_society', '>=', 'cyber_collectivist_society'), f)
+		).toBe(true);
+		expect(
+			evaluate(test('cyber_individualist_society', '>', 'cyber_collectivist_society'), f)
+		).toBe(true);
+		expect(evaluate(test('discloud_fixed', '=', '0'), f)).toBe(false);
+		expect(evaluate(test('discloud_team', '=', '0'), f)).toBe(true);
+	});
+
+	it('is unknown without our variables, or in another scope', () => {
+		expect(evaluate(test('discloud_fixed', '=', '2'), { ...facts, variables: null })).toBeNull();
+		expect(evaluate(test('discloud_fixed', '=', '2', 'owner.'), f)).toBeNull();
 	});
 });
