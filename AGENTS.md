@@ -335,8 +335,9 @@ on format 3: **upload a mod with a new format only after the dashboard reading i
 `system-entered`): `parseLine` returns null for an unknown event kind, so older dashboards skip it
 without a format bump — a new head of its own (`tick-colony|…`) falls through to the resource
 parse and throws per line there. Values the save can carry go into variables instead (`sdash_nc`,
-`sdash_stab_*`), with no line at all. **The save leaves a variable at 0 out**, so a missing one
-says nothing about whether the mod ran: export a marker beside it where 0 matters (`sdash_fcd_on`
+`sdash_stab_*`), with no line at all. **The save may leave a variable at 0 out** (one `set_variable`
+to 0 stayed: `discloud_failed=0`, `docs/save-format.md`), so a missing one says nothing about
+whether the mod ran: export a marker beside it where 0 matters (`sdash_fcd_on`
 on our country for every country's `sdash_fcd`, 0.16.0).
 Drop an old format by raising `FEED_FORMATS.min`, never by erroring.
 
