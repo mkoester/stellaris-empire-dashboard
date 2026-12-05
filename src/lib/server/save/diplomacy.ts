@@ -5,6 +5,7 @@ import { addGameDays } from '#lib/series.ts';
 import type {
 	BranchSite,
 	Combat,
+	ConditionVariable,
 	Contract,
 	DealSide,
 	ExternalBuildings,
@@ -585,4 +586,37 @@ export function dealSide(v: Raw): DealSide {
 	};
 	walk(v, []);
 	return side;
+}
+
+/**
+ * The variables outcome conditions test (`names`, GameData.conditionVariables), as the save holds
+ * them in `country.<id>.variables`: ours, and those of our federation's other members by name (a
+ * chain's coordinator: the Dismembered Cloud counts on one member's). The save leaves a variable
+ * at 0 out. A federation's own variables are not read: no save seen holds one.
+ */
+export function conditionVariablesOf(
+	raw: Pick<RawSave, 'country' | 'countryId' | 'countryBlocks' | 'federations'>,
+	names: string[]
+): ConditionVariable[] {
+	const want = new Set(names);
+	const of = (vars: Raw, scope: ConditionVariable['scope'], owner?: string) =>
+		Object.entries(vars && typeof vars === 'object' ? (vars as Record<string, Raw>) : {}).flatMap(
+			([name, v]): ConditionVariable[] =>
+				want.has(name) && typeof v === 'number'
+					? [{ name, value: v, scope, ...(owner ? { owner } : {}) }]
+					: []
+		);
+	const members =
+		Object.values(raw.federations ?? {})
+			.map((f) => items(f?.members).map(Number))
+			.find((m) => m.includes(raw.countryId)) ?? [];
+	return [
+		...of(raw.country?.variables, 'us'),
+		...members
+			.filter((id) => id !== raw.countryId)
+			.flatMap((id) => {
+				const c = raw.countryBlocks?.[String(id)];
+				return of(c?.variables, 'member', displayName(c?.name) || 'unknown empire');
+			})
+	];
 }

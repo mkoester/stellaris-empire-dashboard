@@ -166,6 +166,16 @@ happiness }`. **`happiness` is left out at 100 %**: every group of ours at 2201.
   and plain `enclave`) on every system from galaxy generation; a counted system
   `visited_by_nomad@<country>` (spelling assumed, docs/open-checks.md 18). Flag values are game
   hours (2200.01.01 = 62808000).
+- Chain variables (READER 91, `conditionVariablesOf()`): an event chain keeps its counters in
+  `country.<id>.variables`, often on one empire for a whole federation. The Dismembered Cloud's
+  coordinator holds `discloud_team` (members taking part), `discloud_progress` (projects done),
+  `discloud_fixed` (chose "Set it free") and `discloud_failed` (4.6.2 beta, roamingcybergang
+  2259.08.11: the Misharan Pact, 4 / 2 / 2 / 0). That `discloud_failed=0` was in the save: a
+  variable set to 0 by `set_variable` can stay, so a missing one says less than "0". The extractor's
+  outcome conditions name no scope for such a variable (`check_variable.which` / `.value`), so the
+  dashboard keeps the tested names (`GameData.conditionVariables`, 82 in 4.6.2) of ours and of our
+  federation's other members, and shows them beside the condition. Where a federation's own
+  variables (`federation = { check_variable … }`) sit in a save is not known: none seen.
 - Overview: `country.victory_rank|victory_score|economy_power|tech_power|military_power` (the score
   breakdown is not stored); fleets `fleet.<id>.military_power`, names `%SEQ%` + `fmt`/`num` → "1st
   Fleet"; active edicts `country.edicts = { { edict … } }` — the **edict fund (10 / 15) is not

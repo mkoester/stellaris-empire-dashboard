@@ -85,6 +85,7 @@ const SNAPSHOT: Omit<Snapshot, 'kind' | 'campaign' | 'date' | 'fingerprint' | 'e
 	countryType: null,
 	policyFlags: null,
 	countryFlags: null,
+	conditionVariables: null,
 	council: null,
 	councilSlots: null,
 	edictTimes: null,

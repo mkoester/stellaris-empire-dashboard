@@ -635,7 +635,8 @@ async function run() {
 			// to a parse worker with every save
 			return {
 				prescriptedNames: { ...modContentOf(mods).text, ...gameData.prescriptedNames },
-				entryEvents: gameData.entryEvents
+				entryEvents: gameData.entryEvents,
+				conditionVariables: gameData.conditionVariables
 			};
 		},
 		reader: (campaign) => readerOf(campaign),
