@@ -192,7 +192,9 @@ switches as stored and all on, and fails on a non-200 or on anything the server 
 rendering — Svelte's dev-only `node_invalid_placement_ssr` (a `<ul>` from a component inside a
 `<p>`) is only logged, so svelte-check and vitest never see it. Its `<p>` location can name the
 wrong file (`Panel.svelte:576`, an 18-line file, for a `<p>` on `/expansion`, 2026-11-19): find the
-page by the check, not by the message. About 2 min for five campaigns (450 pages);
+page by the check, not by the message. It renders the snapshots as stored and reads no save, so a
+reader change (`READER`) is not covered: check that on a real save through `readSave` (the 4.6 zones
+fix, 2026-12-05: a throwaway vitest file run on the save, then deleted). About 2 min for five campaigns (450 pages);
 narrow with `--campaign <part>` / `--route /path`. Hydration warnings need a browser: not covered.
 **A map draws in the browser only** (`GalaxyMap` needs its size): its systems, rings and ship
 marks are not in the server's HTML, so a check of what a map shows reads the page data
