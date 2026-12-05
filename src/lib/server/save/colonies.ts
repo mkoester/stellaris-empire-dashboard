@@ -261,10 +261,18 @@ export function colonyGrowth(g: Raw) {
  * `colony.districts` → `districts.<id> = { type level zones }`: `level` is how many of the type
  * are built (Earth 2201: city 3, generator 3, mining 2, farming 4 — as the planet view shows);
  * `zones.<id> = { type buildings }` (4294967295 = no zone), `buildings.<id> = { type position }`.
+ * From 4.6.0 a district lists `zone_slots` instead, ids into top-level `zone_slots.<id> =
+ * { zone_slot zone }`, whose `zone` is the zone's id (the 4.6.2 campaign save 2259.05.27).
  * District caps and free slots are computed by the game and not in the save.
  */
+/** A district's zone ids: its own `zones` (4.5), or each of its `zone_slots`' `zone` (4.6). */
+function zoneIds(d: Raw, zoneSlots: Record<string, Raw>): unknown[] {
+	if (d.zones !== undefined) return list(d.zones);
+	return list(d.zone_slots).map((s) => zoneSlots[String(s)]?.zone);
+}
+
 export function colonyDistricts(
-	raw: Pick<RawSave, 'districtsDb' | 'zones' | 'buildings'>,
+	raw: Pick<RawSave, 'districtsDb' | 'zones' | 'buildings'> & Partial<Pick<RawSave, 'zoneSlots'>>,
 	ids: number[]
 ): { districts: number; districtList: ColonyDistrict[] } {
 	const districtList = ids.flatMap((id) => {
@@ -274,7 +282,7 @@ export function colonyDistricts(
 			{
 				type: String(d.type),
 				built: num(d.level),
-				zones: list(d.zones)
+				zones: zoneIds(d, raw.zoneSlots ?? {})
 					.map((z) => raw.zones[String(z)])
 					.filter((z) => z && typeof z === 'object')
 					.map((z) => {
