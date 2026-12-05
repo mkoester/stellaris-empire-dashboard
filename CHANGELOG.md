@@ -42,6 +42,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Colonies on game 4.6: every district's zones and buildings were missing (the save links them
+  through zone slots since 4.6.0), so building lists, free slots and the planet layout came out
+  empty. Saves already read are read again.
 - Switching between this release and one for an older game (after rolling the game back) no longer
   mixes up which saves need reading again, and the older release keeps the newer one's readings.
   The first start re-reads the saves on disk once.

@@ -88,7 +88,9 @@ pop_groups = { { pop_group amount } } }`; open positions = `max_workforce − wo
   (`-1` = unlimited, civilian). Every colony also carries empty placeholder jobs (servant, purge, …).
 - Districts (4.x): `colony.districts` → `districts.<id> = { type level zones }` — **`level` is the
   number built**; `zones.<id> = { type buildings }` (4294967295 = no zone); `buildings.<id> =
-{ type position }`. **District caps are computed** (`#lib/districtCaps.ts`, not in the save): per type
+{ type position }`. **From 4.6.0 a district has `zone_slots` instead of `zones`**: ids into
+  top-level `zone_slots.<id> = { zone_slot zone }`, whose `zone` is the zone id (4294967295 =
+  empty slot; 4.6.2 save 2259.05.27). Read as 4.5 until 2026-12-05: every 4.6 colony had no zones. **District caps are computed** (`#lib/districtCaps.ts`, not in the save): per type
   Σ `district_<type>_max_add` (× 1 + `_mult`) over deposits, planet modifiers and buildings; the
   limit is size + Σ `planet_max_districts_add` (blockers −1 or −2). **A blocker's hidden feature
   counts** (`deposit.<id>.swap_type`): Earth's deposits give farming 5 / generator 6 / mining 7,

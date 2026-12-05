@@ -142,6 +142,7 @@ const raw: RawSave = {
 		'0': { type: 'zone_default', buildings: [0, 2] },
 		'1': { type: 'zone_research_unity' }
 	},
+	zoneSlots: {},
 	buildings: {
 		'0': { type: 'building_capital', position: 0 },
 		'2': { type: 'building_holo_theatres' }
@@ -2221,6 +2222,32 @@ describe('milestone fields', () => {
 				buildings: ['building_temple', 'building_holo_theatres'],
 				disabled: ['building_holo_theatres']
 			}
+		]);
+	});
+
+	it("reads a 4.6 district's zones through its zone slots", () => {
+		// 4.6.2, the Roaming Cybergang's arkship at 2259.05.27 (shortened): an empty slot's zone
+		// is 4294967295
+		const raw = {
+			districtsDb: { '0': { type: 'district_ark_city', level: 9, zone_slots: [0, 1, 2] } },
+			zoneSlots: {
+				'0': { zone_slot: 'slot_city_government', zone: 0 },
+				'1': { zone_slot: 'slot_ark_city_01', zone: 1 },
+				'2': { zone_slot: 'slot_ark_city_02', zone: 4294967295 }
+			},
+			zones: {
+				'0': { type: 'zone_default', buildings: [825, 1044] },
+				'1': { type: 'zone_ark_research_unity', buildings: [866] }
+			},
+			buildings: {
+				'825': { type: 'building_capital', position: 0 },
+				'1044': { type: 'building_energy_nexus', position: 1 },
+				'866': { type: 'building_research_lab_1', position: 0 }
+			}
+		};
+		expect(colonyDistricts(raw, [0]).districtList[0].zones).toEqual([
+			{ type: 'zone_default', buildings: ['building_capital', 'building_energy_nexus'] },
+			{ type: 'zone_ark_research_unity', buildings: ['building_research_lab_1'] }
 		]);
 	});
 
