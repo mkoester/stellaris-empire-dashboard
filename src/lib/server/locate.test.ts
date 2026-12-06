@@ -13,6 +13,7 @@ import {
 	gameDirGuesses,
 	parseRegQuery,
 	parseVdf,
+	pdxuDirGuesses,
 	branchOf,
 	steamLibraries,
 	uniqueBy,
@@ -326,5 +327,28 @@ describe('sandboxHint', () => {
 		expect(sandboxHint('/mnt/x', {}, () => false)).toBe('');
 		expect(sandboxHint('/mnt/x', env, () => true)).toBe('');
 		expect(sandboxHint('', env, () => false)).toBe('');
+	});
+});
+
+describe('Pdx-Unlimiter', () => {
+	it('offers its storage where it holds campaigns, the old folder too', () => {
+		const home = mkdtempSync(join(tmpdir(), 'home-'));
+		const current = join(home, '.local', 'share', 'Pdx-Unlimiter', 'savegames', 'stellaris');
+		mkdirSync(join(current, 'c-uuid'), { recursive: true });
+		writeFileSync(join(current, 'c-uuid', 'campaign.json'), '{"entries":[]}');
+		// the old folder, without a campaign: not offered
+		mkdirSync(join(home, '.pdx-unlimiter', 'savegames', 'stellaris'), { recursive: true });
+		const { archives } = discover({ platform: 'linux', home, env: {}, reg: () => null });
+		expect(archives).toEqual([{ dir: current, source: 'Pdx-Unlimiter', campaigns: 1 }]);
+	});
+	it('looks in the Documents folder and the old one on Windows, Application Support on macOS', () => {
+		const { m } = win({});
+		const dirs = pdxuDirGuesses(m).map(([d]) => d);
+		expect(dirs[0]).toBe('C:\\Users\\a\\Pdx-Unlimiter\\savegames\\stellaris');
+		expect(dirs).toContain('C:\\Users\\a\\Documents\\Pdx-Unlimiter\\savegames\\stellaris');
+		const mac = { platform: 'darwin', home: '/Users/a', env: {}, reg: () => null };
+		expect(pdxuDirGuesses(mac)[1][0]).toBe(
+			'/Users/a/Library/Application Support/Pdx-Unlimiter/savegames/stellaris'
+		);
 	});
 });

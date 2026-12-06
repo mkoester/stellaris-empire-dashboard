@@ -69,7 +69,8 @@ and links the companion mod from that checkout.
 costs and the cost defines — regenerate it after a game update (`../stellaris-data-extraction/AGENTS.md`).
 `STELLARIS_GAME_LOG` is opt-in for a dev run: set it when the companion mod is enabled. A player's
 dashboard reads `<userDir>/logs/game.log` by itself (the user folder from `/setup`; without the mod
-it holds no `SDASH` line, so nothing happens) — never when `STELLARIS_SAVE_DIR` is set.
+it holds no `SDASH` line, so nothing happens) — never when `STELLARIS_SAVE_DIR` is set. The same
+holds for `PDXU_SAVE_DIR`, Pdx-Unlimiter's saves (`pdxuDir` on `/setup`, `sdash --pdxu-dir`).
 
 Configuration (`config.json`, `/setup`), folder discovery, the extraction at start and mods in the
 game data, per campaign: `docs/setup-and-data.md`. Read it before changing `server/config.ts`,
@@ -121,6 +122,10 @@ so snapshots of deleted saves exist nowhere else — never delete the DB or drop
   own: the stored key names the line (`4.6/89:…`, `server/readerLine.ts`), an older line keeps a
   newer line's reading instead of re-reading it, so a snapshot field means the same on every line
   and is only ever added.
+- **Node ids can be negative**: saves read from Pdx-Unlimiter's archive go into a campaign's past
+  with ids below every other (`backfill()`), so "the highest id is the newest observation" stays
+  true for every query that relies on it. Never use an id as "none" (`parentId ?? -1` walked a root
+  onto node -1; test `=== null`). How the archive is read and placed: `docs/database.md`.
 - **The tables change only by a migration**: append a step to `MIGRATIONS` in `db.ts` (append
   only — a released step has run on players' DBs). The version is SQLite's `user_version` (0.1.0's
   `state.schema = '15'` is taken over as 15); a new DB is the 0.1.0 tables plus every step, so each
@@ -223,7 +228,8 @@ Open: a test DB and running it before releases (`docs/testing.md`, "The page che
 ## Architecture
 
 **How it works:** `watch.ts` polls the save folder (first what changed since the last run, in mtime order — every campaign's, the head campaign's first, with the parse workers, before the server listens — then every 2 s, a save at a time on the main thread;
-a file is read once its size and mtime hold still for one interval) → `save.ts` reads the zip with
+a file is read once its size and mtime hold still for one interval; Pdx-Unlimiter's archive after the
+start, in the background, into each campaign's past) → `save.ts` reads the zip with
 `zip.ts` and queries the gamestate with jomini (the readings by domain are in `server/save/`,
 re-exported by `save.ts`; `toSnapshot()` is handed the campaign's game data, never a global) → `db.ts` places the snapshot in the save graph via
 `timeline.ts` and records it → `/api/events` tells open pages to reload. **That stream is opened

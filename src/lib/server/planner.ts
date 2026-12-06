@@ -295,7 +295,8 @@ function branchesOf(campaign: string, here: number) {
 	const byId = new Map(all.map((n) => [n.id, n]));
 	const pathOf = (id: number) => {
 		const out: number[] = [];
-		for (let n = byId.get(id); n; n = byId.get(n.parentId ?? -1)) out.push(n.id);
+		for (let n = byId.get(id); n; n = n.parentId === null ? undefined : byId.get(n.parentId))
+			out.push(n.id);
 		return out.reverse();
 	};
 	return leaves(mine)
@@ -308,7 +309,8 @@ function pathOf(tip: number) {
 	const all = nodes(getDb());
 	const byId = new Map(all.map((n) => [n.id, n]));
 	const out: number[] = [];
-	for (let n = byId.get(tip); n; n = byId.get(n.parentId ?? -1)) out.push(n.id);
+	for (let n = byId.get(tip); n; n = n.parentId === null ? undefined : byId.get(n.parentId))
+		out.push(n.id);
 	return {
 		path: out.reverse(),
 		dates: new Map(all.map((n) => [n.id, n.date])),

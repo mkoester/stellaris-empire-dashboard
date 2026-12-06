@@ -39,6 +39,8 @@ export type UserCandidate = {
 };
 /** A save folder outside the user folder (Steam Cloud's), the folder holding the campaigns. */
 export type SaveCandidate = UserCandidate;
+/** Pdx-Unlimiter's Stellaris saves (`pdxuDirGuesses`). */
+export type ArchiveCandidate = { dir: string; source: string; campaigns: number };
 
 /**
  * Valve's KeyValues text format (`libraryfolders.vdf`, `appmanifest_*.acf`): quoted keys and
@@ -237,6 +239,38 @@ export function cloudSaveGuesses(m: Machine, list = listDir): [string, string][]
 	);
 }
 
+/**
+ * Where Pdx-Unlimiter keeps its Stellaris saves, `<its data folder>/savegames/stellaris`
+ * (pdx_unlimiter `AppProperties.java`, `FileSystemHelper.java`): the old `~/.pdx-unlimiter`
+ * (Windows `~\Pdx-Unlimiter`) where it exists, else `~/.local/share` (not `$XDG_DATA_HOME`),
+ * `~/Library/Application Support` or Documents. Its settings can move the storage elsewhere:
+ * then the player types the folder.
+ */
+export function pdxuDirGuesses(m: Machine): [string, string][] {
+	const p = m.platform === 'win32' ? win32 : posix;
+	const stellaris = (data: string) => p.join(data, 'savegames', 'stellaris');
+	if (m.platform === 'win32')
+		return [
+			[stellaris(p.join(m.home, 'Pdx-Unlimiter')), 'Pdx-Unlimiter (old folder)'],
+			...documentsDirs(m).map(
+				(d) => [stellaris(p.join(d, 'Pdx-Unlimiter')), 'Pdx-Unlimiter'] as [string, string]
+			)
+		];
+	const base =
+		m.platform === 'darwin'
+			? p.join(m.home, 'Library', 'Application Support')
+			: p.join(m.home, '.local', 'share');
+	return [
+		[stellaris(p.join(m.home, '.pdx-unlimiter')), 'Pdx-Unlimiter (old folder)'],
+		[stellaris(p.join(base, 'Pdx-Unlimiter')), 'Pdx-Unlimiter']
+	];
+}
+
+/** Pdx-Unlimiter's save storage: a folder of campaign folders, each with its `campaign.json`. */
+export const archiveStats = (dir: string): { campaigns: number } => ({
+	campaigns: listDir(dir).filter((c) => existsSync(join(dir, c, 'campaign.json'))).length
+});
+
 export const isUserDir = (dir: string) =>
 	isDir(join(dir, 'save games')) || existsSync(join(dir, 'settings.txt'));
 
@@ -304,6 +338,7 @@ export function discover(m: Machine = thisMachine()): {
 	games: GameCandidate[];
 	users: UserCandidate[];
 	clouds: SaveCandidate[];
+	archives: ArchiveCandidate[];
 } {
 	const libraries = uniqueBy(
 		m.platform,
@@ -327,7 +362,13 @@ export function discover(m: Machine = thisMachine()): {
 		.map(([dir, source]) => ({ dir: join(dir, 'save games'), source, ...saveStats(dir) }))
 		.filter((c) => c.saves > 0)
 		.sort((a, b) => (b.newestSave ?? -1) - (a.newestSave ?? -1));
-	return { games, users, clouds };
+	const archives = uniqueBy(
+		m.platform,
+		pdxuDirGuesses(m).filter(([d]) => isDir(d))
+	)
+		.map(([dir, source]) => ({ dir, source, ...archiveStats(dir) }))
+		.filter((a) => a.campaigns > 0);
+	return { games, users, clouds, archives };
 }
 
 export function thisMachine(): Machine {

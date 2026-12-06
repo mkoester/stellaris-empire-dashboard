@@ -52,12 +52,41 @@ export function place(
 	return { kind: 'child', parentId: pick?.id ?? null, ambiguous: true };
 }
 
+export type Splice =
+	| { kind: 'duplicate'; nodeId: number }
+	| { kind: 'insert'; parentId: number | null; followerId: number | null };
+
+/**
+ * Where a save of the campaign's past goes (a save archive's history, read after the fact): into
+ * the path root → `tipId`, after its last node dated on or before the save, and before the node
+ * that followed it there, which is then re-parented onto the new one. Nothing else moves, and the
+ * order such saves are read in does not change the chain they build. Without a tip (nothing of
+ * the campaign yet) the save is a root.
+ */
+export function splice(nodes: TimelineNode[], tipId: number | null, obs: Observation): Splice {
+	const same = nodes.find((n) => n.fingerprint === obs.fingerprint && n.campaign === obs.campaign);
+	if (same) return { kind: 'duplicate', nodeId: same.id };
+	const main = tipId === null ? [] : path(nodes, tipId).filter((n) => n.campaign === obs.campaign);
+	const i = main.findLastIndex((n) => n.date <= obs.date);
+	const follower = main[i + 1];
+	return {
+		kind: 'insert',
+		parentId: i < 0 ? null : main[i].id,
+		followerId: follower && follower.date > obs.date ? follower.id : null
+	};
+}
+
 /** Root → node, following parent links. */
 export function path(nodes: TimelineNode[], nodeId: number): TimelineNode[] {
 	const byId = new Map(nodes.map((n) => [n.id, n]));
 	const out: TimelineNode[] = [];
 	const seen = new Set<number>();
-	for (let n = byId.get(nodeId); n && !seen.has(n.id); n = byId.get(n.parentId ?? -1)) {
+	// ids may be negative (history read late, `splice`): no id stands for "no parent"
+	for (
+		let n = byId.get(nodeId);
+		n && !seen.has(n.id);
+		n = n.parentId === null ? undefined : byId.get(n.parentId)
+	) {
 		seen.add(n.id);
 		out.push(n);
 	}
@@ -85,7 +114,8 @@ export type CampaignTip = { campaign: string; tip: number; date: string };
  */
 export function campaignTips(nodes: TimelineNode[], headId: number | null): CampaignTip[] {
 	const last = new Map<string, TimelineNode>();
-	for (const n of nodes) if (n.id > (last.get(n.campaign)?.id ?? -1)) last.set(n.campaign, n);
+	for (const n of nodes)
+		if (n.id > (last.get(n.campaign)?.id ?? -Infinity)) last.set(n.campaign, n);
 	const head = nodes.find((n) => n.id === headId);
 	return [...last.values()]
 		.sort((a, b) => b.id - a.id)

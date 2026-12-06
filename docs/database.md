@@ -16,6 +16,41 @@ Detail behind the DB rules in `AGENTS.md`. Read before changing `watch.ts`, `cam
   each. Measured 2026-12-06 on the packaged build: 56 stale saves of a late-game campaign (2 MB
   snapshots) with 2 workers, 87 s; no page of the app was served until the last one was read (the
   packaged launcher shows a starting page meanwhile, `docs/packaging.md`).
+- **A save archive is read after the start, in the background** (`watch.ts`, `pdxu.ts`; Pdx-Unlimiter's
+  storage, `docs/setup-and-data.md`; the user's ask 2026-12-06: it may hold every monthly autosave, and
+  a `READER` bump re-reads all of it — 1000 late-game saves would have kept a start closed for 15–30
+  min). The start reads the game folder alone, as above; the archive follows once the dashboard
+  answers, then every 30 s for what Pdx-Unlimiter imported meanwhile. A save at a time, each its own
+  `exclusive()` turn, so the 2 s poll still takes a new autosave between two of them; parsed in a
+  parse worker of its own (none with `parallelWorkers` 1). Order: the head's campaign, then the
+  others by where they were left, each newest first. `save_file` keys them `pdxu/<campaign uuid>/<entry
+uuid>`, with `mtime:size` and the reader as for the game folder. The layout says how far it is.
+  - **Recognised without a parse:** `peekFingerprint` inflates the gamestate as a stream and reads the
+    top-level `tick` and `random_count` (5.5 million lines down in a 2264 save: ~170 ms against ~2 s).
+    A save the campaign already holds — every autosave Pdx-Unlimiter imports from the game folder —
+    is only noted, unless its reading is stale: then it is parsed and `refresh()`ed, which also brings
+    a save the game folder no longer holds to the new reader.
+  - **Campaign:** an archive campaign belongs to the campaign holding the first of its 20 newest saves
+    the graph has (`campaignOfFingerprint`), else it is `pdxu_<uuid>`; decided once, stored in `state`
+    as `archive:pdxu:<uuid>` (no migration), and kept when the campaign is deleted (its later saves come
+    back under that name, as the game folder's do).
+  - **Placed in the past** (`backfill()` in `db.ts`, `splice()` in `#lib/timeline.ts`): into the path
+    to the campaign's tip (the head, else its highest id, else for an archive-only campaign its latest
+    date), after the last node dated on or before it, the node that followed re-parented onto it. Any
+    reading order gives the same chain. It never moves the head. Pdx-Unlimiter's own reload branches
+    are laid onto that one path.
+  - **Negative ids:** an archived node's id is below every other (`-1`, `-2`, …) and its `seq` counts
+    down from 0 (the timeline's "#0", "#-1"). The queries that take the highest id for a campaign's
+    newest observation (`lastNode`, `campaignTips`, `latestSaveDate`, the `ORDER BY id DESC LIMIT 1`
+    of the layout) therefore never pick it, and the id order puts the old history first. **No node id
+    stands for "none"**: a walk up the parents tests `parentId === null`, never `?? -1` (`path()`,
+    `planner.ts` had it until this change).
+  - Measured 2026-12-06 on 18 of roamingcybergang's saves (2243–2264) behind 3 in the game folder, 2
+    workers: the start read the 3 (6 s), the archive followed at ~2.9 s a save, the longest stall of the
+    main thread meanwhile 66 ms; one chain in date order, nothing ambiguous; the duplicate recognised
+    without a parse. A late snapshot is ~1.9 MB in the DB: 1000 archived saves add ~2 GB, and the
+    history cache holds them for the campaign shown. Pdx-Unlimiter's own limit per campaign
+    (`enableMaxCampaignSaves`, off by default) is the knob.
 - **Cleaning up** (`campaigns.ts`, `POST /api/campaigns`): the config tab lists every campaign in
   the history with a delete; a campaign with no saves left on disk (`Watcher.onDisk`, from the last
   scan) gets a banner once — "keep it" goes to the `keptCampaigns` setting, never asked again.

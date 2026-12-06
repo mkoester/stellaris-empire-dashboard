@@ -8,6 +8,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Pdx-Unlimiter**: if it keeps a copy of your saves, pick its folder on `/setup` (it offers the
+  usual places) and the dashboard reads them into each campaign's history — the months the game's
+  five rotating autosaves no longer hold. They are read after the dashboard opens, one at a time,
+  so a long campaign never delays a start; the page says how far it is. Saves the dashboard already
+  read are recognised without reading them again, and a Pdx-Unlimiter campaign joins the campaign
+  it belongs to. Each save adds up to ~2 MB to the dashboard's database late in a game.
 - Outcomes: a condition on an event chain's counter now reads "variable discloud_fixed >=
   discloud_team" and shows the values the save holds — yours, or a federation partner's (the
   Dismembered Cloud's coordinator: "in the save, Misharan Pact’s: discloud_fixed 2,
