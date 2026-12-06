@@ -549,6 +549,10 @@ modifier="celebrate_diversity" days=3535 } … } }` — `days` left, −1 = perm
   `static_modifier` tables (`modifier:<key>` popups, Empire modifiers panel). Some keys are no
   static modifier (`uncivic_parliamentary_system_isolationist`, 4.0.1) and show as the key.
 - Identity of a game state (`Snapshot.fingerprint`): `tick` + `random_count`, both top-level.
+  The top-level `tick` is no game tick: 0–6 in 4.6 saves (2026-12-06, 914 of roamingcybergang's
+  saves: `0:`, `2:`, `4:`, `6:`), so the identity rests on `random_count`, which sits near the end
+  of the gamestate (line 5.5 million of a 4.6.2 save at 2264; `tick` at line 83). Read without a
+  parse: `peekFingerprint` (`server/pdxu.ts`).
 - Planets: `moon_of` marks moons, `surveyed_by` the countries that surveyed them (one id or a
   list), `controller` the owner of the system it lies in.
 - Galaxy and the others (`server/world.ts`, 2207.03.10): `galactic_object.<id> = { coordinate

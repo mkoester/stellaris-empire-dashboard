@@ -770,6 +770,21 @@ mod's 1.0.0"). A throwaway game with the mod and DevTools; its console events ar
 
 ## C. Not in the game
 
+### 48. Pdx-Unlimiter's saves — the history (from 2026-12-06)
+
+**Untested against Pdx-Unlimiter itself**: built and checked on a storage folder made by hand in its
+layout from 19 real saves (`docs/database.md`), as Pdx-Unlimiter was not installed on the machine.
+Assumed from its source alone: the folder layout and that `campaign.json`'s `date` reads as
+`Y.M.D` (`campaignEntries` in `server/pdxu.ts` takes any three numbers).
+
+- **Do:** on the machine with Pdx-Unlimiter, start the dashboard with its folder (or pick it
+  on `/setup` in a zip) and let the banner finish:
+  `sdash --beta --db-dir beta-live --pdxu-dir <its data folder>/savegames/stellaris`
+- **Check:** the log line `Pdx-Unlimiter campaign <uuid>: the history of <campaign>` (not "kept
+  as pdxu\_…" for a campaign the dashboard has); `read N/N saves`, N its saves not yet in the
+  DB; `/timeline` one chain without new "?" parents; `sdb <campaign>` the node count.
+- **Send:** the log lines and a `/timeline` screenshot; a `campaign.json` if any entry was skipped.
+
 ### 37. Upkeep what-ifs and the net in trade — government, species, traditions, tech tabs (from 2026-11-15)
 
 **Assumed**: an upkeep `_mult` takes its share of what the budget books for its group today (an

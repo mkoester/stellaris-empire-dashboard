@@ -8,6 +8,9 @@ import { askGone, goneToAsk, keepCampaign } from './campaigns.ts';
 import {
 	OPENS_FROM,
 	addPlanEvents,
+	archiveCampaign,
+	backfill,
+	campaignOfFingerprint,
 	campaignIronman,
 	campaignMultiplayer,
 	campaignName,
@@ -27,6 +30,7 @@ import {
 	readFiles,
 	record,
 	refresh,
+	setArchiveCampaign,
 	setParent,
 	setSetting,
 	transaction,
@@ -252,6 +256,75 @@ describe('db', () => {
 		// the last save, not the game.log month after it
 		expect(latestSaveDate(db, 'c')).toBe('2201.01.01');
 		expect(latestSaveDate(db, 'unknown')).toBeNull();
+	});
+});
+
+describe('history from an archive', () => {
+	const other = (s: Snapshot): Snapshot => ({ ...s, campaign: 'o' });
+	it('splices older saves in before the observed ones, head and newest observation untouched', () => {
+		const db = openDb(':memory:');
+		const a = record(db, snap('2203.01.01', 'a', 3), 'a.sav').nodeId;
+		const b = record(db, snap('2204.01.01', 'b', 4), 'b.sav').nodeId;
+		const late = backfill(db, snap('2202.01.01', 'p2', 2), 'pdxu/2');
+		const early = backfill(db, snap('2200.01.01', 'p0', 0), 'pdxu/0');
+		const mid = backfill(db, snap('2203.06.01', 'p3', 35), 'pdxu/3');
+		expect([late, early, mid].map((r) => r.nodeId)).toEqual([-1, -2, -3]);
+		expect(headId(db)).toBe(b);
+		expect(lastNode(db, 'c')).toBe(b);
+		expect(latestSaveDate(db, 'c')).toBe('2204.01.01');
+		expect(history(db, b).map((s) => s.stockpile.energy)).toEqual([0, 2, 3, 35, 4]);
+		expect(nodes(db).filter((n) => n.ambiguous)).toEqual([]);
+		expect(nodeById(db, a)!.parentId).toBe(-1);
+		expect(nodes(db).map((n) => [n.id, n.seq])).toEqual([
+			[-3, -2],
+			[-2, -1],
+			[-1, 0],
+			[1, 1],
+			[2, 2]
+		]);
+	});
+
+	it('leaves a save already in the graph alone', () => {
+		const db = openDb(':memory:');
+		const a = record(db, snap('2203.01.01', 'a', 3), 'a.sav').nodeId;
+		expect(backfill(db, snap('2203.01.01', 'a', 99), 'pdxu/a')).toEqual({
+			nodeId: a,
+			isNew: false,
+			mismatches: []
+		});
+		expect(history(db, a).map((s) => s.stockpile.energy)).toEqual([3]);
+	});
+
+	it('splices a campaign not being played along where the player left it', () => {
+		const db = openDb(':memory:');
+		const o1 = record(db, other(snap('2210.01.01', 'o1', 10)), 'o1.sav').nodeId;
+		record(db, snap('2200.01.01', 'a', 1), 'a.sav');
+		backfill(db, other(snap('2205.01.01', 'p', 5)), 'pdxu/p');
+		expect(history(db, o1).map((s) => s.stockpile.energy)).toEqual([5, 10]);
+	});
+
+	it('builds a chain for a campaign known only from the archive', () => {
+		const db = openDb(':memory:');
+		for (const [d, e] of [
+			['2202', 2],
+			['2200', 0],
+			['2203', 3],
+			['2201', 1]
+		] as const)
+			backfill(db, other(snap(`${d}.01.01`, `p${d}`, e)), `pdxu/${d}`);
+		const tip = nodes(db).find((n) => n.date === '2203.01.01')!.id;
+		expect(history(db, tip).map((s) => s.stockpile.energy)).toEqual([0, 1, 2, 3]);
+		expect(headId(db)).toBeNull();
+	});
+
+	it('finds the campaign of a fingerprint, and keeps what an archive campaign was tied to', () => {
+		const db = openDb(':memory:');
+		record(db, snap('2200.01.01', 'a'), 'a.sav');
+		expect(campaignOfFingerprint(db, 'a')).toBe('c');
+		expect(campaignOfFingerprint(db, 'zz')).toBeNull();
+		expect(archiveCampaign(db, 'pdxu:u1')).toBeNull();
+		setArchiveCampaign(db, 'pdxu:u1', 'c');
+		expect(archiveCampaign(db, 'pdxu:u1')).toBe('c');
 	});
 });
 

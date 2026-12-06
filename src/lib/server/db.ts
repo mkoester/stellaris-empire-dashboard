@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { path, place } from '#lib/timeline.ts';
+import { path, place, splice } from '#lib/timeline.ts';
 import { upgrade } from '#lib/upgrade.ts';
 import type { PlanEvent, PlanOp } from '#lib/planner/replay.ts';
 import type {
@@ -560,6 +560,94 @@ export function record(
 		setHead(nodeId);
 		return { nodeId, isNew: true, mismatches: [] };
 	});
+}
+
+/**
+ * The node a save of the campaign's past is spliced in before (`splice()`): the head where the
+ * campaign is played, else where the player left it (the highest id read from the game folder),
+ * else, for a campaign known only from an archive, its latest date.
+ */
+function archiveTip(all: TimelineNode[], head: number | null, campaign: string): number | null {
+	const mine = all.filter((n) => n.campaign === campaign);
+	if (mine.some((n) => n.id === head)) return head;
+	const observed = mine.filter((n) => n.id > 0);
+	if (observed.length) return Math.max(...observed.map((n) => n.id));
+	const latest = mine.reduce<TimelineNode | undefined>(
+		(best, n) => (!best || n.date > best.date ? n : best),
+		undefined
+	);
+	return latest?.id ?? null;
+}
+
+/**
+ * Adds a save of the campaign's past, read from an archive (Pdx-Unlimiter's storage), into its
+ * history: spliced into the path to the campaign's tip by date (`splice()`), never moving the
+ * head. Its id is below every other node's, so the queries that take the highest id for the
+ * newest observation never pick it; `seq` counts down from 0 the same way. A save already in the
+ * graph is left alone (the caller re-reads it with `refresh()` when its reader is stale).
+ */
+export function backfill(db: Db, snap: Snapshot, source: string): Recorded {
+	const all = nodes(db);
+	const s = splice(all, archiveTip(all, headId(db), snap.campaign), snap);
+	if (s.kind === 'duplicate') return { nodeId: s.nodeId, isNew: false, mismatches: [] };
+	return transaction(db, () => {
+		const { id } = db.prepare('SELECT min(coalesce(min(id), 0), 0) - 1 AS id FROM node').get() as {
+			id: number;
+		};
+		db.prepare(
+			`INSERT INTO node (id, kind, campaign, date, fingerprint, parent_id, ambiguous, source, observed_at, seq)
+			 VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?,
+			   (SELECT min(coalesce(min(seq), 1), 1) - 1 FROM node WHERE campaign = ?))`
+		).run(
+			id,
+			snap.kind,
+			snap.campaign,
+			snap.date,
+			snap.fingerprint,
+			s.parentId,
+			source,
+			new Date().toISOString(),
+			snap.campaign
+		);
+		if (s.followerId !== null)
+			db.prepare('UPDATE node SET parent_id = ? WHERE id = ?').run(id, s.followerId);
+		store(db, id, snap);
+		return { nodeId: id, isNew: true, mismatches: [] };
+	});
+}
+
+/** The node of the campaign with this fingerprint, if any. */
+export function nodeByFingerprint(db: Db, campaign: string, fingerprint: string): number | null {
+	const row = db
+		.prepare('SELECT id FROM node WHERE campaign = ? AND fingerprint = ?')
+		.get(campaign, fingerprint) as { id: number } | undefined;
+	return row?.id ?? null;
+}
+
+/** The campaign that holds a save with this fingerprint, if any (the newest observation's). */
+export function campaignOfFingerprint(db: Db, fingerprint: string): string | null {
+	const row = db
+		.prepare('SELECT campaign FROM node WHERE fingerprint = ? ORDER BY id DESC LIMIT 1')
+		.get(fingerprint) as { campaign: string } | undefined;
+	return row?.campaign ?? null;
+}
+
+/**
+ * The dashboard campaign an archive's campaign was tied to (`state` row `archive:<key>`), once
+ * and for good: a deleted campaign's later saves come back under the same name, as the game
+ * folder's do.
+ */
+export function archiveCampaign(db: Db, key: string): string | null {
+	const row = db.prepare('SELECT value FROM state WHERE key = ?').get(`archive:${key}`) as
+		{ value: string } | undefined;
+	return row?.value ?? null;
+}
+
+export function setArchiveCampaign(db: Db, key: string, campaign: string) {
+	db.prepare('INSERT OR REPLACE INTO state (key, value) VALUES (?, ?)').run(
+		`archive:${key}`,
+		campaign
+	);
 }
 
 /**
