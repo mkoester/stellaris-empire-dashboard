@@ -624,8 +624,10 @@
 							class="underline"
 							href="https://{data.updates.offer.url.replace(/^https:\/\//, '')}"
 							target="_blank"
-							rel="noopener">what's new</a
-						>).{/if}
+							rel="noopener"
+						>
+							what's new
+						</a>).{/if}
 					Installed with a package manager: update it there, then start it again.
 				</p>
 				<p class="mt-1 flex items-center gap-2">
