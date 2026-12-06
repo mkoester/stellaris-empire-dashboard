@@ -45,11 +45,13 @@ All notable changes to this project are documented here. The format follows
   take under a second, the overview, expansion, map and systems pages about two. It takes about
   half a gigabyte of memory in such a campaign.
 - Every save to read — new since the last run, or one an older release read — is read before the
-  dashboard opens, every campaign's, with the progress in its window ("read 20/56 saves"); a new
+  dashboard opens, every campaign's, with the progress in its window ("read 20/56 saves") and on a
+  page that reloads itself until the dashboard is ready; a new
   release that reads saves again therefore takes a while to open (56 late-game saves: 1.5
   minutes). Pages no longer slow down while other campaigns are read in the background, and
   afterwards each new save is read on its own. The parallel workers are used for this start only;
-  the "parallel campaigns" setting is gone.
+  the "parallel campaigns" setting is gone. Starting it again meanwhile (a menu entry shows no
+  window) opens that page instead of starting a second dashboard.
 - Starting a game or editing a playset in the launcher no longer reloads every open page and reads
   every mod's texts again: only a mod that was updated, added or removed, or a campaign whose mods
   or load order changed, is acted on, and the log names what changed.
