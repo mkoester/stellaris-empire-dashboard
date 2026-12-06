@@ -68,6 +68,7 @@ All notable changes to this project are documented here. The format follows
   (remembered in the browser).
 - A release for an older game version opens the history a newer release wrote, instead of refusing
   it, as long as nothing in between rules that out. This holds from this release on.
+- Bundles Node 26.14.0.
 
 ### Fixed
 
