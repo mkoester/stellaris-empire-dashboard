@@ -59,11 +59,20 @@ and /setup show the button only when it is there (`vite dev` has none: 404). It 
 and passes `leadsToSetup`, so it works before the folders are set but never from another device
 or site. Before loading the app, the launcher asks the 20 ports it would take for
 `/.well-known/stellaris-empire-dashboard` (answered by the launcher itself); if one answers, it
-opens the browser there and exits. Not covered: a second start while the first is still loading
-the app, before it listens, starts a second instance — since 0.2.5 that phase includes reading
-every save to read (`docs/database.md`), up to minutes after a release that re-reads them, with no
-window to show it for a menu entry. Checked 2026-12-02 on Linux with a built app
+opens the browser there and exits. Checked 2026-12-02 on Linux with a built app
 (second start exit 0 and the URL; cross-site stop 403; stop 204, `stopped`, exit 0).
+
+**The launcher listens before the app has loaded** (0.2.5): loading it reads every save to read
+first (`docs/database.md`), up to minutes after a release that re-reads them, and a menu entry
+has no window to show that. Until then it answers the mark (so a second start finds it, instead of
+starting a second instance on the same DB), a page saying what the start does (the app's
+`startNote()` through `Symbol.for('stellaris-dashboard.startNote')`, "reading saves: 20 of 56"),
+reloading itself every 2 s, and a 503 to everything else (an open tab's event stream retries it,
+`#lib/liveStream.ts`). The mark check waits 5 s per port: a start parsing on the main thread
+answers late. Stopping during the start ends at the 5 s give-up: the save being read is read
+again at the next start. Checked 2026-12-06 with a built app on 56 stale saves: at 20 read, the
+page said "reading saves: 20 of 56", `/api/events` 503, the mark 200, a second start "already
+runs", exit 0 at once; Ctrl+C at 12 read: exit 0 after 5 s, the DB intact.
 
 **Opening the browser** (0.2.5, a Windows player's wish): the launcher asks the app
 (`Symbol.for('stellaris-dashboard.opensBrowser')`, `opensBrowser()` in `app.ts`) once it serves:

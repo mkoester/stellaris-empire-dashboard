@@ -14,7 +14,8 @@ Detail behind the DB rules in `AGENTS.md`. Read before changing `watch.ts`, `cam
   the head's campaign. Before (0.2.4), only the head campaign was read before the first page and
   the others in the background, workers shared out by campaign: pages served meanwhile took ~1.5 s
   each. Measured 2026-12-06 on the packaged build: 56 stale saves of a late-game campaign (2 MB
-  snapshots) with 2 workers, 87 s; the server answered nothing until the last one was read.
+  snapshots) with 2 workers, 87 s; no page of the app was served until the last one was read (the
+  packaged launcher shows a starting page meanwhile, `docs/packaging.md`).
 - **Cleaning up** (`campaigns.ts`, `POST /api/campaigns`): the config tab lists every campaign in
   the history with a delete; a campaign with no saves left on disk (`Watcher.onDisk`, from the last
   scan) gets a banner once — "keep it" goes to the `keptCampaigns` setting, never asked again.

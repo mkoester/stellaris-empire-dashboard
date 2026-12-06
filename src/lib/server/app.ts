@@ -73,6 +73,8 @@ type State = {
 	status: 'setup' | 'starting' | 'running';
 	/** why the last start failed, shown on /setup */
 	error?: string;
+	/** what the start is doing, for the launcher's page meanwhile (`startNote()`) */
+	startNote?: string;
 	db?: Db;
 	/** the game data per mod set (`dataStore.ts`); each campaign reads its own (`dataOf()`) */
 	data?: DataStore<DataMod[], GameDataSet>;
@@ -512,6 +514,13 @@ const appDir = () => appDataDir(process.platform, process.env, homedir());
 export const status = () => state.status;
 
 /**
+ * What a start still under way is doing ("reading saves: 20 of 56"), for the packaged launcher's
+ * page meanwhile (`release/launcher.mjs`); null once running or waiting for /setup.
+ */
+export const startNote = (): string | null =>
+	state.status === 'starting' ? (state.startNote ?? 'starting') : null;
+
+/**
  * Whether the packaged launcher opens the browser once it serves (`release/launcher.mjs`): always
  * while the dashboard is not running — the folders are not set, or the start failed: the player
  * has to see /setup —, else when the launcher was not started with `--no-browser` (`asked`) and
@@ -596,6 +605,7 @@ async function run() {
 		return;
 	}
 	state.status = 'starting';
+	state.startNote = 'reading the game data';
 	const { dashboardDb: dbFile, saveDir, userDir, gameLog } = paths;
 	state.mods = loadModDescriptors(userDir);
 	state.userDir = userDir;
@@ -650,13 +660,17 @@ async function run() {
 		},
 		reader: (campaign) => readerOf(campaign),
 		onReading: ({ workers }) => {
+			state.startNote = 'reading saves';
 			const cores = physicalCores();
 			console.log(
 				`reading saves at start: ${workers ? `${workers} parse workers` : 'on the main thread'} (${cores ? `${cores} cores, ` : ''}${cpus().length} threads, ${availableParallelism()} available to Node)`
 			);
 			console.log(`  ${parallelismHint(appDir())}`);
 		},
-		onProgress: (read, total) => console.log(`read ${read}/${total} saves`)
+		onProgress: (read, total) => {
+			console.log(`read ${read}/${total} saves`);
+			state.startNote = `reading saves: ${read} of ${total}`;
+		}
 	});
 	console.log('every campaign is up to date');
 	for (const later of state.rereadLater?.splice(0) ?? []) later();
