@@ -13,6 +13,17 @@ What is open, assumed, or confirmed in game, with dates and screenshots. Read be
   but it surprises: the dashboard could say so at start ("Better Faction Info: in the save, disabled
   in the playset"), or follow the playset for the campaign being played. Undecided.
 
+- **Five pages still take ~2 s in a late-game campaign** (2026-12-06, roamingcybergang at 2264,
+  after `history()`'s cache took every page from ~7 s): `/` (23 MB of HTML), `/expansion` (20 MB),
+  `/map`, `/maps`, `/systems`. Their own work and what they send: the expansion rows hold all 4870
+  surveyed unowned planets, mostly barren, molten, frozen and toxic. Paging or filtering them on
+  the server would cut both. Not started.
+- **A stop during the start is not clean** (0.2.5): the start reads every save before the app
+  answers (minutes after a reader change), the watcher cannot be interrupted, so Ctrl+C or a
+  logout then ends at the launcher's 5 s give-up. Safe — each save is written in a transaction and
+  read again at the next start, the DB passed `integrity_check` — but no `stopped`. An abort
+  between saves would make it clean. Undecided whether it is worth it.
+
 ## Open (waiting on a player)
 
 - **Which key a 4.5 save leaves empty** (2026-11-28, a Windows player on 0.1.32, Steam Cloud saves):
