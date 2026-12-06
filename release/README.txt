@@ -24,7 +24,9 @@ Linux:    run ./start.sh  (or: sh start.sh). Needs python3 (3.10 or newer), whic
 
 Your browser opens the dashboard. The first time, it asks for two folders, the game install and
 the game's user folder (the one holding "save games"), and offers what it found on this computer.
-If it found the wrong one or none, see "Where things are" below.
+If it found the wrong one or none, see "Where things are" below. Before it opens, it reads every
+save that is new since the last start; the window counts them. To start it without opening the
+browser, untick "Open the dashboard in the browser when it starts" on the setup page.
 
 Then play: every autosave shows up within seconds. Monthly autosaves give the smoothest history
 (game settings: autosave every month).

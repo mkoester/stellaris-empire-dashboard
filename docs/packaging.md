@@ -60,8 +60,17 @@ and passes `leadsToSetup`, so it works before the folders are set but never from
 or site. Before loading the app, the launcher asks the 20 ports it would take for
 `/.well-known/stellaris-empire-dashboard` (answered by the launcher itself); if one answers, it
 opens the browser there and exits. Not covered: a second start while the first is still loading
-the app, before it listens, starts a second instance. Checked 2026-12-02 on Linux with a built app
+the app, before it listens, starts a second instance — since 0.2.5 that phase includes reading
+every save to read (`docs/database.md`), up to minutes after a release that re-reads them, with no
+window to show it for a menu entry. Checked 2026-12-02 on Linux with a built app
 (second start exit 0 and the URL; cross-site stop 403; stop 204, `stopped`, exit 0).
+
+**Opening the browser** (0.2.5, a Windows player's wish): the launcher asks the app
+(`Symbol.for('stellaris-dashboard.opensBrowser')`, `opensBrowser()` in `app.ts`) once it serves:
+always while `/setup` is needed (folders not set, or the start failed), else unless `--no-browser`
+or `config.json`'s `openBrowser: false` (the checkbox on `/setup`). A second start of a running
+dashboard always opens it. Checked 2026-12-06 with a built app: the setting off → "Not opening the
+browser", off but no folders → opened, no config → opened.
 
 ## Package managers (2026-12-02)
 

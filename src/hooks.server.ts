@@ -1,6 +1,6 @@
 import { error, redirect } from '@sveltejs/kit';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
-import { start, startVersions, status } from '#lib/server/app.ts';
+import { opensBrowser, start, startVersions, status } from '#lib/server/app.ts';
 import { leadsToSetup, refusal } from '#lib/server/guard.ts';
 import { theme } from '#lib/server/settings.ts';
 
@@ -10,6 +10,9 @@ export const init: ServerInit = start;
 // own bundle there, so the launcher finds this on globalThis once the handler module has loaded.
 (globalThis as Record<symbol, unknown>)[Symbol.for('stellaris-dashboard.startVersions')] =
 	startVersions;
+// …and whether to open the browser (/setup's "Open the dashboard in the browser when it starts")
+(globalThis as Record<symbol, unknown>)[Symbol.for('stellaris-dashboard.opensBrowser')] =
+	opensBrowser;
 
 // A request under a foreign name, a write from another site, or a change of the folders or the
 // campaigns from another device is refused (`guard.ts`).

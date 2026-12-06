@@ -296,6 +296,7 @@ export function deleteCampaign(db: Db, campaign: string) {
 		db.prepare('DELETE FROM node WHERE campaign = ?').run(campaign);
 		db.prepare('DELETE FROM galaxy WHERE campaign = ?').run(campaign);
 	});
+	if (parsed.get(db)?.campaign === campaign) parsed.delete(db);
 }
 
 /** The game date of the campaign's latest save (game.log months not counted), null before one. */
@@ -419,6 +420,75 @@ function snapshotOf(db: Db, nodeId: number): Snapshot {
 		json: string;
 	};
 	return upgrade(JSON.parse(row.json));
+}
+
+// Parsed snapshots, kept across requests. Every page reads its branch's whole history, several
+// times (the layout's tabs too): parsed anew, a 940-node branch of late-game snapshots took 5.6 s
+// and 1.4 GB per parse (roamingcybergang at 2264, 2026-12-06). Kept for one campaign at a time,
+// frozen because requests share them, and forgotten per node where `store()` writes one.
+// `NEWEST_ONLY` fields are read only from the branch's newest snapshot that has them (`findLast`,
+// the last save, `latestOf()`): the cache keeps them there alone, the older copies hold null —
+// `expansion` was 1.2 of a late snapshot's 2 MB (4870 surveyed planets). A new reader of one of
+// them across history takes it out of the list.
+const NEWEST_ONLY = ['expansion', 'aiIntel'] as const;
+type NewestOnly = (typeof NEWEST_ONLY)[number];
+/** Fully parsed snapshots kept beside the slim ones: a branch's newest, and a few viewed nodes'. */
+const FULL_KEPT = 4;
+
+type Slim = { snap: Snapshot; has: NewestOnly[] };
+type Parsed = { campaign: string; slim: Map<number, Slim>; full: Map<number, Snapshot> };
+const parsed = new WeakMap<Db, Parsed>();
+
+function parsedOf(db: Db, campaign: string): Parsed {
+	let p = parsed.get(db);
+	if (p?.campaign !== campaign)
+		parsed.set(db, (p = { campaign, slim: new Map(), full: new Map() }));
+	return p;
+}
+
+/** Freezes a parsed snapshot through and through: a page that writes into it throws. */
+function deepFreeze<T>(value: T): T {
+	if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+		Object.freeze(value);
+		for (const v of Object.values(value)) deepFreeze(v);
+	}
+	return value;
+}
+
+function slimOf(db: Db, p: Parsed, nodeId: number): Slim {
+	let c = p.slim.get(nodeId);
+	if (!c) {
+		const s = p.full.get(nodeId) ?? snapshotOf(db, nodeId);
+		const has = NEWEST_ONLY.filter((k) => s[k] !== null && s[k] !== undefined);
+		const snap = has.length
+			? deepFreeze({ ...s, ...Object.fromEntries(has.map((k) => [k, null])) })
+			: deepFreeze(s);
+		p.slim.set(nodeId, (c = { snap, has }));
+	}
+	return c;
+}
+
+function fullOf(db: Db, p: Parsed, nodeId: number): Snapshot {
+	let s = p.full.get(nodeId);
+	if (s)
+		p.full.delete(nodeId); // to the end: used last
+	else {
+		const slim = p.slim.get(nodeId);
+		s = slim && !slim.has.length ? slim.snap : deepFreeze(snapshotOf(db, nodeId));
+	}
+	p.full.set(nodeId, s);
+	for (const old of p.full.keys()) {
+		if (p.full.size <= FULL_KEPT) break;
+		p.full.delete(old);
+	}
+	return s;
+}
+
+/** A node's snapshot was written: its parsed copies go. */
+function forget(db: Db, nodeId: number) {
+	const p = parsed.get(db);
+	p?.slim.delete(nodeId);
+	p?.full.delete(nodeId);
 }
 
 export type Recorded = {
@@ -582,6 +652,7 @@ function store(db: Db, nodeId: number, snap: Snapshot) {
 		nodeId,
 		JSON.stringify({ ...snap, galaxy: null, surveyedAll: null })
 	);
+	forget(db, nodeId);
 }
 
 /** The campaign's galaxy as last read (its date), or null before the first save that has one. */
@@ -672,16 +743,29 @@ export function compareBalances(
  * layout needs on every page without parsing the whole history.
  */
 export function latestSave(db: Db, nodeId: number): Snapshot | null {
-	for (const n of path(nodes(db), nodeId).reverse()) {
-		const s = snapshotOf(db, n.id);
-		if (s.kind === 'save') return s;
-	}
+	const branch = path(nodes(db), nodeId);
+	if (!branch.length) return null;
+	const p = parsedOf(db, branch[0].campaign);
+	for (const n of branch.reverse())
+		if (slimOf(db, p, n.id).snap.kind === 'save') return fullOf(db, p, n.id);
 	return null;
 }
 
-/** Snapshots root → node: the history of the branch that node is on. */
+/**
+ * Snapshots root → node: the history of the branch that node is on. Shared and frozen: copy
+ * before changing one. The `NEWEST_ONLY` fields are in the newest snapshot that has them only.
+ */
 export function history(db: Db, nodeId: number): Snapshot[] {
-	return path(nodes(db), nodeId).map((n) => snapshotOf(db, n.id));
+	const branch = path(nodes(db), nodeId);
+	if (!branch.length) return [];
+	const p = parsedOf(db, branch[0].campaign);
+	const slim = branch.map((n) => slimOf(db, p, n.id));
+	const snaps = slim.map((c) => c.snap);
+	for (const key of NEWEST_ONLY) {
+		const i = slim.findLastIndex((c) => c.has.includes(key));
+		if (i >= 0) snaps[i] = fullOf(db, p, branch[i].id);
+	}
+	return snaps;
 }
 
 /**

@@ -18,6 +18,9 @@ All notable changes to this project are documented here. The format follows
   empire's space it would let us excavate (a research partner's space is open to nomads), and
   with Frontier Archaeology the ones it would let us dig without upsetting the owner. The frontier
   tab's dig sites link to that offer.
+- `/setup` can turn off opening the browser when the dashboard starts (a player's wish), for
+  example when it starts with the computer; `--no-browser` does the same for one start. While the
+  folders are not set yet, it still opens, at `/setup`.
 - A **Stop** button in ⚙ Settings and on the setup page ends the dashboard, from the computer it
   runs on only. Starting the dashboard while it already runs now opens the running one in the
   browser instead of starting a second.
@@ -36,6 +39,20 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Pages open several times faster in a long campaign: each page read the campaign's whole history
+  from the database again, several times, and late-game saves are large (in a 4.6 campaign at
+  2264, 940 saves, 2 MB each: about 7 s per page). The history is now kept in memory: most pages
+  take under a second, the overview, expansion, map and systems pages about two. It takes about
+  half a gigabyte of memory in such a campaign.
+- Every save to read — new since the last run, or one an older release read — is read before the
+  dashboard opens, every campaign's, with the progress in its window ("read 20/56 saves"); a new
+  release that reads saves again therefore takes a while to open (56 late-game saves: 1.5
+  minutes). Pages no longer slow down while other campaigns are read in the background, and
+  afterwards each new save is read on its own. The parallel workers are used for this start only;
+  the "parallel campaigns" setting is gone.
+- Starting a game or editing a playset in the launcher no longer reloads every open page and reads
+  every mod's texts again: only a mod that was updated, added or removed, or a campaign whose mods
+  or load order changed, is acted on, and the log names what changed.
 - Frontier dig sites: "Frontier Archaeology" and "not revealed to us yet" (was "not shown to us")
   explain themselves on hover, and the link to a research agreement offer says where it goes
   ("→ their offer on Pacts", or "→ Pacts" with the spoiler switch it needs named).
