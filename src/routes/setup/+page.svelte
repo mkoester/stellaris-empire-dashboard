@@ -21,10 +21,9 @@
 	let saveDir = $state(initialSaves());
 	const initialParallelWorkers = () =>
 		String(form?.parallelWorkers ?? data.config.parallelWorkers ?? 2);
-	const initialParallelCampaigns = () =>
-		String(form?.parallelCampaigns ?? data.config.parallelCampaigns ?? 2);
 	let parallelWorkers = $state(initialParallelWorkers());
-	let parallelCampaigns = $state(initialParallelCampaigns());
+	const initialOpenBrowser = () => form?.openBrowser ?? data.config.openBrowser ?? true;
+	let openBrowser = $state(initialOpenBrowser());
 	let busy = $state(false);
 	// the picked install's version or Steam beta, when the release was not built for it: warned
 	// before the start, not only after it
@@ -155,9 +154,10 @@
 		<section class="flex flex-col gap-3">
 			<h2 class="text-xl font-semibold">Save reading performance</h2>
 			<p class="text-gray-500">
-				Parallel reading can shorten the initial history backfill, but uses more memory and CPU and
-				can make Stellaris or other apps less responsive. More workers use more memory; more
-				campaigns let more histories make progress together. Database writes remain serialized.
+				At each start the dashboard reads every save that is new since the last run, or that an
+				older version read, before it opens. Parallel reading shortens that, but uses more memory
+				and CPU and can make Stellaris or other apps less responsive meanwhile. Once started, it
+				reads one save at a time, as the game writes it.
 			</p>
 			<div class="grid gap-3 sm:grid-cols-2">
 				<label class="flex flex-col gap-1">
@@ -172,24 +172,9 @@
 						required
 					/>
 				</label>
-				<label class="flex flex-col gap-1">
-					<span>Parallel campaigns (1–8)</span>
-					<input
-						class={field}
-						type="number"
-						min="1"
-						max="8"
-						name="parallelCampaigns"
-						bind:value={parallelCampaigns}
-						required
-					/>
-				</label>
 			</div>
 			{#if form?.errors?.parallelWorkers}<p class="text-red-600">
 					{form.errors.parallelWorkers}
-				</p>{/if}
-			{#if form?.errors?.parallelCampaigns}<p class="text-red-600">
-					{form.errors.parallelCampaigns}
 				</p>{/if}
 			<p class="text-gray-500">
 				System: {data.resources.physicalCores ? `${data.resources.physicalCores} cores, ` : ''}{data
@@ -212,6 +197,18 @@
 				{/if}
 				Start at the defaults. Increase workers gradually if CPU is available and memory pressure stays
 				comfortable; lower them if the game stutters, memory pressure rises or the system starts swapping.
+			</p>
+		</section>
+
+		<section class="flex flex-col gap-2">
+			<h2 class="text-xl font-semibold">Start</h2>
+			<label class="flex items-center gap-2">
+				<input type="checkbox" name="openBrowser" bind:checked={openBrowser} />
+				<span>Open the dashboard in the browser when it starts</span>
+			</label>
+			<p class="text-gray-500">
+				Off: it starts without a browser window; open it from its start message or a bookmark.
+				Applies from the next start. Starting it again while it runs always opens it.
 			</p>
 		</section>
 

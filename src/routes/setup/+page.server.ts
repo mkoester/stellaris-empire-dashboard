@@ -3,6 +3,7 @@ import { configure, setupState, status } from '#lib/server/app.ts';
 import { existsSync, statSync } from 'node:fs';
 import { stoppable } from '#lib/server/launcher.ts';
 import { discover, isCloudDir, isGameDir, isUserDir, sandboxHint } from '#lib/server/locate.ts';
+import type { Config } from '#lib/server/config.ts';
 import type { Actions } from './$types';
 
 // Picks the game's folders — the install, the user folder and, where the saves are elsewhere
@@ -20,7 +21,8 @@ export const actions: Actions = {
 		// empty: the user folder's own `save games`
 		const saveDir = String(form.get('saveDir') ?? '').trim();
 		const parallelWorkers = Number(form.get('parallelWorkers'));
-		const parallelCampaigns = Number(form.get('parallelCampaigns'));
+		// an unticked checkbox is not in the form
+		const openBrowser = form.get('openBrowser') === 'on';
 		const isFolder = (d: string) => existsSync(d) && statSync(d).isDirectory();
 		const errors = {
 			gameDir: isGameDir(gameDir)
@@ -38,28 +40,25 @@ export const actions: Actions = {
 			parallelWorkers:
 				Number.isInteger(parallelWorkers) && parallelWorkers >= 1 && parallelWorkers <= 8
 					? undefined
-					: 'choose between 1 and 8 save-reading workers',
-			parallelCampaigns:
-				Number.isInteger(parallelCampaigns) && parallelCampaigns >= 1 && parallelCampaigns <= 8
-					? undefined
-					: 'choose between 1 and 8 parallel campaigns'
+					: 'choose between 1 and 8 save-reading workers'
 		};
-		if (
-			errors.gameDir ||
-			errors.userDir ||
-			errors.saveDir ||
-			errors.parallelWorkers ||
-			errors.parallelCampaigns
-		)
-			return fail(400, { errors, gameDir, userDir, saveDir, parallelWorkers, parallelCampaigns });
+		if (errors.gameDir || errors.userDir || errors.saveDir || errors.parallelWorkers)
+			return fail(400, { errors, gameDir, userDir, saveDir, parallelWorkers, openBrowser });
 
-		const { saveDir: _old, ...kept } = setupState().config;
+		// `parallelCampaigns` (0.2.5-rc): every campaign is read before the start now
+		const {
+			saveDir: _old,
+			parallelCampaigns: _gone,
+			...kept
+		} = setupState().config as Config & {
+			parallelCampaigns?: number;
+		};
 		const { restart } = await configure({
 			...kept,
 			gameDir,
 			userDir,
 			parallelWorkers,
-			parallelCampaigns,
+			openBrowser,
 			...(saveDir ? { saveDir } : {})
 		});
 		if (restart) return { restart: true };
@@ -70,7 +69,7 @@ export const actions: Actions = {
 				userDir,
 				saveDir,
 				parallelWorkers,
-				parallelCampaigns
+				openBrowser
 			});
 		redirect(303, '/');
 	}

@@ -131,6 +131,15 @@ so snapshots of deleted saves exist nowhere else — never delete the DB or drop
   it), else refused (the reason shows on `/setup`), never dropped — a player who starts an older zip
   by mistake keeps their history. **A migration lands on every release line, in the same order**,
   even where that line does not use it: the lines share a player's DB.
+- **`history()` hands out shared, frozen snapshots** (`db.ts`): kept in memory across requests,
+  per node, for one campaign at a time, and dropped where `store()` writes. Every page read the
+  whole branch anew, several times (the layout's tabs too): ~7 s a page in a 940-save late-game
+  campaign (2 MB a snapshot, 2026-12-06), now under 1 s. Copy before changing one: a write
+  throws. `NEWEST_ONLY` fields (`expansion`, `aiIntel`, ~60 % of a late snapshot) are only in the
+  branch's newest snapshot that has them; the older copies hold null. A new reader of one of them
+  across history takes it off that list. A change here is checked by rendering pages before and
+  after on a DB copy and diffing them with the timestamps masked: 42 pages at three nodes were
+  identical (2026-12-06).
 - **A query a page runs is checked with `EXPLAIN QUERY PLAN` on a DB copy.** `USE TEMP B-TREE`
   beside a `json_extract` column means every snapshot is parsed before `LIMIT 1` keeps one (two
   layout queries took ~400 ms of every page until migration 18). Time a page by profiling it:
@@ -138,7 +147,7 @@ so snapshots of deleted saves exist nowhere else — never delete the DB or drop
 - **What a DB holds: `node scripts/campaigns.mjs [<campaign>] [--db <file>]`** (alias `sdb`,
   workspace `scripts/stellaris.zsh`): every campaign, or one with its newest nodes and the saves on
   disk it never read (a session played without this DB). Read-only; default the player's DB.
-- The background start, cleaning up campaigns and the migrations so far: `docs/database.md`. Read
+- The start (what it reads before listening), cleaning up campaigns and the migrations so far: `docs/database.md`. Read
   it before changing `watch.ts` or `campaigns.ts`, or adding a migration.
 
 ## Checking a change
@@ -212,7 +221,7 @@ Open: a test DB and running it before releases (`docs/testing.md`, "The page che
 
 ## Architecture
 
-**How it works:** `watch.ts` polls the save folder (first what changed since the last run, in mtime order — the head campaign's at once, the others' in the background — then every 2 s;
+**How it works:** `watch.ts` polls the save folder (first what changed since the last run, in mtime order — every campaign's, the head campaign's first, with the parse workers, before the server listens — then every 2 s, a save at a time on the main thread;
 a file is read once its size and mtime hold still for one interval) → `save.ts` reads the zip with
 `zip.ts` and queries the gamestate with jomini (the readings by domain are in `server/save/`,
 re-exported by `save.ts`; `toSnapshot()` is handed the campaign's game data, never a global) → `db.ts` places the snapshot in the save graph via

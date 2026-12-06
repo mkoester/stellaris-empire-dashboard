@@ -20,7 +20,7 @@ import {
 	openDb,
 	readFiles
 } from './db.ts';
-import { campaignOf, shareWorkers, watchSaves, type Ingested } from './watch.ts';
+import { campaignOf, watchSaves, type Ingested } from './watch.ts';
 import { NO_READING_DATA, readSave, type ReadingData } from './save.ts';
 
 // A tiny but real save: zip of meta + gamestate in the game's text format, parsed by jomini.
@@ -53,28 +53,6 @@ const until = async (cond: () => boolean, ms = 5000) => {
 		await new Promise((r) => setTimeout(r, 25));
 	}
 };
-
-describe('shareWorkers', () => {
-	const left = (...l: [string, number][]) => l;
-	const shared = (...a: Parameters<typeof shareWorkers>) => Object.fromEntries(shareWorkers(...a));
-	it('gives each other campaign one worker while the head campaign is read, the head the rest', () => {
-		const l = left(['head', 30], ['a', 40], ['b', 5], ['c', 0], ['d', 9]);
-		expect(shared(7, 'head', l, 8)).toEqual({ head: 4, a: 1, b: 1, d: 1 });
-		expect(shared(7, 'head', l, 2)).toEqual({ head: 5, a: 1, b: 1 }); // the most recently played
-		expect(shared(2, 'head', l, 8)).toEqual({ head: 1, a: 1 });
-		expect(shared(1, 'head', l, 8)).toEqual({ head: 1 }); // the head keeps one
-	});
-	it('shares them by saves left once the head campaign is read', () => {
-		const l = left(['head', 0], ['a', 40], ['b', 5], ['c', 0], ['d', 15]);
-		// 3 workers beyond one each: 40:5:15 → 2, 0.25, 0.75 → a 3, b 1, d 2, the last to d
-		expect(shared(6, 'head', l, 8)).toEqual({ a: 3, b: 1, d: 2 });
-		expect(shared(7, 'head', l, 2)).toEqual({ a: 5, b: 2 });
-		expect(shared(2, 'head', l, 8)).toEqual({ a: 1, b: 1 }); // fewer workers than campaigns
-		expect(shared(4, null, left(['a', 0]), 8)).toEqual({});
-		const total = (m: Record<string, number>) => Object.values(m).reduce((s, n) => s + n, 0);
-		expect(total(shared(8, 'head', left(['x', 1], ['y', 1], ['z', 1]), 8))).toBe(8);
-	});
-});
 
 describe('campaignOf', () => {
 	it('is the first folder below the save root', () => {
@@ -197,7 +175,7 @@ describe('watchSaves', () => {
 		expect(await run()).toEqual([a]);
 	});
 
-	it('re-reads saves of an older reader: the head campaign at start, another once asked', async () => {
+	it('re-reads saves of an older reader at the start, the head campaign first, as no observation', async () => {
 		const root = mkdtempSync(join(tmpdir(), 'saves-'));
 		mkdirSync(join(root, 'empire_1'));
 		mkdirSync(join(root, 'empire_2'));
@@ -208,7 +186,6 @@ describe('watchSaves', () => {
 		const db = openDb(':memory:');
 		const quiet = { onIngest: () => {}, onError: () => {} };
 		const w1 = await watchSaves(db, root, { ...quiet, reader: 'r1' });
-		await w1.catchUp();
 		await w1.stop();
 		const head = headId(db);
 
@@ -222,11 +199,8 @@ describe('watchSaves', () => {
 		});
 		try {
 			expect(ingested).toEqual([]);
-			expect(reread).toEqual([played]);
-			expect(await w.refreshCampaign('empire_1')).toBe(1);
 			expect(reread).toEqual([played, old]);
 			expect(headId(db)).toBe(head); // a re-read is no observation
-			expect(await w.refreshCampaign('empire_1')).toBe(0);
 		} finally {
 			await w.stop();
 		}
@@ -250,16 +224,10 @@ describe('watchSaves', () => {
 				onRefresh: (r) => reread.push(r.file),
 				reader
 			});
-			try {
-				await w.refreshCampaign('empire_1');
-				await w.refreshCampaign('empire_2');
-			} finally {
-				await w.stop();
-			}
+			await w.stop();
 			return reread.sort();
 		};
 		const w1 = await watchSaves(db, root, { ...quiet, reader: '4.6/85:data' });
-		await w1.catchUp();
 		await w1.stop();
 
 		// maint/4.5 at the same number: another reader, but a newer line's reading stays
@@ -296,9 +264,8 @@ describe('watchSaves', () => {
 			}
 		});
 		try {
-			await w.catchUp();
 			expect(prepared).toEqual(['empire_2:vanilla', 'empire_1:vanilla']);
-			expect(reread).toEqual([a]); // empire_1 read late, in the background
+			expect(reread).toEqual([a]); // empire_1 at the start, after the head campaign
 			reread.length = 0;
 			expect(await w.reread('empire_1')).toBe(0); // nothing changed
 
@@ -346,26 +313,23 @@ describe('starting with several campaigns', () => {
 		...new Set(nodes(db).map((n) => n.campaign))
 	];
 
-	it("reads the newest save's campaign at first, with a worker for the next campaign meanwhile", async () => {
+	it("reads every campaign before it resolves: the newest save's first, then by last play", async () => {
 		const { root } = setup();
 		const db = openDb(':memory:');
+		const late: string[] = [];
+		const progress: [number, number][] = [];
 		const w = await watchSaves(db, root, {
 			...quiet,
+			onRefresh: (r) => late.push(campaignOf(root, r.file)),
+			onProgress: (read, total) => progress.push([read, total]),
 			intervalMs: 50,
-			parallelWorkers: 2,
-			parallelCampaigns: 2
+			parallelWorkers: 2
 		});
 		try {
-			expect(nodes(db).filter((n) => n.campaign === 'played')).toHaveLength(2);
-			expect(campaigns(db)).not.toContain('oldest'); // two workers: one for the next campaign only
-			const head = headId(db);
-			const order: [string, number][] = [];
-			await w.catchUp((c, n) => order.push([c, n]));
-			expect(order).toEqual([
-				['middle', 2],
-				['oldest', 2]
-			]);
-			expect(headId(db)).toBe(head); // the background is no observation
+			expect(campaigns(db)).toEqual(['played', 'middle', 'oldest']);
+			expect(late).toEqual(['middle', 'middle', 'oldest', 'oldest']);
+			expect(progress).toEqual([[6, 6]]); // every tenth save, and the last
+			expect(headCampaign(db)).toBe('played'); // the others are no observation
 			const middle = nodes(db).filter((n) => n.campaign === 'middle');
 			expect(middle.map((n) => n.parentId)).toEqual([null, middle[0].id]);
 			expect(w.onDisk()).toEqual(new Set(['oldest', 'played', 'middle']));
@@ -374,11 +338,10 @@ describe('starting with several campaigns', () => {
 		}
 	});
 
-	it('reads the head campaign at a later start, even when another holds newer saves', async () => {
+	it('reads the head campaign first at a later start, even when another holds newer saves', async () => {
 		const { root } = setup();
 		const db = openDb(':memory:');
 		const w1 = await watchSaves(db, root, quiet);
-		await w1.catchUp();
 		await w1.stop();
 		const before = nodes(db).length;
 		expect(headCampaign(db)).toBe('played');
@@ -391,13 +354,14 @@ describe('starting with several campaigns', () => {
 			writeSave(join(root, c), 'new.sav', '2400.01.01', at, 9);
 			utimesSync(join(root, c, 'new.sav'), at, at);
 		}
-		const w = await watchSaves(db, root, quiet);
+		const order: string[] = [];
+		const w = await watchSaves(db, root, {
+			...quiet,
+			onIngest: (r) => order.push(campaignOf(root, r.file)),
+			onRefresh: (r) => order.push(campaignOf(root, r.file))
+		});
 		try {
-			expect(nodes(db).length).toBe(before + 1);
-			expect(nodes(db).at(-1)?.campaign).toBe('played');
-			const order: string[] = [];
-			await w.catchUp((c) => order.push(c));
-			expect(order).toEqual(['middle', 'oldest']);
+			expect(order).toEqual(['played', 'middle', 'oldest']);
 			expect(nodes(db).length).toBe(before + 3);
 			expect(headCampaign(db)).toBe('played');
 		} finally {
@@ -405,14 +369,15 @@ describe('starting with several campaigns', () => {
 		}
 	});
 
-	it('reads a campaign played before its turn at once: what came before first', async () => {
+	it('reads a save of another campaign written after the start as an observation, in order', async () => {
 		const { root } = setup();
 		const db = openDb(':memory:');
 		const seen: Ingested[] = [];
 		const w = await watchSaves(db, root, {
 			...quiet,
 			onIngest: (r) => seen.push(r),
-			intervalMs: 20
+			intervalMs: 20,
+			parallelWorkers: 2 // the start's workers are gone: read on the main thread
 		});
 		try {
 			writeSave(join(root, 'oldest'), '3.sav', '2200.03.01', 2203, 3);
@@ -421,41 +386,6 @@ describe('starting with several campaigns', () => {
 			expect(oldest.map((n) => n.date)).toEqual(['2200.01.01', '2200.02.01', '2200.03.01']);
 			expect(oldest.map((n) => n.parentId)).toEqual([null, oldest[0].id, oldest[1].id]);
 			expect(headCampaign(db)).toBe('oldest'); // a live save is an observation
-			await w.catchUp();
-			expect(nodes(db).filter((n) => n.campaign === 'oldest')).toHaveLength(3);
-		} finally {
-			await w.stop();
-		}
-	});
-
-	it('reads a campaign played during its catch-up in order: the backlog stays until its turn', async () => {
-		const { root } = setup();
-		const db = openDb(':memory:');
-		const seen: Ingested[] = [];
-		let slow = true;
-		const w = await watchSaves(db, root, {
-			...quiet,
-			onIngest: (r) => seen.push(r),
-			intervalMs: 20,
-			parallelCampaigns: 1,
-			// the catch-up's first parse of `middle` takes a while: the player saves meanwhile
-			prepare: async (campaign) => {
-				if (campaign === 'middle' && slow) {
-					slow = false;
-					await new Promise((r) => setTimeout(r, 300));
-				}
-				return NO_READING_DATA;
-			}
-		});
-		try {
-			const caught = w.catchUp();
-			await new Promise((r) => setTimeout(r, 20));
-			writeSave(join(root, 'middle'), '3.sav', '2250.03.01', 2253, 3);
-			await until(() => seen.some((r) => r.file.endsWith('3.sav')));
-			await caught;
-			const middle = nodes(db).filter((n) => n.campaign === 'middle');
-			expect(middle.map((n) => n.date)).toEqual(['2250.01.01', '2250.02.01', '2250.03.01']);
-			expect(middle.map((n) => n.parentId)).toEqual([null, middle[0].id, middle[1].id]);
 		} finally {
 			await w.stop();
 		}
@@ -500,12 +430,10 @@ describe('starting with several campaigns', () => {
 		const { root } = setup();
 		const db = openDb(':memory:');
 		const w1 = await watchSaves(db, root, { ...quiet, reader: 'r1' });
-		await w1.catchUp();
 		await w1.stop();
 		deleteCampaign(db, 'oldest');
 		const w = await watchSaves(db, root, { ...quiet, reader: 'r2' });
 		try {
-			await w.catchUp();
 			expect(campaigns(db).sort()).toEqual(['middle', 'played']);
 		} finally {
 			await w.stop();

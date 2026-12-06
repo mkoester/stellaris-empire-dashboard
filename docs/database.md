@@ -2,21 +2,19 @@
 
 Detail behind the DB rules in `AGENTS.md`. Read before changing `watch.ts`, `campaigns.ts` or adding a migration. _Moved verbatim from `AGENTS.md` on 2026-11-14._
 
-- **A start reads one campaign, the rest follows in the background** (`watch.ts`): before the
-  dashboard is up, only the head campaign's saves to read (new, changed, or of an older reader) —
-  with an empty DB the campaign of the newest save. The other campaigns' saves wait in a backlog
-  read beside it from the start on, one save per turn of the watcher's lock, so live autosaves and
-  pages get through. The parse workers are shared out by `shareWorkers` (the user's rule,
-  2026-11-29): while the head campaign is read, at most one per other campaign (at most
-  `parallelCampaigns` of them, the most recently played first) and the rest to the head, at least
-  one; afterwards in proportion to the saves each campaign has left. Re-reads a campaign's mods ask
-  for meanwhile wait for the watcher (`state.rereadLater` in `app.ts`). A save stays in the
-  backlog until its turn, so a campaign viewed or played meanwhile still finds the rest.
-  A backlog read places a save after the campaign's node read last (`record(…, at)`) and **never
-  moves the head** — game.log months go to the head's campaign. A campaign viewed meanwhile
-  (`refreshCampaign`) or played meanwhile (a new autosave in it) has its backlog read at once,
-  first. Pages reload on the `refreshed` event. Checked 2026-10-22 on a copy of this machine's DB:
-  the head campaign's 10 saves before the first page, the other campaign's 27 within 34 s.
+- **A start reads everything before the server listens** (`watch.ts`, since 0.2.5): every save to
+  read (new, changed, or of an older reader), of every campaign — the head campaign's first (with
+  an empty DB the campaign of the newest save), then the others, most recently played first, each
+  oldest first. Only this phase uses the parse workers (`parallelWorkers`), twice their count
+  parsed ahead of the DB turn; the DB is written on the main thread in save order, and the log
+  counts it ("read 20/56 saves"). Afterwards the workers stop and the poll loop reads each new save
+  on the main thread. Re-reads a campaign's mods ask for meanwhile wait for the watcher
+  (`state.rereadLater` in `app.ts`). A save of another campaign, or a re-read, is placed after the
+  campaign's node read last (`record(…, at)`) and **never moves the head** — game.log months go to
+  the head's campaign. Before (0.2.4), only the head campaign was read before the first page and
+  the others in the background, workers shared out by campaign: pages served meanwhile took ~1.5 s
+  each. Measured 2026-12-06 on the packaged build: 56 stale saves of a late-game campaign (2 MB
+  snapshots) with 2 workers, 87 s; the server answered nothing until the last one was read.
 - **Cleaning up** (`campaigns.ts`, `POST /api/campaigns`): the config tab lists every campaign in
   the history with a delete; a campaign with no saves left on disk (`Watcher.onDisk`, from the last
   scan) gets a banner once — "keep it" goes to the `keptCampaigns` setting, never asked again.

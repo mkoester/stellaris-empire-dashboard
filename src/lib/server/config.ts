@@ -17,21 +17,17 @@ export type Config = {
 	saveDir?: string;
 	/** the companion mod's `game.log`; default `<userDir>/logs/game.log` */
 	gameLog?: string;
-	/** Maximum simultaneous save parsers. */
+	/** Save parsers at once while the start reads (`watch.ts`). */
 	parallelWorkers?: number;
-	/** Maximum campaigns with catch-up work dispatched at once. */
-	parallelCampaigns?: number;
+	/** false: the packaged launcher opens no browser at start (`release/launcher.mjs`); default true */
+	openBrowser?: boolean;
 };
 
 export const DEFAULT_PARALLEL_WORKERS = 2;
-export const DEFAULT_PARALLEL_CAMPAIGNS = 2;
 export const MAX_PARALLELISM = 8;
 
 export function configuredParallelism(config: Config) {
-	return {
-		parallelWorkers: bounded(config.parallelWorkers, DEFAULT_PARALLEL_WORKERS),
-		parallelCampaigns: bounded(config.parallelCampaigns, DEFAULT_PARALLEL_CAMPAIGNS)
-	};
+	return { parallelWorkers: bounded(config.parallelWorkers, DEFAULT_PARALLEL_WORKERS) };
 }
 
 function bounded(value: number | undefined, fallback: number) {
@@ -44,7 +40,7 @@ const valid = (value: unknown) =>
 /** What in a (hand-edited) config.json is ignored for the defaults, as log lines. */
 export function parallelismProblems(config: Config): string[] {
 	const used = configuredParallelism(config);
-	return (['parallelWorkers', 'parallelCampaigns'] as const)
+	return (['parallelWorkers'] as const)
 		.filter((key) => config[key] !== undefined && !valid(config[key]))
 		.map(
 			(key) =>
@@ -54,7 +50,7 @@ export function parallelismProblems(config: Config): string[] {
 
 /** Where the reading settings are changed, for the start's log. */
 export const parallelismHint = (appDir: string) =>
-	`change them on the dashboard's /setup page ("Save reading performance"), or in ${join(appDir, 'config.json')}: "parallelWorkers" and "parallelCampaigns", 1 to ${MAX_PARALLELISM} each; then restart the dashboard`;
+	`change it on the dashboard's /setup page ("Save reading performance"), or in ${join(appDir, 'config.json')}: "parallelWorkers", 1 to ${MAX_PARALLELISM}; then restart the dashboard`;
 
 export type Paths = {
 	dashboardDb: string;
