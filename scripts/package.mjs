@@ -31,12 +31,12 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decoratedVersion } from './version.mjs';
 
-const NODE = '26.13.1';
+const NODE = '26.14.0';
 const NODE_SHA256 = {
-	'windows-x64': 'e2edda75bfb089654705cf65a13b58933bfd5f57148e8ebda916f58a2474f1f7', // win-x64.zip
-	'linux-x64': '5c063e46bab0fbc1c17cc445d7ff129cbdcd0471be6ed83b6ab864f8143bc864', // linux-x64.tar.xz
-	'macos-arm64': 'af6202f5370a3a5209e85dc543758dfd9f44c8726626a236730cd603a67a8559', // darwin-arm64.tar.xz
-	'macos-x64': '2693310b2820f9350d29524f21344e1c623875bab773457d55b2aceb9670716f' // darwin-x64.tar.xz
+	'windows-x64': '3a86e25cddbf8d669289f91130c59ba6b0d4a0f4726a5a1d85f26ea50806920c', // win-x64.zip
+	'linux-x64': '9d71dc178e15eb59247e7acfc863b1ad501d0c8feffbec81ff775d43cfb0e8f1', // linux-x64.tar.xz
+	'macos-arm64': '57b68150e469154b550b3c7cc37311c53daeeb8517641d601e40c53e4c8ce26a', // darwin-arm64.tar.xz
+	'macos-x64': '01aaf60d9c3b1c31f455775aa9d5412505b1de6298e50ce1d5d9adb3f2076b1a' // darwin-x64.tar.xz
 };
 const PYTHON = '3.14.10';
 const PYTHON_SHA256 = '90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159'; // embed-amd64.zip
