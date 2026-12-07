@@ -99,7 +99,9 @@ const FLAG_EPOCH = 62808000; // a flag's value is the hour it was set: 2200.01.0
  * The Wanderlust perk's progress (#lib/wanderlust.ts): per category `country.variables.<key>_
  * system_seen` / `_count` (4.5.3, 2204.10.01: 0 / 6 … 0 / 17, the counts 80 % of the flagged
  * systems) and the flag `<key>_completed`; the systems an arkship counted, by their star flag
- * `visited_by_nomad@<our id>` — **assumed spelling**, not yet seen in a save. Null without the perk.
+ * `visited_by_nomad<our id>`: the game saves `flag@<country>` as the flag name followed by the id,
+ * no `@` (roamingcybergang 2271.11.01, 4.6.2 beta: 14 flags, the `_seen` counters' sum). Null
+ * without the perk.
  */
 export function wanderlust(
 	raw: Pick<RawSave, 'country' | 'countryId' | 'systems' | 'date'>
@@ -116,7 +118,7 @@ export function wanderlust(
 		done: flags.includes(`${c.key}_completed`)
 	}));
 	if (!categories.length && !complete) return null;
-	const mark = `visited_by_nomad@${raw.countryId}`;
+	const mark = `visited_by_nomad${raw.countryId}`;
 	const visits = Object.entries(raw.systems).flatMap(([id, sys]) => {
 		const at = sys?.flags?.[mark];
 		if (typeof at !== 'number') return [];

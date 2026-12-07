@@ -135,15 +135,16 @@ days later.
 
 ### 18. Wanderlust — an arkship's visit (from 2026-10-31)
 
-The dashboard reads the systems an arkship counted from the star flag `visited_by_nomad@<our
-country id>` (`nomads.4720` sets `visited_by_nomad@root.owner`) — **its spelling in a save is
-assumed**: no save has one yet. Without it the events still come, from the counters, dated to the
-month's save instead of the day.
+The dashboard reads the systems an arkship counted from the star flag `nomads.4720` sets,
+`visited_by_nomad@root.owner`.
 
-- **Do:** fly the arkship into a system the map marks ⚑ (Wanderlust, "not yet by an arkship"),
-  then save.
-- **Send:** the save's name. Check: `grep -o 'visited_by_nomad[^=]*=[0-9]*' gamestate`; the map
-  should then say "counted <date>" there and the events tab "Wanderlust: <system> (…)".
+**Spelling settled 2026-12-07 (roamingcybergang 2271.11.01, 4.6.2 beta):** the save writes it
+`visited_by_nomad0` — the id glued on, no `@`. 14 such flags, the `_seen` counters' sum. The
+reader assumed `@` until READER 92, so no visit was ever found: targets stayed ⚑ on the map and
+unseen in the planner's table (the user's report).
+
+- **Left:** after the re-read (READER 92), a system the arkship entered says "counted <date>" on
+  the map, no longer ⚑, and the events tab "Wanderlust: <system> (…)".
 
 ### 19. Tech costs on another difficulty or tech-cost scaling (from 2026-10-31)
 
