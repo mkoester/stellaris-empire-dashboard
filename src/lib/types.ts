@@ -644,7 +644,7 @@ export type LogEvent = {
 /** The nomads' Wanderlust perk: its categories' progress and the systems an arkship counted. */
 export type Wanderlust = {
 	categories: { key: string; seen: number; count: number; done: boolean }[];
-	// `visited_by_nomad@<country>` star flags, dated by their value (game hours)
+	// `visited_by_nomad<country id>` star flags, dated by their value (game hours)
 	visits: { systemId: number; system: string; date: string; categories: string[] }[];
 	complete: boolean; // all eight: the game clears the counters then (`nomad_exploration_complete`)
 };

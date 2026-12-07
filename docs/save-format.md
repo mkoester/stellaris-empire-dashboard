@@ -164,7 +164,8 @@ happiness }`. **`happiness` is left out at 100 %**: every group of ours at 2201.
   landmarks → 17, all eight checked 2204.10.01), done `country.flags.<category>_completed`; a
   system's categories are star flags (`galactic_object.<id>.flags`: `galactic_landmark_system`, …
   and plain `enclave`) on every system from galaxy generation; a counted system
-  `visited_by_nomad@<country>` (spelling assumed, docs/open-checks.md 18). Flag values are game
+  `visited_by_nomad<country id>` (the script's `@root.owner` is saved without the `@`: roamingcybergang
+  2271.11.01, 4.6.2 beta, 14 flags = the `_seen` counters' sum). Flag values are game
   hours (2200.01.01 = 62808000).
 - Chain variables (READER 91, `conditionVariablesOf()`): an event chain keeps its counters in
   `country.<id>.variables`, often on one empire for a whole federation. The Dismembered Cloud's
