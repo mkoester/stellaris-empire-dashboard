@@ -30,7 +30,7 @@ Storage is `node:sqlite` (built into Node, no native build). Saves are parsed wi
   or handed to another component, goes at the template's top level.
 - **TypeScript stays on 6** until `svelte-check` (peer `^5 || ^6`) and `typescript-eslint`
   (`<6.1.0`) accept 7 (Kit does from 3.5.0, `^7.1.0`) — checked 2026-10-14, 2026-11-06,
-  2026-11-24 and 2026-12-06.
+  2026-11-24, 2026-12-06 and 2026-12-08.
 
 Cross-project conventions come from the OKF vault; workspace rules from `../AGENTS.md`.
 
