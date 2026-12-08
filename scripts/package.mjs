@@ -41,10 +41,10 @@ const NODE_SHA256 = {
 const PYTHON = '3.14.10';
 const PYTHON_SHA256 = '90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159'; // embed-amd64.zip
 // macOS: python-build-standalone's relocatable CPython, the same version as Windows'
-const PBS_RELEASE = '20261110';
+const PBS_RELEASE = '20261201';
 const PBS_SHA256 = {
-	'macos-arm64': 'f15ec3d15460dd66c2eb88639b152cd9040e7d1ece11e38bf89e8f53f0171e02', // aarch64-apple-darwin
-	'macos-x64': '85f8e54798e8e6aa58d2253f013d815c5616343cc0d15cbea882fca78bdfeae2' // x86_64-apple-darwin
+	'macos-arm64': '3106ec6408d5b9ebbb759ca09a1206e5191223d571af57de5fb34fe8c30fa703', // aarch64-apple-darwin
+	'macos-x64': '644e71fbc22f61118444e0efaa3a20ef1d427c4ebe345916acded7f02f44d8ad' // x86_64-apple-darwin
 };
 const PBS_ARCH = { 'macos-arm64': 'aarch64', 'macos-x64': 'x86_64' };
 /** packages whose code ends up in the build; their licences (and their dependencies') ship along */
