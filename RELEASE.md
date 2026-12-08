@@ -152,10 +152,17 @@ fix, 2026-11-28).
 A build for testers before a release: no merge, no `CHANGELOG` heading, no version bump.
 
 1. **Extractor**: `extractorVersion` must name a tag (`develop` needing unreleased extractor work:
-   release the extractor first).
+   release the extractor first). Pin the newest extractor release, even when the dashboard reads
+   nothing new from it, so testers try what the release will ship: its text fixes show up anyway
+   (rc.4 took v0.1.32 for ~400 modifier labels, 2026-12-08).
 2. On `develop`, everything committed: `git tag vX.Y.Z-rc.N`.
 3. Publish (by hand): `git push origin develop`, then `git push origin vX.Y.Z-rc.N` — a GitHub
    prerelease (not "Latest"), zips named `…-X.Y.Z-rc.N-…`.
+4. Check (works from the sandbox, keyless): `api.github.com/repos/mkoester/stellaris-empire-dashboard/releases/tags/<tag>`
+   (title, `prerelease`, the seven assets, sizes near the last rc's), `…/releases/latest` still
+   the last regular release, `…/actions/runs?head_sha=<sha>` then `…/actions/runs/<id>/jobs`
+   (release, flatpak, installer, publish). That the pinned extractor is bundled: unzip the
+   `noarch` zip and `diff -rq` its `extractor/extractor` with `git archive <extractor tag> extractor`.
 
 ## Beta build (a game's open beta)
 
