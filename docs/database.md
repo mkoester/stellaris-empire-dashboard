@@ -5,10 +5,12 @@ Detail behind the DB rules in `AGENTS.md`. Read before changing `watch.ts`, `cam
 - **A start reads everything before the server listens** (`watch.ts`, since 0.2.5): every save to
   read (new, changed, or of an older reader), of every campaign — the head campaign's first (with
   an empty DB the campaign of the newest save), then the others, most recently played first, each
-  oldest first. Only this phase uses the parse workers (`parallelWorkers`), twice their count
-  parsed ahead of the DB turn; the DB is written on the main thread in save order, and the log
-  counts it ("read 20/56 saves"). Afterwards the workers stop and the poll loop reads each new save
-  on the main thread. Re-reads a campaign's mods ask for meanwhile wait for the watcher
+  oldest first, on the parse workers (`parallelWorkers`), twice their count parsed ahead of the DB
+  turn; the DB is written on the main thread in save order, and the log counts it ("read 20/56
+  saves"). The workers stay up afterwards: a campaign read again because its mods or their order
+  changed in the launcher is parsed on all of them, a new save jumps their queue, the archive takes
+  one at a time (until 2026-12-08 they stopped after the start, and such a re-read ran on the main
+  thread: the user's ask, the slow pages of 0.2.4 came from the history, not the workers). Re-reads a campaign's mods ask for meanwhile wait for the watcher
   (`state.rereadLater` in `app.ts`). A save of another campaign, or a re-read, is placed after the
   campaign's node read last (`record(…, at)`) and **never moves the head** — game.log months go to
   the head's campaign. Before (0.2.4), only the head campaign was read before the first page and
@@ -21,8 +23,8 @@ Detail behind the DB rules in `AGENTS.md`. Read before changing `watch.ts`, `cam
   a `READER` bump re-reads all of it — 1000 late-game saves would have kept a start closed for 15–30
   min). The start reads the game folder alone, as above; the archive follows once the dashboard
   answers, then every 30 s for what Pdx-Unlimiter imported meanwhile. A save at a time, each its own
-  `exclusive()` turn, so the 2 s poll still takes a new autosave between two of them; parsed in a
-  parse worker of its own (none with `parallelWorkers` 1). Order: the head's campaign, then the
+  `exclusive()` turn, so the 2 s poll still takes a new autosave between two of them; parsed on the
+  parse workers (the main thread with `parallelWorkers` 1). Order: the head's campaign, then the
   others by where they were left, each newest first. `save_file` keys them `pdxu/<campaign uuid>/<entry
 uuid>`, with `mtime:size` and the reader as for the game folder. The layout says how far it is.
   - **Recognised without a parse:** `peekFingerprint` inflates the gamestate as a stream and reads the

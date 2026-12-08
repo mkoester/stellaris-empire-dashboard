@@ -228,7 +228,7 @@ Open: a test DB and running it before releases (`docs/testing.md`, "The page che
 
 ## Architecture
 
-**How it works:** `watch.ts` polls the save folder (first what changed since the last run, in mtime order — every campaign's, the head campaign's first, with the parse workers, before the server listens — then every 2 s, a save at a time on the main thread;
+**How it works:** `watch.ts` polls the save folder (first what changed since the last run, in mtime order — every campaign's, the head campaign's first, with the parse workers, before the server listens — then every 2 s, a save at a time; the workers stay up for a campaign read again and the archive;
 a file is read once its size and mtime hold still for one interval; Pdx-Unlimiter's archive after the
 start, in the background, into each campaign's past) → `save.ts` reads the zip with
 `zip.ts` and queries the gamestate with jomini (the readings by domain are in `server/save/`,

@@ -379,7 +379,7 @@ describe('starting with several campaigns', () => {
 			...quiet,
 			onIngest: (r) => seen.push(r),
 			intervalMs: 20,
-			parallelWorkers: 2 // the start's workers are gone: read on the main thread
+			parallelWorkers: 2 // a live save on the workers, ahead of any queued parse
 		});
 		try {
 			writeSave(join(root, 'oldest'), '3.sav', '2200.03.01', 2203, 3);

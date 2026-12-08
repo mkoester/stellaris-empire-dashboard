@@ -668,7 +668,7 @@ async function run() {
 			state.startNote = 'reading saves';
 			const cores = physicalCores();
 			console.log(
-				`reading saves at start: ${workers ? `${workers} parse workers` : 'on the main thread'} (${cores ? `${cores} cores, ` : ''}${cpus().length} threads, ${availableParallelism()} available to Node)`
+				`reading saves: ${workers ? `${workers} parse workers` : 'on the main thread'} (${cores ? `${cores} cores, ` : ''}${cpus().length} threads, ${availableParallelism()} available to Node)`
 			);
 			console.log(`  ${parallelismHint(appDir())}`);
 		},

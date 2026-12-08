@@ -29,11 +29,11 @@ import type { Snapshot } from '#lib/types.ts';
 // what is new, changed, or read by an older reader — all of it before `watchSaves` resolves, and so
 // before the server listens: the head campaign first (with an empty DB the campaign of the newest
 // save), then the others, the most recently played first, each oldest first, so the graph is built
-// in play order. Only this start uses the parse workers (`parallelWorkers`): a page served while
-// they read waited ~1.5 s (docs/testing.md). Afterwards the workers stop and the poll loop reads
-// each new save on the main thread. The DB is written on this thread only, in each campaign's save
-// order. A save of another campaign, or one read again, is no observation of the game: it leaves
-// the head alone.
+// in play order. The parse workers (`parallelWorkers`) stay up for the whole run: a campaign read
+// again (its mods or their order changed in the launcher) is parsed on all of them, a save the game
+// just wrote jumps their queue, and the archive takes one at a time. The DB is written on this
+// thread only, in each campaign's save order. A save of another campaign, or one read again, is no
+// observation of the game: it leaves the head alone.
 //
 // A save archive (Pdx-Unlimiter's storage, `archiveDir`) is read after the start, in the
 // background, a save at a time between the game folder's polls: it may hold a save for every month
@@ -54,12 +54,13 @@ async function readSnapshot(
 	campaign: string,
 	file: string,
 	prepare?: (campaign: string) => ReadingData | Promise<ReadingData>,
-	workers?: SaveWorkers
+	workers?: SaveWorkers,
+	priority = false
 ) {
 	const data = (await prepare?.(campaign)) ?? NO_READING_DATA;
 	if (workers) {
 		try {
-			return await workers.read(file, campaign, data);
+			return await workers.read(file, campaign, data, priority);
 		} catch (error) {
 			if (!(error instanceof WorkerThreadFailure)) throw error;
 		}
@@ -141,11 +142,12 @@ class SaveWorkers {
 			)
 		).then(() => {});
 	}
-	read(file: string, campaign: string, data: ReadingData) {
+	read(file: string, campaign: string, data: ReadingData, priority = false) {
 		return new Promise<Snapshot>((resolveTask, reject) => {
 			if (this.#failure) return reject(this.#failure);
 			const task = { id: ++this.#id, file, campaign, data, resolve: resolveTask, reject };
-			this.#queue.push(task);
+			if (priority) this.#queue.unshift(task);
+			else this.#queue.push(task);
 			this.#dispatch();
 		});
 	}
@@ -238,9 +240,9 @@ export type WatchOptions = {
 	prepare?: (campaign: string) => ReadingData | Promise<ReadingData>;
 	intervalMs?: number;
 	retries?: number; // a file that keeps failing to parse is reported after this many tries
-	/** Parse workers for the start's reading (1 = the main thread). */
+	/** Parse workers, for the whole run (1 = the main thread). */
 	parallelWorkers?: number;
-	/** What reads the start's saves, once the workers are up: parse workers (0 = the main thread). */
+	/** What reads the saves, once the workers are up: parse workers (0 = the main thread). */
 	onReading?: (r: { workers: number }) => void;
 	/** The start's reading so far: every `PROGRESS_EVERY` saves, and the last. */
 	onProgress?: (read: number, total: number) => void;
@@ -282,14 +284,14 @@ export async function watchSaves(db: Db, root: string, opts: WatchOptions): Prom
 	const workerPath = import.meta.url.endsWith('.ts')
 		? resolve(process.cwd(), 'build/server/chunks/save-worker.mjs')
 		: new URL('./save-worker.mjs', import.meta.url);
-	let workers = workerCount > 1 ? new SaveWorkers(workerCount, workerPath) : undefined;
+	const workers = workerCount > 1 ? new SaveWorkers(workerCount, workerPath) : undefined;
 	await workers?.ready.catch(async (error: unknown) => {
-		workers!.disable(error); // logs that reads fall back to the main thread
-		await workers!.stop();
+		workers.disable(error); // logs that reads fall back to the main thread
+		await workers.stop();
 	});
 	// Parses started ahead of their DB turn (`readAll`): enough to keep every worker busy, few
 	// enough that parsed snapshots do not pile up waiting. One on the main thread.
-	let ahead = workers?.active ? workerCount * 2 : 1;
+	const ahead = workers?.active ? workerCount * 2 : 1;
 	opts.onReading?.({ workers: workers?.active ? workerCount : 0 });
 	const readerOf = (campaign: string) =>
 		typeof opts.reader === 'function' ? opts.reader(campaign) : (opts.reader ?? LINE_READER);
@@ -317,16 +319,17 @@ export async function watchSaves(db: Db, root: string, opts: WatchOptions): Prom
 		return files;
 	};
 
-	const parse = (file: string): Parsed =>
-		settle(readSnapshot(campaignOf(root, file), file, opts.prepare, workers));
+	const parse = (file: string, priority = false): Parsed =>
+		settle(readSnapshot(campaignOf(root, file), file, opts.prepare, workers, priority));
 	// backlog saves being parsed ahead of their turn; whoever reads the save takes its parse
 	const inflight = new Map<Todo, Parsed>();
 	const prefetch = (todos: Todo[]) => {
 		for (const t of todos) if (!inflight.has(t)) inflight.set(t, parse(t.file));
 	};
 
-	// a save of the head campaign at the start, or one the game just wrote: an observation
-	const ingest = async (file: string, version: string, parsed: Parsed = parse(file)) => {
+	// a save of the head campaign at the start, or one the game just wrote: an observation; the
+	// game's newest save jumps the parse queue
+	const ingest = async (file: string, version: string, parsed: Parsed = parse(file, true)) => {
 		try {
 			const campaign = campaignOf(root, file);
 			const snap = await unsettle(parsed);
@@ -420,10 +423,6 @@ export async function watchSaves(db: Db, root: string, opts: WatchOptions): Prom
 		step();
 	}
 	for (const c of order) await readAll(c, step);
-	// From here on a save at a time, as the game writes it: on the main thread.
-	await workers?.stop();
-	workers = undefined;
-	ahead = 1;
 	// Files that failed get their remaining tries through the poll loop.
 	for (const file of failures.keys()) pending.set(file, '');
 
@@ -468,24 +467,11 @@ export async function watchSaves(db: Db, root: string, opts: WatchOptions): Prom
 			return readAll(campaign);
 		});
 
-	// The archive, in the background. Its own parse worker while it reads (pages keep the main
+	// The archive, in the background, a save at a time on the parse workers (pages keep the main
 	// thread), unless the reading is set to the main thread (`parallelWorkers` 1).
 	const archiveDisk = new Set<string>();
 	const archiveFailed = new Map<string, string>(); // key → version: not tried again this run
-	let archiveWorkers: SaveWorkers | undefined;
 	let stopped = false;
-
-	const archiveParse = async (campaign: string, file: string) => {
-		if (!archiveWorkers && workerCount > 1) {
-			archiveWorkers = new SaveWorkers(1, workerPath);
-			await archiveWorkers.ready.catch(async (error: unknown) => {
-				archiveWorkers!.disable(error);
-				await archiveWorkers!.stop();
-			});
-		}
-		const w = archiveWorkers?.active ? archiveWorkers : undefined;
-		return readSnapshot(campaign, file, opts.prepare, w);
-	};
 
 	// Which campaign an archive campaign's saves belong to: decided once, kept in the DB.
 	const campaignOfArchive = async (c: ArchiveCampaign) => {
@@ -511,7 +497,7 @@ export async function watchSaves(db: Db, root: string, opts: WatchOptions): Prom
 		const peeked = await peekFingerprint(save.file).catch(() => null);
 		const held = peeked === null ? null : nodeByFingerprint(db, campaign, peeked);
 		if (held === null || stale) {
-			const snap = await archiveParse(campaign, save.file);
+			const snap = await readSnapshot(campaign, save.file, opts.prepare, workers);
 			const r = stale ? refresh(db, snap) : backfill(db, snap, save.key);
 			if (r) opts.onRefresh?.({ ...r, file: save.file, campaign });
 		}
@@ -552,8 +538,6 @@ export async function watchSaves(db: Db, root: string, opts: WatchOptions): Prom
 			read++;
 			if (read % PROGRESS_EVERY === 0 || read === todo.length) opts.onArchive?.(read, todo.length);
 		}
-		await archiveWorkers?.stop();
-		archiveWorkers = undefined;
 	};
 
 	let archiveTimer: ReturnType<typeof setInterval> | undefined;
@@ -578,8 +562,8 @@ export async function watchSaves(db: Db, root: string, opts: WatchOptions): Prom
 			clearInterval(timer);
 			clearInterval(archiveTimer);
 			await archiveRun;
-			await archiveWorkers?.stop();
-			return lock;
+			await lock;
+			await workers?.stop();
 		},
 		onDisk: () => new Set([...disk, ...archiveDisk]),
 		reread,
