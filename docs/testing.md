@@ -209,13 +209,13 @@ To open a monitor and what to inspect:
 
 For tuning, if CPU remains busy and memory pressure is comfortable, increase workers one step and
 compare. If the game stutters, the system reports low available memory, or swapping rises, reduce
-workers. The workers read only at start, before the server listens (`docs/database.md`); the start
-parses twice the worker count ahead of the ordered DB writes (`readAll`), so completed snapshots do
+workers. The workers read the start's saves before the server listens, and stay up for re-reads
+and the archive (`docs/database.md`); a batch parses twice the worker count ahead of the ordered DB writes (`readAll`), so completed snapshots do
 not pile up. Each start logs what it reads with and where to change it, and warns about a value in
 `config.json` it ignores:
 
 ```text
-reading saves at start: 7 parse workers (8 cores, 16 threads, 16 available to Node)
+reading saves: 7 parse workers (8 cores, 16 threads, 16 available to Node)
   change it on the dashboard's /setup page ("Save reading performance"), or in <app dir>/config.json: …
 ```
 

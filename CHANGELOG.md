@@ -55,8 +55,8 @@ All notable changes to this project are documented here. The format follows
   page that reloads itself until the dashboard is ready; a new
   release that reads saves again therefore takes a while to open (56 late-game saves: 1.5
   minutes). Pages no longer slow down while other campaigns are read in the background, and
-  afterwards each new save is read on its own. The parallel workers are used for this start only;
-  the "parallel campaigns" setting is gone. Starting it again meanwhile (a menu entry shows no
+  afterwards each new save is read on its own. The "parallel campaigns" setting is gone; the
+  parallel workers also read a campaign again when its mods or their order change in the launcher. Starting it again meanwhile (a menu entry shows no
   window) opens that page instead of starting a second dashboard.
 - Starting a game or editing a playset in the launcher no longer reloads every open page and reads
   every mod's texts again: only a mod that was updated, added or removed, or a campaign whose mods

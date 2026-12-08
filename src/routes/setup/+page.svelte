@@ -181,8 +181,8 @@
 			<p class="text-gray-500">
 				At each start the dashboard reads every save that is new since the last run, or that an
 				older version read, before it opens. Parallel reading shortens that, but uses more memory
-				and CPU and can make Stellaris or other apps less responsive meanwhile. Once started, it
-				reads one save at a time, as the game writes it.
+				and CPU and can make Stellaris or other apps less responsive meanwhile. It also shortens
+				reading a campaign again when its mods or their order change in the launcher.
 			</p>
 			<div class="grid gap-3 sm:grid-cols-2">
 				<label class="flex flex-col gap-1">
