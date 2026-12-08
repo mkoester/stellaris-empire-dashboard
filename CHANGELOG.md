@@ -72,6 +72,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Special projects you finished could stay open on the frontier tab and the map for the rest of
+  the game: the save keeps some of them listed, marked completed (the Ancient Cybrex Base, Pure,
+  Dry Landscaping). They now count as done. Saves still on disk are read again.
 - Colonies on game 4.6: every district's zones and buildings were missing (the save links them
   through zone slots since 4.6.0), so building lists, free slots and the planet layout came out
   empty. Saves already read are read again.

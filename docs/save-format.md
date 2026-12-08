@@ -582,8 +582,10 @@ relation_current trust threat border_range pre_communications_name }` (`border_r
   Situations `situations.situations.<id> = { country
 type progress last_month_progress approach stage }`. Anomalies: `country.events.anomalies =
 { <planet ids> }`, category in `planets.planet.<id>.anomaly`. Special projects
-  `country.events.special_project = { id special_project carrier = { type=planet reference } }`,
-  no progress. Dig sites `archaeological_sites.sites.<id> = { location = { type=2 id=<planet> }
+  `country.events.special_project = { id special_project carrier = { type=planet reference } status }`,
+  no progress. **A finished project can stay listed** with `status=completed` (Roaming Cybergang
+  2277.10.02: Wenkwort's, done 2233, and the Cybrex base; READER 93 leaves those out, so they count
+  as gone); a running one says `in_progress`; the Old Gods project there had none. Dig sites `archaeological_sites.sites.<id> = { location = { type=2 id=<planet> }
 type index clues difficulty days_left excavator_fleet last_excavator_country completed = { { country date } }
 visible_to = { <country ids> } }`; `excavator_fleet` is any empire's (its owner by
   `fleets_manager`, READER 87), and a site without `visible_to` shows to nobody (Tiyanki Grave
