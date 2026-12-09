@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Map, Wanderlust: a target the arkship has not counted yet, in a category that already has its
+  count, is drawn in a dimmer green and says "not needed": a visit past the count gains nothing.
+  The layer's count says how many.
 - **Pdx-Unlimiter**: if it keeps a copy of your saves, pick its folder on `/setup` (it offers the
   usual places) and the dashboard reads them into each campaign's history — the months the game's
   five rotating autosaves no longer hold. They are read after the dashboard opens, one at a time,
