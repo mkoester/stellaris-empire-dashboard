@@ -8,6 +8,17 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- A **Stop** button in ⚙ Settings and on the setup page ends the dashboard, from the computer it
+  runs on only. Starting the dashboard while it already runs now opens the running one in the
+  browser instead of starting a second.
+
+- **Pdx-Unlimiter**: if it keeps a copy of your saves, pick its folder on `/setup` (it offers the
+  usual places) and the dashboard reads them into each campaign's history — the months the game's
+  five rotating autosaves no longer hold. They are read after the dashboard opens, one at a time,
+  so a long campaign never delays a start; the page says how far it is. Saves the dashboard already
+  read are recognised without reading them again, and a Pdx-Unlimiter campaign joins the campaign
+  it belongs to. Each save adds up to ~2 MB to the dashboard's database late in a game.
+
 - Pacts: for a nomadic empire, each research agreement offer shows the dig sites in that
   empire's space it would let us excavate (a research partner's space is open to nomads), and
   with Frontier Archaeology the ones it would let us dig without upsetting the owner. The frontier
@@ -42,6 +53,19 @@ All notable changes to this project are documented here. The format follows
   every patron. The tab moved from Society Management (F3) to Contacts (F10) in the menu.
 
 ### Changed
+
+- Pages open several times faster in a long campaign: each page read the campaign's whole history
+  from the database again, several times, and late-game saves are large. The history is now kept
+  in memory: most pages take under a second. It takes about half a gigabyte of memory in a long
+  campaign.
+
+- Every save to read — new since the last run, or one an older release read — is read before the
+  dashboard opens, every campaign's, with the progress in its window ("read 20/56 saves") and on a
+  page that reloads itself until the dashboard is ready; a release that reads saves again
+  therefore takes a while to open. Pages no longer slow down while other campaigns are read in the
+  background, and afterwards each new save is read on its own. The "parallel campaigns" setting is
+  gone; the workers also read a campaign again when its mods or their order change in the
+  launcher.
 
 - This release opens the history a newer one (0.2.x) wrote, instead of refusing it, as long as
   nothing in between rules that out. This holds for releases from this one on.
