@@ -78,7 +78,10 @@ ask 2026-12-09: skip what Galactic Landmarks 29 / 20 no longer needs). Entering 
 unity. A counted target whose flag is gone from the newest save (`cleared`, `paysAgain()`) is open
 again, drawn dimmer as "pays unity again": nomads.4720 tests only the flag, so the next arkship
 there counts it a second time and pays six months of unity income again (the user's ask
-2026-12-09; roamingcybergang: 11 systems counted twice by 2283.07, Fijjon 2268 and 2283).
+2026-12-09; roamingcybergang: 11 systems counted twice by 2283.07, Fijjon 2268 and 2283). That is
+a game bug, reported 2026-12-09 (`../docs/forum-bug-report-wanderlust.md`): after each game update,
+check nomads.4720's trigger and the missions' `on_success`; once fixed, `paysAgain()` and the
+"pays unity again" state go.
 **Popups** (`explanations()`): the game data's for techs, traditions, perks, buildings and
 civics; a Wanderlust category its reward, the static modifier `<category>_modifier` (4.5.3
 `missions/01_missions_nomads.txt`); focus cards built here (`focuscard:`: requirement, progress
