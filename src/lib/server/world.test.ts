@@ -3,6 +3,7 @@ import {
 	body,
 	claims,
 	digSites,
+	specialProjects,
 	relations,
 	stationsSeen,
 	storms,
@@ -263,6 +264,37 @@ describe('digSites', () => {
 		).toEqual([
 			[2, null, false],
 			[33, 16777225, true]
+		]);
+	});
+});
+
+describe('specialProjects', () => {
+	// Roaming Cybergang 2277.10.02 (`country.events.special_project`): Wenkwort's finished in 2233
+	// and is still listed, `status=completed`; the contract's is running
+	const raw = {
+		country: {
+			events: {
+				special_project: [
+					{
+						id: 51,
+						special_project: 'WENKWORT_PROJECT',
+						coordinate: { type: 2, id: 3381 },
+						carrier: { type: 'planet', reference: 3381 },
+						status: 'completed'
+					},
+					{
+						id: 155,
+						special_project: 'CONTRACT_ONBOARD_minerals_RESOURCE_PROJECT',
+						status: 'in_progress'
+					}
+				]
+			}
+		},
+		planets: {}
+	} as never;
+	it('leaves out a completed project', () => {
+		expect(specialProjects(raw).map((p) => p.key)).toEqual([
+			'CONTRACT_ONBOARD_minerals_RESOURCE_PROJECT'
 		]);
 	});
 });
