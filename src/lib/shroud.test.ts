@@ -178,8 +178,12 @@ describe('the Shroud history', () => {
 		const hints = { hints: true, all: false };
 		const card = patronCards(sh, data, snap, hints)[0];
 		expect(card.calling?.options).toEqual({ names: ['Pyrrag', 'Vran'], federation: 1 });
-		// a hint: off without the spoiler switch
-		expect(patronCards(sh, data, snap)[0].calling?.options).toBeNull();
+		// a hint: off without the spoiler switch, which the card can still point to
+		expect(patronCards(sh, data, snap)[0].calling).toMatchObject({
+			options: null,
+			pactCalling: true
+		});
+		expect(patronCards(shroud, data)[0].calling?.pactCalling).toBe(false);
 		// an ally holds a defensive pact, whatever the federation's settings
 		expect(
 			pactOptions('defensive', { ...sh, pactsOpen: { ...sh.pactsOpen!, defensive: [7] } }, snap)
