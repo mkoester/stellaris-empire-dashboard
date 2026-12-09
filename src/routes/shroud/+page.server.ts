@@ -54,7 +54,8 @@ export function load({ url }) {
 /**
  * The pacts tab's judgement for the two pacts it models (research agreements, commercial pacts:
  * `#lib/pactAdvice.ts`): never possible, held already, or what stands in the way — trust,
- * an embassy, an acceptance the AI would turn down. Defensive pacts and migration treaties: none.
+ * an embassy, an acceptance the AI would turn down. A defensive pact: only that a subject signs
+ * none. A migration treaty: nothing (its action asks no independence).
  */
 function judgeOf(s: Snapshot): (kind: PactKind) => PactJudge {
 	if (s.countryId === null) return () => () => null;
@@ -66,5 +67,13 @@ function judgeOf(s: Snapshot): (kind: PactKind) => PactJudge {
 					const o = others.find((x) => x.countryId === id);
 					return o ? pactCheck(kind, o, us, data) : null;
 				}
-			: () => null;
+			: kind === 'defensive'
+				? // `action_form_defensive_pact` leaves both independence rules at their default, yes
+					(id) => {
+						const o = others.find((x) => x.countryId === id);
+						return o?.subject
+							? { never: false, held: false, why: ['a subject: makes no pacts of its own'] }
+							: null;
+					}
+				: () => null;
 }
