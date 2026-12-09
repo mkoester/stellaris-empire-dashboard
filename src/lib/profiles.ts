@@ -99,6 +99,8 @@ export type Display = {
 	contractsAll: boolean; // contracts: every contract in the galaxy (cheat)
 	highwayFriends: boolean; // Ancient Highway: what our friends know of the ring (spoiler, intel)
 	highwayAll: boolean; // Ancient Highway: what every empire knows, every portal, the whole ring (cheat)
+	shroudHints: boolean; // Shroud: whom a pact calling counts with, and that only a first pact counts (spoiler)
+	shroudAll: boolean; // Shroud: every patron, not only those contacted (cheat)
 	whatIfs: boolean; // ≈ what an edict, policy, designation or planet decision would do now (spoiler)
 };
 export const DEFAULT_DISPLAY: Display = {
@@ -153,7 +155,9 @@ export const DEFAULT_DISPLAY: Display = {
 	contractSpoilers: false,
 	contractsAll: false,
 	highwayFriends: false,
-	highwayAll: false
+	highwayAll: false,
+	shroudHints: false,
+	shroudAll: false
 };
 
 export type ProfileSettings = {
@@ -269,7 +273,9 @@ export function parseDisplay(v: unknown): Display {
 		contractSpoilers: o.contractSpoilers === true,
 		contractsAll: o.contractsAll === true,
 		highwayFriends: o.highwayFriends === true,
-		highwayAll: o.highwayAll === true
+		highwayAll: o.highwayAll === true,
+		shroudHints: o.shroudHints === true,
+		shroudAll: o.shroudAll === true
 	};
 }
 

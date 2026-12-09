@@ -73,6 +73,8 @@ describe('profiles', () => {
 				contractsAll: false,
 				highwayFriends: false,
 				highwayAll: false,
+				shroudHints: false,
+				shroudAll: false,
 				whatIfs: false
 			}
 		});
@@ -149,6 +151,8 @@ describe('profiles', () => {
 				contractsAll: false,
 				highwayFriends: false,
 				highwayAll: false,
+				shroudHints: false,
+				shroudAll: false,
 				whatIfs: false
 			}
 		});

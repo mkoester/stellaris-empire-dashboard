@@ -92,11 +92,46 @@ export function loadGameData(file: string): GameData {
 				(out[r.owner] ??= {})[g] = (out[r.owner][g] ?? 0) + r.value;
 				return out;
 			}, {});
-		const accords = rows<{ patron_key: string; kind: string; key: string; name: string | null }>(
-			'SELECT patron_key, kind, key, name FROM patron_accord ORDER BY sort_order'
+		// the extractor of 2026-12-09 adds an active accord's text, cost and cooldowns, and each
+		// calling tier's counter text: an older data DB reads them as unknown
+		const accordCols = columnsOf('patron_accord');
+		const accords = rows<{
+			patron_key: string;
+			kind: string;
+			key: string;
+			name: string | null;
+			description: string | null;
+			cost_json: string | null;
+			cooldown: number | null;
+			first_cooldown: number | null;
+		}>(
+			`SELECT patron_key, kind, key, name, ${
+				accordCols.has('description')
+					? 'description, cost_json, cooldown, first_cooldown'
+					: 'NULL AS description, NULL AS cost_json, NULL AS cooldown, NULL AS first_cooldown'
+			} FROM patron_accord ORDER BY sort_order`
 		);
-		const tiers = rows<{ calling_key: string; tier: number; attunement: number | null }>(
-			'SELECT calling_key, tier, attunement FROM calling_tier'
+		const accordMods = rows<{
+			accord_key: string;
+			modifier_key: string;
+			modifier_value: number;
+			label: string | null;
+			positive_is_good: number | null;
+		}>(
+			`SELECT a.accord_key, a.modifier_key, a.modifier_value, l.label, l.positive_is_good
+			 FROM patron_accord_modifier a LEFT JOIN modifier_label l ON l.modifier_key = a.modifier_key
+			 ORDER BY a.accord_key, a.sort_order`
+		);
+		const tierCols = columnsOf('calling_tier');
+		const tiers = rows<{
+			calling_key: string;
+			tier: number;
+			attunement: number | null;
+			requirement: string | null;
+		}>(
+			`SELECT calling_key, tier, attunement, ${
+				tierCols.has('requirement') ? 'COALESCE(requirement, trigger_desc)' : 'trigger_desc'
+			} AS requirement FROM calling_tier`
 		);
 		return {
 			techs: Object.fromEntries(
@@ -361,7 +396,8 @@ export function loadGameData(file: string): GameData {
 						category: string | null;
 						color: string | null;
 						covenant: string | null;
-					}>('SELECT key, name, category, color, covenant FROM patron').map((p) => [
+						covenant_desc: string | null;
+					}>('SELECT key, name, category, color, covenant, covenant_desc FROM patron').map((p) => [
 						p.key,
 						{
 							name: p.name ?? p.key,
@@ -369,9 +405,26 @@ export function loadGameData(file: string): GameData {
 							// minor patrons are black in the game files
 							color: p.color === '#000000' ? null : p.color,
 							covenant: p.covenant,
+							covenantDesc: p.covenant_desc,
 							accords: accords
 								.filter((a) => a.patron_key === p.key)
-								.map((a) => ({ kind: a.kind, name: a.name ?? a.key }))
+								.map((a) => ({
+									kind: a.kind,
+									name: a.name ?? a.key,
+									description: a.description,
+									cost: a.cost_json ? (JSON.parse(a.cost_json) as Record<string, number>) : {},
+									cooldown: a.cooldown,
+									firstCooldown: a.first_cooldown,
+									// passive accords are keyed by their name in both tables
+									modifiers: accordMods
+										.filter((m) => m.accord_key === a.key)
+										.map((m) => ({
+											key: m.modifier_key,
+											value: m.modifier_value,
+											label: m.label,
+											positiveIsGood: (m.positive_is_good ?? 1) === 1
+										}))
+								}))
 						}
 					])
 				),
@@ -382,14 +435,33 @@ export function loadGameData(file: string): GameData {
 							name: c.name ?? c.key,
 							tiers: Object.fromEntries(
 								tiers.filter((t) => t.calling_key === c.key).map((t) => [t.tier, t.attunement])
+							),
+							requirements: Object.fromEntries(
+								tiers.filter((t) => t.calling_key === c.key).map((t) => [t.tier, t.requirement])
 							)
 						}
 					])
 				),
 				deeds: Object.fromEntries(
-					rows<{ key: string; name: string | null; attunement: number | null }>(
-						'SELECT key, name, attunement FROM deed'
-					).map((d) => [d.key, { name: d.name ?? d.key, attunement: d.attunement ?? 0 }])
+					rows<{
+						key: string;
+						name: string | null;
+						description: string | null;
+						requirement: string | null;
+						attunement: number | null;
+					}>(
+						`SELECT key, name, description, ${
+							columnsOf('deed').has('requirement') ? 'requirement' : 'NULL AS requirement'
+						}, attunement FROM deed`
+					).map((d) => [
+						d.key,
+						{
+							name: d.name ?? d.key,
+							description: d.description,
+							requirement: d.requirement,
+							attunement: d.attunement ?? 0
+						}
+					])
 				)
 			},
 			identityNames: Object.fromEntries(

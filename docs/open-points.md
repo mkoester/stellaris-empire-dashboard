@@ -388,8 +388,20 @@ unlocked_passive_accords_count pre_communications_name … }` — eight patrons 
   preferred patron, standings (behind a switch) — for contacted patrons only; nothing new is read
   from the save. A tier step and a completion are untested on a real save: the first ones to see
   (Roaming Cybergang's Calling of Secrets, still open 2282.07.01). Diplomacy callings count only a
-  first pact with an empire (`FIRST_PACT_ONLY`, workspace `docs/vanilla-behaviour.md` § The
-  Shroud). Still to see: a completed calling, an accord unlocked, a favor.
+  first pact with an empire (`PACT_OF_CALLING`, workspace `docs/vanilla-behaviour.md` § The Shroud). **Levels
+  (the user, 2026-12-09):** normal shows each calling's and deed's task, the game's own text for
+  the patron objective it counts (data DB `calling_tier.requirement`, `deed.requirement`), and the
+  accords and deeds explained on hover; the spoiler `shroudHints` adds whom a pact calling would
+  still count with (`pactOptions()`: the save's `Shroud.pactsOpen`, READER 94 — regular empires
+  we talk to, never that pact either way, not holding it, no `is_homicidal` civic — less our
+  federation's members where the federation holds the pact for them: a research federation's
+  members all have a research agreement, which no relation marks; Bloomwrought, 2282.07.01); the
+  cheat `shroudAll` every patron of ours, "no contact yet" in red. Standings are a chart, a line
+  per patron in its colour; the history keeps the events. Checked on `autosave_2282.07.01` (a
+  throwaway vitest through `readSave`): Calling of Secrets counts with Vran Star Realm, Traveling
+  Oned'Qarak Drifters, Traveling Giroan Wayfarers and Wandering Photecian Wayfarers, one
+  federation member left out. Still to see: a completed calling, an accord unlocked, a favor
+  (the Cradle's active accord "Favor" consumes the favors other empires owe).
 - **Companion mod 0.5.0's storage: confirmed** (throwaway game, 2200.05.01, the first autosave
   after loading 0.5.0; screenshots `~/Pictures/Screenshots/screenshot_2026-10-24_11-57-04`, `-22`):
   `sdash_m_<res>` for every resource with storage on us (unity, research and nanites give
