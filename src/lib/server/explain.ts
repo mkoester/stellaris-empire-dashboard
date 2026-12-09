@@ -4,6 +4,7 @@ import { repeatableLimit, techCard, unlockLine, type TechUnlock } from '#lib/tec
 import { describe, parseTrigger, type Trigger } from '#lib/triggers.ts';
 import type { CardVariants } from '#lib/empireCards.ts';
 import type { Explanation, Modifier } from '#lib/types.ts';
+import { percentFlags } from './modifierPercent.ts';
 
 // Popup texts for traits, edicts, council agendas, policy options, techs, jobs, buildings, colony designations and the empire's civics, origin,
 // authority, ethics and government type, from the extraction's SQLite:
@@ -37,11 +38,13 @@ export function loadExplanations(file: string): Explanations {
 				'SELECT modifier_key, label, positive_is_good FROM modifier_label'
 			).map((r) => [r.modifier_key, r])
 		);
+		const pct = percentFlags(rows);
 		const modifier = (key: string, value: number): Modifier => ({
 			key,
 			value,
 			label: labels.get(key)?.label ?? null,
-			positiveIsGood: (labels.get(key)?.positive_is_good ?? 1) === 1
+			positiveIsGood: (labels.get(key)?.positive_is_good ?? 1) === 1,
+			percent: pct.get(key) ?? null
 		});
 		// a row's `when_json`, where the query has one: a triggered modifier's condition
 		const grouped = (sql: string) => {

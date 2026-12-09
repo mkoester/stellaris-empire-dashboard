@@ -26,6 +26,7 @@ import {
 } from '#lib/jobAutomation.ts';
 import type { StarbasePart } from '#lib/starbasePlanner.ts';
 import { levelSlots } from '#lib/starbases.ts';
+import { percentFlags } from './modifierPercent.ts';
 
 // Names and base costs from stellaris-data-extraction's SQLite (STELLARIS_DATA_DB), read once at
 // start. It must match the game version being played — regenerate it after a game update.
@@ -94,6 +95,7 @@ export function loadGameData(file: string): GameData {
 			}, {});
 		// the extractor of 2026-12-09 adds an active accord's text, cost and cooldowns, and each
 		// calling tier's counter text: an older data DB reads them as unknown
+		const pct = percentFlags(rows);
 		const accordCols = columnsOf('patron_accord');
 		const accords = rows<{
 			patron_key: string;
@@ -420,7 +422,8 @@ export function loadGameData(file: string): GameData {
 											key: m.modifier_key,
 											value: m.modifier_value,
 											label: m.label,
-											positiveIsGood: (m.positive_is_good ?? 1) === 1
+											positiveIsGood: (m.positive_is_good ?? 1) === 1,
+											percent: pct.get(m.modifier_key) ?? null
 										}))
 								}))
 						}
@@ -1862,6 +1865,7 @@ function starbaseParts(rows: <T>(sql: string) => T[]): Record<string, StarbasePa
 
 /** Grand Archive specimens: none from a data DB before the specimen tables. */
 function specimens(rows: <T>(sql: string) => T[]): Record<string, Specimen> {
+	const pct = percentFlags(rows);
 	const has = rows("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'specimen'");
 	if (!has.length) return {};
 	const out: Record<string, Specimen> = {};
@@ -1900,6 +1904,7 @@ function specimens(rows: <T>(sql: string) => T[]): Record<string, Specimen> {
 			value: m.modifier_value,
 			label: m.label,
 			positiveIsGood: (m.positive_is_good ?? 1) === 1,
+			percent: pct.get(m.modifier_key) ?? null,
 			condition: m.condition
 		});
 	for (const r of rows<{ specimen_key: string; resource: string; amount: number }>(
