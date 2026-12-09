@@ -70,68 +70,70 @@
 
 {#snippet card(c: PatronCard)}
 	<Panel title={c.name}>
-		<Panel title={c.name}>
-			<div class="mb-2 flex flex-wrap items-baseline gap-x-4 text-sm">
-				<span class="tabular-nums">
-					standing <b style:color={c.color}>{c.standing}</b> / 1000
-				</span>
-				{#if c.preferred}<span class="text-gray-500">preferred patron</span>{/if}
-				{#if !c.contacted}<span
-						class="text-red-600"
-						title="shown by the cheat in ⚙: the game hides a patron until contact"
-					>
-						no contact yet
-					</span>{/if}
+		<div class="mb-2 flex flex-wrap items-baseline gap-x-4 text-sm">
+			<span class="tabular-nums">
+				standing <b style:color={c.color}>{c.standing}</b> / 1000
+			</span>
+			{#if c.preferred}<span class="text-gray-500">preferred patron</span>{/if}
+			{#if !c.contacted}<span
+					class="text-red-600"
+					title="shown by the cheat in ⚙: the game hides a patron until contact"
+				>
+					no contact yet
+				</span>{/if}
+		</div>
+		{#if c.calling}
+			<div class="mb-2 text-sm">
+				<b>{c.calling.name}</b>, tier {c.calling.tier}{c.calling.reward !== null
+					? ` · reward ${c.calling.reward}`
+					: ''}{c.calling.start ? ` · since ${c.calling.start}` : ''}{c.calling.completed
+					? ' · completed'
+					: ''}
 			</div>
-			{#if c.calling}
+			{#if c.calling.requirement}{@const o = c.calling.completed ? null : c.calling.options}
 				<div class="mb-2 text-sm">
-					<b>{c.calling.name}</b>, tier {c.calling.tier}{c.calling.reward !== null
-						? ` · reward ${c.calling.reward}`
-						: ''}{c.calling.start ? ` · since ${c.calling.start}` : ''}{c.calling.completed
-						? ' · completed'
-						: ''}
-				</div>
-				{#if c.calling.requirement}{@const o = c.calling.completed ? null : c.calling.options}
-					<div class="mb-2 text-sm">
-						To do: {#if o?.names?.length}<span
-								class="cursor-help underline decoration-dotted underline-offset-2"
-								title={pactTitle(o)}
-							>
-								{c.calling.requirement}
-							</span>{:else}{c.calling.requirement}{/if}
-						{#if o && o.names === null}<div class="text-xs text-gray-500">
-								Which empires it would count with shows after the next save.
-							</div>{:else if o && o.names?.length === 0}<div class="text-xs text-amber-600">
-								No empire you talk to is left that a first pact would count with{o.federation
-									? `; ${o.federation} federation member(s) have it through the federation`
-									: ''}.
-							</div>{/if}
-					</div>{/if}
-			{/if}
-			<div class="mb-2 flex gap-8">
-				<div>
-					<h3 class="text-sm font-semibold text-green-600">Positive deeds</h3>
-					{@render deeds(c.positive, 'text-green-600')}
-				</div>
-				<div>
-					<h3 class="text-sm font-semibold text-red-600">Negative deeds</h3>
-					{@render deeds(c.negative, 'text-red-600')}
-				</div>
+					To do: {#if o?.names?.length}<span
+							class="cursor-help underline decoration-dotted underline-offset-2"
+							title={pactTitle(o)}
+						>
+							{c.calling.requirement}
+						</span>{:else}{c.calling.requirement}{/if}
+					{#if c.calling.pactCalling && !c.calling.completed && !o}<div
+							class="text-xs text-gray-500"
+						>
+							Whom a first pact would count with: switch on the Shroud hints in ⚙.
+						</div>{:else if o && o.names === null}<div class="text-xs text-gray-500">
+							Which empires it would count with shows after the next save.
+						</div>{:else if o && o.names?.length === 0}<div class="text-xs text-amber-600">
+							No empire you talk to is left that a first pact would count with{o.federation
+								? `; ${o.federation} federation member(s) have it through the federation`
+								: ''}.
+						</div>{/if}
+				</div>{/if}
+		{/if}
+		<div class="mb-2 flex gap-8">
+			<div>
+				<h3 class="text-sm font-semibold text-green-600">Positive deeds</h3>
+				{@render deeds(c.positive, 'text-green-600')}
 			</div>
-			<div class="text-sm text-gray-500">
-				accords: {#each c.accords as a, i (a.name)}{i ? ', ' : ''}<span
-						class="cursor-help underline decoration-dotted underline-offset-2"
-						title={a.title}
-					>
-						{a.name}
-					</span>{` (${a.kind})`}{:else}–{/each}{#if c.covenant}<span
-						class="cursor-help underline decoration-dotted underline-offset-2"
-						title={c.covenantDesc ?? undefined}
-					>
-						{` · ${c.covenant}`}
-					</span>{/if}
+			<div>
+				<h3 class="text-sm font-semibold text-red-600">Negative deeds</h3>
+				{@render deeds(c.negative, 'text-red-600')}
 			</div>
-		</Panel>
+		</div>
+		<div class="text-sm text-gray-500">
+			accords: {#each c.accords as a, i (a.name)}{i ? ', ' : ''}<span
+					class="cursor-help underline decoration-dotted underline-offset-2"
+					title={a.title}
+				>
+					{a.name}
+				</span>{` (${a.kind})`}{:else}–{/each}{#if c.covenant}<span
+					class="cursor-help underline decoration-dotted underline-offset-2"
+					title={c.covenantDesc ?? undefined}
+				>
+					{` · ${c.covenant}`}
+				</span>{/if}
+		</div>
 	</Panel>
 {/snippet}
 
