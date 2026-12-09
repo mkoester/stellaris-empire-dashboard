@@ -11,7 +11,9 @@ All notable changes to this project are documented here. The format follows
 - Shroud, laid out as the game's circle: the four major patrons first, two a row, clockwise from
   the north, then the minor ones; the compass and the standing chart beside the history. The
   compass can draw our path through the Shroud, save by save (a checkbox, off by default). With
-  the hints switched on, a pact calling's task names on hover whom a first pact would count with.
+  the hints switched on, a pact calling's task names on hover whom a first pact would count with,
+  who of them would sign now (≈) and what the others lack (trust, an embassy, a better acceptance),
+  as the pacts tab judges it; empires that never sign it are left out.
   The tab moved from Society Management (F3) to Contacts (F10) in the menu, where the game has it.
 - Shroud: a history of what changed from one save to the next — delves, new contacts, callings
   started, tiers done and completed (with the base reward), deeds rotated, the preferred patron —

@@ -3,7 +3,15 @@ import { getGameData } from '#lib/server/app.ts';
 import { branch } from '#lib/server/branch.ts';
 import { display } from '#lib/server/settings.ts';
 import { xExtent } from '#lib/series.ts';
-import { attunementPath, patronCards, shroudHistory, standingSeries } from '#lib/shroud.ts';
+import { pactCheck, pactParties } from '#lib/pactAdvice.ts';
+import type { PactKind, Snapshot } from '#lib/types.ts';
+import {
+	attunementPath,
+	type PactJudge,
+	patronCards,
+	shroudHistory,
+	standingSeries
+} from '#lib/shroud.ts';
 
 // The Shroud as the game's screen shows it: our attunement, the patrons we have contact with.
 export function load({ url }) {
@@ -18,7 +26,7 @@ export function load({ url }) {
 		...rest,
 		seenAt: s?.date ?? null,
 		shroud,
-		cards: shroud && s ? patronCards(shroud, getGameData().shroud, s, view) : [],
+		cards: shroud && s ? patronCards(shroud, getGameData().shroud, s, view, judgeOf(s)) : [],
 		history: shroudHistory(snaps, getGameData().shroud),
 		standings: standingSeries(snaps, getGameData().shroud),
 		// the chart's colour per line: the patron's own
@@ -41,4 +49,22 @@ export function load({ url }) {
 					}))
 			: []
 	};
+}
+
+/**
+ * The pacts tab's judgement for the two pacts it models (research agreements, commercial pacts:
+ * `#lib/pactAdvice.ts`): never possible, held already, or what stands in the way — trust,
+ * an embassy, an acceptance the AI would turn down. Defensive pacts and migration treaties: none.
+ */
+function judgeOf(s: Snapshot): (kind: PactKind) => PactJudge {
+	if (s.countryId === null) return () => () => null;
+	const { us, others } = pactParties(s, s.countryId);
+	const data = getGameData();
+	return (kind) =>
+		kind === 'research' || kind === 'commercial'
+			? (id) => {
+					const o = others.find((x) => x.countryId === id);
+					return o ? pactCheck(kind, o, us, data) : null;
+				}
+			: () => null;
 }

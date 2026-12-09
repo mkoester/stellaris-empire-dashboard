@@ -14,13 +14,25 @@
 	onMount(() => (showPath = recall('shroud-path') === '1'));
 	const rememberPath = () => keep('shroud-path', showPath ? '1' : '0');
 
-	// a pact calling's hint (`shroudHints`): whom a first pact would count with, and why only them
-	const pactTitle = (o: PactOptions) =>
-		`Counts with: ${(o.names ?? []).join(', ')}\n\nOnly a first pact with an empire counts: those you never had it with and do not hold it now.${
-			o.federation
-				? ` ${o.federation} federation member(s) already have it through the federation.`
-				: ''
-		}`;
+	// a pact calling's hint (`shroudHints`): whom a first pact would count with, who of them would
+	// sign now (the pacts tab's rules, ≈) and what stands in the way of the others
+	const pactTitle = (o: PactOptions) => {
+		const all = o.candidates ?? [];
+		const now = all.filter((x) => !x.why.length).map((x) => x.name);
+		const later = all.filter((x) => x.why.length).map((x) => `${x.name}: ${x.why.join('; ')}`);
+		return [
+			now.length ? `Could sign now (≈): ${now.join(', ')}` : 'No one would sign now (≈).',
+			...(later.length ? ['', 'Not yet:', ...later] : []),
+			'',
+			'Only a first pact with an empire counts: those you never had it with and do not hold now.',
+			...(o.federation
+				? [`${o.federation} federation member(s) already have it through the federation.`]
+				: []),
+			...(o.never
+				? [`${o.never} more never sign it (Inward Perfection, purifiers and the like).`]
+				: [])
+		].join('\n');
+	};
 	followGame(() => data.isHead);
 
 	// the Shroud plane as a compass: radius 1 → R px, y up as in the game's screen (the Composer
@@ -92,7 +104,7 @@
 			</div>
 			{#if c.calling.requirement}{@const o = c.calling.completed ? null : c.calling.options}
 				<div class="mb-2 text-sm">
-					To do: {#if o?.names?.length}<span
+					To do: {#if o?.candidates?.length}<span
 							class="cursor-help underline decoration-dotted underline-offset-2"
 							title={pactTitle(o)}
 						>
@@ -102,12 +114,21 @@
 							class="text-xs text-gray-500"
 						>
 							Whom a first pact would count with: switch on the Shroud hints in ⚙.
-						</div>{:else if o && o.names === null}<div class="text-xs text-gray-500">
+						</div>{:else if o && o.candidates === null}<div class="text-xs text-gray-500">
 							Which empires it would count with shows after the next save.
-						</div>{:else if o && o.names?.length === 0}<div class="text-xs text-amber-600">
+						</div>{:else if o && o.candidates?.length === 0}<div class="text-xs text-amber-600">
 							No empire you talk to is left that a first pact would count with{o.federation
 								? `; ${o.federation} federation member(s) have it through the federation`
-								: ''}.
+								: ''}{o.never ? `; ${o.never} never sign it` : ''}.
+						</div>{:else if o?.candidates?.length}{@const now = o.candidates.filter(
+							(x) => !x.why.length
+						).length}
+						<div
+							class={now ? 'text-xs text-green-700 dark:text-green-400' : 'text-xs text-amber-600'}
+						>
+							{now
+								? `${now} of ${o.candidates.length} would sign now (≈): hover the task`
+								: `none of ${o.candidates.length} would sign now (≈): hover the task for what is missing`}
 						</div>{/if}
 				</div>{/if}
 		{/if}
