@@ -124,7 +124,12 @@ has not, and taking both sides there broke the build. `rerere` is on: a resoluti
 one pick is applied to later ones silently, so read each pick's resolved spots. A pick of
 federation code drops what reads ideologies (`#lib/ideologies.ts` is not on the line). For
 svelte-check, give the clone a copy of the worktree's `node_modules` (`cp -a`): with a symlink it
-fails with the `./$types.js` errors below, with a copy it passes. The end check:
+fails with the `./$types.js` errors below, with a copy it passes. The 0.1.36 backport (25 picks,
+2026-12-09) took the start-up and history work (in-memory history, the progress page,
+Pdx-Unlimiter): it builds on the packaging commit's app side (Stop, one instance) and the
+Flatpak path detection, so those came along; the package-manager scripts, the `noarch` zip and the
+release workflow's installers stayed off the line. A pick that `git status` shows as clean was
+already on the line without `-x` (the save-version note). The end check:
 `scripts/check-pages.mjs` on a copy of the released zip's 4.5.4 dashboard DB (`AGENTS.md`,
 "Checking a change") with the line's extractor's SQLite — its snapshots predate the new reader
 fields, so it shows pages render, not that they read new saves right.
