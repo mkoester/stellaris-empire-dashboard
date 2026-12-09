@@ -639,7 +639,15 @@ export type LogEvent = {
 export type Wanderlust = {
 	categories: { key: string; seen: number; count: number; done: boolean }[];
 	// `visited_by_nomad<country id>` star flags, dated by their value (game hours)
-	visits: { systemId: number; system: string; date: string; categories: string[] }[];
+	visits: {
+		systemId: number;
+		system: string;
+		date: string;
+		categories: string[];
+		// counted in an earlier save, its flag gone from the newest (`withPastVisits`): a completed
+		// category cleared it, so the next arkship entering pays unity again
+		cleared?: boolean;
+	}[];
 	complete: boolean; // all eight: the game clears the counters then (`nomad_exploration_complete`)
 };
 
