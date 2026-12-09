@@ -22,7 +22,7 @@ export type Config = {
 	 * start, in the background, into each campaign's past (`pdxu.ts`); unset = none
 	 */
 	pdxuDir?: string;
-	/** Save parsers at once while the start reads (`watch.ts`). */
+	/** Save parsers at once (`watch.ts`): the start, a campaign read again, the archive. */
 	parallelWorkers?: number;
 	/** false: the packaged launcher opens no browser at start (`release/launcher.mjs`); default true */
 	openBrowser?: boolean;
