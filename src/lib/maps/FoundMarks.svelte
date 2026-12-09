@@ -3,7 +3,8 @@
 	import type { Point } from '../mapView.ts';
 
 	// What was found, on a map (`GalaxyMap`'s `layer`): each marker's symbol right above its
-	// system, several side by side; done ones faded. The map tab's and the maps tab's.
+	// system, several side by side; done ones faded, needless ones
+	// (#lib/mapLayers.ts) half so. The map tab's and the maps tab's.
 	let {
 		markers,
 		systems,
@@ -31,7 +32,7 @@
 				class="pointer-events-none text-[13px] font-bold"
 				x={p.x + 6 + i * 11}
 				y={p.y - 5}
-				opacity={m.done ? 0.4 : 1}
+				opacity={m.done ? 0.4 : m.needless ? 0.55 : 1}
 				fill={LAYER_INFO[m.layer].color}
 			>
 				{LAYER_INFO[m.layer].symbol}

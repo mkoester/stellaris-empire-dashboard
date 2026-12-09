@@ -15,7 +15,7 @@ import type {
 } from './types.ts';
 import { entryTitles, type SystemEntry } from './systemEvents.ts';
 import { contractLine, type ContractRow } from './contracts.ts';
-import { counted, wanderlustName } from './wanderlust.ts';
+import { counted, countsFor, wanderlustName } from './wanderlust.ts';
 
 // What the map tab draws on top of the galaxy — what the empire has discovered — each layer a
 // filter the viewer can switch off. The profile stores the hidden ones, so a layer added later
@@ -190,6 +190,8 @@ export type MapMarker = {
 	seen?: Seen | null; // when the empire first saw it, as far as the history tells
 	// no longer to be done: resolved, excavated, met, counted, claimed — or told by another marker
 	done: boolean;
+	// still open, but doing it gains nothing: a Wanderlust target whose category has its count
+	needless?: boolean;
 	doneAt?: string | null; // the first save showing it done, where the history tells
 	tip?: string | null; // what it leads to, as tooltip text (anomalies, projects, dig sites; spoilers)
 };
@@ -438,18 +440,32 @@ export function mapMarkers(p: {
 			});
 	}
 	// a Wanderlust target where we have been (we saw what it holds), or any with the spoiler
+	// A visit counts for one category only (`countsFor`), and one past its count gains nothing:
+	// the modifier's ratio stops at 1 (`<key>_system_ratio`, max = 1)
 	const w = p.wanderlust;
+	const full = new Set(
+		w?.progress.categories
+			.filter((c) => c.done || (c.count > 0 && c.seen >= c.count))
+			.map((c) => c.key)
+	);
 	if (w)
 		for (const s of p.galaxy)
 			if (s.wanderlust?.length && (w.all || s.visited || s.owned)) {
 				const when = counted(w.progress, s.id);
+				const key = countsFor(s.wanderlust);
+				const needless = !when && key !== null && full.has(key);
 				out.push({
 					layer: 'wanderlust',
 					systemId: s.id,
 					label: s.wanderlust.map(wanderlustName).join(', '),
 					detail: 'Wanderlust: explore with an arkship',
-					progress: when ? `counted ${when}` : 'not yet by an arkship',
+					progress: when
+						? `counted ${when}`
+						: needless
+							? `not needed: ${wanderlustName(key)} has its count`
+							: 'not yet by an arkship',
 					done: Boolean(when),
+					...(needless && { needless }),
 					doneAt: when || null
 				});
 			}
