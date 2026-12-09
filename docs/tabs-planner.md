@@ -70,7 +70,11 @@ map's Wanderlust line underlines them; the map's right-click offers an arkship v
 for a target not yet counted whose category is not done (an unvisited one only with the spoiler).
 The chain does not end at the fourth category: the perk's second modifier comes at four done (a
 category with no targets in the galaxy counts as done), and every category keeps paying out until
-all eight end it (`complete_nomad_exploration_effect`).
+all eight end it (`complete_nomad_exploration_effect`). A completed category clears its systems'
+visit flags (`docs/save-format.md`), so the map takes the visits from every save of the branch
+(`withPastVisits()`, first count kept), and a target not counted in a category that has its count
+(`filled()`) is drawn dimmer as "not needed"; an arkship-visit goal for one is done (the user's
+ask 2026-12-09: skip what Galactic Landmarks 29 / 20 no longer needs).
 **Popups** (`explanations()`): the game data's for techs, traditions, perks, buildings and
 civics; a Wanderlust category its reward, the static modifier `<category>_modifier` (4.5.3
 `missions/01_missions_nomads.txt`); focus cards built here (`focuscard:`: requirement, progress
