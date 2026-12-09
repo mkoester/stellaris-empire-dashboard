@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+	archiveCampaign,
 	deleteCampaign,
 	headCampaign,
 	headId,
@@ -22,6 +23,7 @@ import {
 } from './db.ts';
 import { campaignOf, watchSaves, type Ingested } from './watch.ts';
 import { NO_READING_DATA, readSave, type ReadingData } from './save.ts';
+import { sortableDate } from './pdxu.ts';
 
 // A tiny but real save: zip of meta + gamestate in the game's text format, parsed by jomini.
 function writeSave(
@@ -435,6 +437,166 @@ describe('starting with several campaigns', () => {
 		const w = await watchSaves(db, root, { ...quiet, reader: 'r2' });
 		try {
 			expect(campaigns(db).sort()).toEqual(['middle', 'played']);
+		} finally {
+			await w.stop();
+		}
+	});
+});
+
+describe('a save archive (Pdx-Unlimiter)', () => {
+	// `<root>/<campaign uuid>/campaign.json` + `<entry uuid>/savegame.sav`, as pdx_unlimiter keeps it
+	function writeArchive(
+		root: string,
+		uuid: string,
+		entries: [entry: string, date: string, randomCount: number, energy: number][]
+	) {
+		mkdirSync(join(root, uuid), { recursive: true });
+		for (const [entry, date, rc, energy] of entries) {
+			mkdirSync(join(root, uuid, entry), { recursive: true });
+			// the save holds the game's date; campaign.json may write it unpadded
+			writeSave(join(root, uuid, entry), 'savegame.sav', sortableDate(date)!, rc, energy);
+		}
+		writeFileSync(
+			join(root, uuid, 'campaign.json'),
+			JSON.stringify({ entries: entries.map(([uuid, date]) => ({ uuid, date })) })
+		);
+	}
+	const quiet = { onIngest: () => {}, onError: (f: string, e: unknown) => console.error(f, e) };
+
+	function setup() {
+		const root = mkdtempSync(join(tmpdir(), 'saves-'));
+		const archive = mkdtempSync(join(tmpdir(), 'pdxu-'));
+		mkdirSync(join(root, 'empire_1'));
+		writeSave(join(root, 'empire_1'), 'autosave_2203.01.01.sav', '2203.01.01', 30, 3);
+		writeArchive(archive, 'u1', [
+			['e1', '2201.1.1', 10, 1],
+			['e3', '2203.1.1', 30, 3], // the game folder's autosave, imported
+			['e2', '2202.1.1', 20, 2]
+		]);
+		return { root, archive, db: openDb(':memory:') };
+	}
+
+	it('reads it after the start, into the matching campaign’s past, recognising what it holds', async () => {
+		const { root, archive, db } = setup();
+		const totals: number[] = [];
+		const late: string[] = [];
+		const w = await watchSaves(db, root, {
+			...quiet,
+			archiveDir: archive,
+			onProgress: (_, total) => totals.push(total),
+			onRefresh: (r) => late.push(`${r.campaign} ${r.isNew}`)
+		});
+		try {
+			expect(totals).toEqual([1]); // the start counts the game folder alone
+			await w.archived();
+			expect(archiveCampaign(db, 'pdxu:u1')).toBe('empire_1');
+			expect(late).toEqual(['empire_1 true', 'empire_1 true']); // e3 is held: not parsed
+			expect(history(db, headId(db)!).map((s) => s.stockpile.energy)).toEqual([1, 2, 3]);
+			expect(nodes(db).filter((n) => n.ambiguous)).toEqual([]);
+			expect([...readFiles(db).keys()].sort()).toEqual([
+				'empire_1/autosave_2203.01.01.sav',
+				'pdxu/u1/e1',
+				'pdxu/u1/e2',
+				'pdxu/u1/e3'
+			]);
+			expect(w.onDisk()).toEqual(new Set(['empire_1']));
+		} finally {
+			await w.stop();
+		}
+	});
+
+	it('parses it in a worker of its own when the reading uses workers', async () => {
+		const { root, archive, db } = setup();
+		const reading: number[] = [];
+		const w = await watchSaves(db, root, {
+			...quiet,
+			archiveDir: archive,
+			parallelWorkers: 2,
+			onReading: (r) => reading.push(r.workers)
+		});
+		try {
+			await w.archived();
+			expect(reading).toEqual([2]);
+			expect(history(db, headId(db)!).map((s) => s.stockpile.energy)).toEqual([1, 2, 3]);
+		} finally {
+			await w.stop();
+		}
+	});
+
+	it('reads nothing again at the next start; a new reader re-reads it in the background', async () => {
+		const { root, archive, db } = setup();
+		const w1 = await watchSaves(db, root, { ...quiet, archiveDir: archive, reader: 'r1' });
+		await w1.archived();
+		await w1.stop();
+
+		const again: string[] = [];
+		const w2 = await watchSaves(db, root, {
+			...quiet,
+			archiveDir: archive,
+			reader: 'r1',
+			onRefresh: (r) => again.push(r.file)
+		});
+		await w2.archived();
+		await w2.stop();
+		expect(again).toEqual([]);
+
+		const reread: string[] = [];
+		const w3 = await watchSaves(db, root, {
+			...quiet,
+			archiveDir: archive,
+			reader: 'r2',
+			onRefresh: (r) => reread.push(r.file.replace(archive, ''))
+		});
+		try {
+			await w3.archived();
+			// the game folder's save at the start, then the archive's, newest first, as re-reads
+			expect(reread).toEqual([
+				join(root, 'empire_1', 'autosave_2203.01.01.sav').replace(archive, ''),
+				join('/u1', 'e3', 'savegame.sav'),
+				join('/u1', 'e2', 'savegame.sav'),
+				join('/u1', 'e1', 'savegame.sav')
+			]);
+			expect(nodes(db)).toHaveLength(3);
+		} finally {
+			await w3.stop();
+		}
+	});
+
+	it('picks up what it imports while the dashboard runs', async () => {
+		const { root, archive, db } = setup();
+		const w = await watchSaves(db, root, { ...quiet, archiveDir: archive, archiveIntervalMs: 50 });
+		try {
+			await w.archived();
+			writeArchive(archive, 'u1', [
+				['e1', '2201.1.1', 10, 1],
+				['e3', '2203.1.1', 30, 3],
+				['e2', '2202.1.1', 20, 2],
+				['e0', '2200.1.1', 5, 0]
+			]);
+			await until(() => nodes(db).length === 4);
+			expect(history(db, headId(db)!).map((s) => s.stockpile.energy)).toEqual([0, 1, 2, 3]);
+		} finally {
+			await w.stop();
+		}
+	});
+
+	it('keeps a campaign none of whose saves were read as its own', async () => {
+		const { root, archive, db } = setup();
+		writeArchive(archive, 'u2', [
+			['f1', '2300.1.1', 900, 9],
+			['f2', '2301.1.1', 901, 8]
+		]);
+		const w = await watchSaves(db, root, { ...quiet, archiveDir: archive });
+		try {
+			await w.archived();
+			expect(archiveCampaign(db, 'pdxu:u2')).toBe('pdxu_u2');
+			const mine = nodes(db).filter((n) => n.campaign === 'pdxu_u2');
+			expect(mine.map((n) => [n.date, n.parentId === null])).toEqual([
+				['2300.01.01', true],
+				['2301.01.01', false]
+			]);
+			expect(headCampaign(db)).toBe('empire_1');
+			expect(w.onDisk()).toEqual(new Set(['empire_1', 'pdxu_u2']));
 		} finally {
 			await w.stop();
 		}

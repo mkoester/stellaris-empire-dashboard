@@ -19,6 +19,9 @@
 	// the saves: empty = the user folder's `save games`; else Steam Cloud's or a typed folder
 	const initialSaves = () => form?.saveDir ?? data.config.saveDir ?? '';
 	let saveDir = $state(initialSaves());
+	// Pdx-Unlimiter's saves: empty = none
+	const initialArchive = () => form?.pdxuDir ?? data.config.pdxuDir ?? '';
+	let pdxuDir = $state(initialArchive());
 	const initialParallelWorkers = () =>
 		String(form?.parallelWorkers ?? data.config.parallelWorkers ?? 2);
 	let parallelWorkers = $state(initialParallelWorkers());
@@ -149,6 +152,28 @@
 				<input class={field} name="saveDir" bind:value={saveDir} />
 			</label>
 			{#if form?.errors?.saveDir}<p class="text-red-600">{form.errors.saveDir}</p>{/if}
+
+			<h3 class="mt-2 font-semibold">Pdx-Unlimiter (optional)</h3>
+			<p class="text-gray-500">
+				If Pdx-Unlimiter keeps a copy of your saves, the dashboard reads them into each campaign's
+				history: the months the game's own five autosaves no longer hold. It reads them after it
+				opens, one at a time — a long campaign can take a while, and each save adds to the
+				dashboard's database (up to ~2 MB a save late in a game).
+			</p>
+			<button type="button" class={choice(pdxuDir === '')} onclick={() => (pdxuDir = '')}>
+				<span>none</span>
+			</button>
+			{#each data.found.archives as a (a.dir)}
+				<button type="button" class={choice(a.dir === pdxuDir)} onclick={() => (pdxuDir = a.dir)}>
+					<span class="font-mono">{a.dir}</span>
+					<span class="text-gray-500">{a.source} · {a.campaigns} campaigns</span>
+				</button>
+			{/each}
+			<label class="flex flex-col gap-1">
+				<span>folder (Pdx-Unlimiter's <code>savegames/stellaris</code>; empty: none)</span>
+				<input class={field} name="pdxuDir" bind:value={pdxuDir} />
+			</label>
+			{#if form?.errors?.pdxuDir}<p class="text-red-600">{form.errors.pdxuDir}</p>{/if}
 		</section>
 
 		<section class="flex flex-col gap-3">

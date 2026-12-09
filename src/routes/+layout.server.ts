@@ -1,4 +1,5 @@
 import {
+	archiveProgress,
 	campaignDataState,
 	campaignsOnDisk,
 	dataVersion,
@@ -158,6 +159,8 @@ export function load({ url }) {
 			const d = campaignDataState();
 			return d?.extracting ? { mods: d.mods } : null;
 		})(),
+		// Pdx-Unlimiter's saves still being read into the history, in the background
+		archive: archiveProgress(),
 		// the game being played: its latest save, and its latest data (a save, month or daily tick)
 		dates: (() => {
 			const node = nodeById(db, head);

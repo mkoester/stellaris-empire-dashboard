@@ -75,8 +75,17 @@ describe('resolvePaths', () => {
 			userDir: '/u',
 			dataDb: undefined,
 			gameDir: '/g',
-			gameLog: '/u/logs/game.log'
+			gameLog: '/u/logs/game.log',
+			archiveDir: undefined
 		});
+	});
+	it('reads the Pdx-Unlimiter archive from the config, and in a dev run only when given', () => {
+		const config = { userDir: '/u', gameDir: '/g', pdxuDir: '/p' };
+		expect(resolvePaths({}, config, app)?.archiveDir).toBe('/p');
+		expect(resolvePaths({ STELLARIS_SAVE_DIR: '/s' }, config, app)?.archiveDir).toBeUndefined();
+		expect(
+			resolvePaths({ STELLARIS_SAVE_DIR: '/s', PDXU_SAVE_DIR: '/q' }, config, app)?.archiveDir
+		).toBe('/q');
 	});
 	it("reads the saves from Steam Cloud's folder, everything else from the user folder", () => {
 		const p = resolvePaths({}, { userDir: '/u', gameDir: '/g', saveDir: '/cloud/save games' }, app);

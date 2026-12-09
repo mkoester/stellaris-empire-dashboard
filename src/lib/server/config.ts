@@ -17,6 +17,11 @@ export type Config = {
 	saveDir?: string;
 	/** the companion mod's `game.log`; default `<userDir>/logs/game.log` */
 	gameLog?: string;
+	/**
+	 * Pdx-Unlimiter's Stellaris saves (`<its data folder>/savegames/stellaris`): read after the
+	 * start, in the background, into each campaign's past (`pdxu.ts`); unset = none
+	 */
+	pdxuDir?: string;
 	/** Save parsers at once while the start reads (`watch.ts`). */
 	parallelWorkers?: number;
 	/** false: the packaged launcher opens no browser at start (`release/launcher.mjs`); default true */
@@ -61,6 +66,8 @@ export type Paths = {
 	dataDb?: string;
 	gameDir?: string;
 	gameLog?: string;
+	/** a save archive read in the background (Pdx-Unlimiter's storage) */
+	archiveDir?: string;
 };
 
 type Env = Record<string, string | undefined>;
@@ -112,7 +119,9 @@ export function resolvePaths(env: Env, config: Config, appDir: string): Paths | 
 			config.gameLog ||
 			(!env.STELLARIS_SAVE_DIR && config.userDir
 				? join(config.userDir, 'logs', 'game.log')
-				: undefined)
+				: undefined),
+		// like game.log: a dev run reads an archive only when given one
+		archiveDir: env.PDXU_SAVE_DIR || (!env.STELLARIS_SAVE_DIR && config.pdxuDir) || undefined
 	};
 }
 

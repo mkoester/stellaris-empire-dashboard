@@ -43,7 +43,7 @@ import { currentRequest, requestedNode } from './request.ts';
 import { cardsForEmpire } from '#lib/empireCards.ts';
 import { updateHours, viewedCampaign } from './settings.ts';
 import { scheduleUpdateChecks, stopUpdateChecks } from './updates.ts';
-import { campaignOf, watchSaves, type Watcher } from './watch.ts';
+import { watchSaves, type Watcher } from './watch.ts';
 import { versionLine } from '#lib/versions.ts';
 import { gameNote, RELEASES_PAGE, type GameNote } from '#lib/gameNote.ts';
 import { gameVersion, steamBranch } from './locate.ts';
@@ -66,6 +66,8 @@ type State = {
 	error?: string;
 	/** what the start is doing, for the launcher's page meanwhile (`startNote()`) */
 	startNote?: string;
+	/** the save archive's reading in the background (`archiveProgress()`), while under way */
+	archive?: { read: number; total: number } | null;
 	db?: Db;
 	/** the game data per mod set (`dataStore.ts`); each campaign reads its own (`dataOf()`) */
 	data?: DataStore<DataMod[], GameDataSet>;
@@ -464,6 +466,9 @@ export const status = () => state.status;
  * What a start still under way is doing ("reading saves: 20 of 56"), for the packaged launcher's
  * page meanwhile (`release/launcher.mjs`); null once running or waiting for /setup.
  */
+/** How far the background reading of the save archive (Pdx-Unlimiter's) is, null when idle. */
+export const archiveProgress = () => state.archive ?? null;
+
 export const startNote = (): string | null =>
 	state.status === 'starting' ? (state.startNote ?? 'starting') : null;
 
@@ -547,7 +552,7 @@ async function run() {
 	}
 	state.status = 'starting';
 	state.startNote = 'reading the game data';
-	const { dashboardDb: dbFile, saveDir, userDir, gameLog } = paths;
+	const { dashboardDb: dbFile, saveDir, userDir, gameLog, archiveDir } = paths;
 	state.mods = loadModDescriptors(userDir);
 	state.userDir = userDir;
 	state.saveDir = saveDir;
@@ -574,7 +579,7 @@ async function run() {
 		...configuredParallelism(config),
 		onIngest: (r) => {
 			recorded(r, r.file);
-			const campaign = campaignOf(saveDir, r.file);
+			const campaign = r.campaign;
 			// written by the running game (a start reads saves written while the dashboard was off)
 			if (state.status === 'running') rememberOrder(campaign);
 			modsMayHaveChanged(campaign);
@@ -583,7 +588,7 @@ async function run() {
 		onRefresh: (r) => {
 			console.log(`${r.isNew ? 'late' : 're-read'} node ${nodeLabel(store, r.nodeId)} ← ${r.file}`);
 			// a campaign new to the history is read in the background: its first save names its mods
-			if (r.isNew) modsMayHaveChanged(campaignOf(saveDir, r.file));
+			if (r.isNew) modsMayHaveChanged(r.campaign);
 		},
 		onError: (file, e) => console.error(`cannot ingest ${file}:`, e),
 		prepare: async (campaign) => {
@@ -607,6 +612,17 @@ async function run() {
 		onProgress: (read, total) => {
 			console.log(`read ${read}/${total} saves`);
 			state.startNote = `reading saves: ${read} of ${total}`;
+		},
+		archiveDir,
+		onArchiveCampaign: (uuid, campaign, matched) =>
+			console.log(
+				`Pdx-Unlimiter campaign ${uuid}: ${matched ? `the history of ${campaign}` : `no save of it read yet, kept as ${campaign}`}`
+			),
+		onArchive: (read, total) => {
+			console.log(`Pdx-Unlimiter history: read ${read}/${total} saves`);
+			state.archive = read < total ? { read, total } : null;
+			// pages show the months read so far once it is done (or every 100 saves)
+			if (read === total || read % 100 === 0) updates.emit('update', 'refreshed');
 		}
 	});
 	console.log('every campaign is up to date');

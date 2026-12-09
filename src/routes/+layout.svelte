@@ -248,6 +248,12 @@
 				add shows as raw keys. The page reloads when it is done.
 			</p>
 		{/if}
+		{#if data.archive}
+			<p class="mb-2 rounded border border-sky-400 px-3 py-1 text-sm">
+				Reading Pdx-Unlimiter's saves into the history: {data.archive.read} of {data.archive.total}
+				… earlier months appear as they are read, and pages may answer more slowly meanwhile.
+			</p>
+		{/if}
 		{#if data.gameNote}
 			<GameNoteLine note={data.gameNote} class="mb-2 text-sm" />
 		{/if}
