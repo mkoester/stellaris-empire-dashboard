@@ -157,6 +157,15 @@ describe('requirements', () => {
 			)
 		).toEqual([]);
 	});
+	it('a subject signs neither pact: the recipient must be independent (the game’s default)', () => {
+		const vassal = other({ subject: true });
+		expect(requirements('research', vassal, us, 300)).toEqual([
+			'a subject: makes no pacts of its own'
+		]);
+		expect(requirements('commercial', vassal, us, 300)).toEqual([
+			'a subject: makes no pacts of its own'
+		]);
+	});
 	it('takes Diplomatic Networking for an embassy, Universal Transactions for a megacorp’s trade', () => {
 		const noEmbassy = other({ relation: relation({ agreements: [] }) });
 		expect(

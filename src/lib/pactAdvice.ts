@@ -11,7 +11,10 @@ import type { AiIntel, DigSite, GameData, Relation, Snapshot } from './types.ts'
 //   ≥ 20 or our opinion of them good (`OPINION_GOOD`, 300), a Familiar Face hive 10 trust; an
 //   embassy with them or Diplomatic Networking (a megacorp: or Universal Transactions, commercial
 //   pacts only); neither side Fanatic Purifiers, Inward Perfection, Pompous Purists (theirs) or a
-//   Devouring Swarm or Terminators (research); both independent (commercial: the recipient too); a
+//   Devouring Swarm or Terminators (research); both sides independent — for the recipient the
+//   commercial pact says so, the research agreement leaves `requires_recipient_independence` at
+//   its default, yes ("Recipient must be independent" for the subject Vran Star Realm, 2282.07.01;
+//   read as commercial-only until 2026-12-09); a
 //   research agreement only between regular empires (`potential`).
 // - `common/defines/00_defines.txt` `*_ACCEPTANCE_*`: their opinion of us × 0.4; their attitude
 //   towards us 100 with `alliance` behaviour, 50 with `coexist`, else 0; −30 per pact of the kind
@@ -273,7 +276,7 @@ export function requirements(
 ): string[] {
 	const out: string[] = [];
 	if (us.subject) out.push('we are a subject: no pacts of our own');
-	if (kind === 'commercial' && o.subject) out.push('a subject: makes no pacts of its own');
+	if (o.subject) out.push('a subject: makes no pacts of its own');
 	const trust = o.ai.trust;
 	const ourOpinion = o.relation?.opinion ?? null;
 	const familiar = us.civics.includes('civic_hive_familiar_face');
