@@ -29,7 +29,7 @@ All notable changes to this project are documented here. The format follows
   still count with (only a first pact with an empire counts; your federation's own pacts, and
   empires that sign none, such as purifiers, are left out), and a cheat for every patron, not only
   those you have contact with. The tab also says where the game shows the Shroud (Contacts, F10).
-  Needs the extractor of 2026-12-09 for the texts.
+  Needs the extractor 0.1.33 for the texts.
 - Map, Wanderlust: a target the arkship has not counted yet, in a category that already has its
   count, is drawn in a dimmer green and says "not needed": a visit past the count gains nothing.
   The layer's count says how many.
@@ -106,7 +106,7 @@ All notable changes to this project are documented here. The format follows
   recipient independent ("Recipient must be independent"), as for a commercial pact.
 - Modifier values show as a percentage exactly where the game does (its `percentage` flag for
   the modifiers scripts define; the key pattern only for the engine's own): 29 were shown wrong,
-  and Trust Growth now reads +50 %, not +0.5. Needs the extractor of 2026-12-09.
+  and Trust Growth now reads +50 %, not +0.5. Needs the extractor 0.1.33.
 - Frontier: a list ticked open with "also no longer in the save" no longer runs into the panels
   to its right; it scrolls sideways within its column.
 - Wanderlust: once a category was complete, its systems' arkship visits showed as not yet made
