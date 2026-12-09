@@ -129,7 +129,14 @@
 		if (l === 'borders') return String(data.territories.length);
 		const all = data.markers.filter((m) => m.layer === l);
 		const finished = all.filter((m) => m.done).length;
-		return finished ? `${all.length - finished} (+${finished} done)` : String(all.length);
+		const needless = all.filter((m) => m.needless).length;
+		const again = all.filter((m) => m.again).length;
+		const extra = [
+			needless && `${needless} not needed`,
+			finished && `+${finished} done`,
+			again && `${again} pay unity again`
+		].filter(Boolean);
+		return extra.length ? `${all.length - finished} (${extra.join(', ')})` : String(all.length);
 	};
 	const byId = $derived(new Map(data.systems.map((s) => [s.id, s])));
 	// several markers in one system: side by side
@@ -144,7 +151,10 @@
 		for (const [id, list] of bySystem) {
 			// what an anomaly, project or dig site leads to goes below its line (spoilers)
 			const text = list
-				.map((m) => `${m.label} (${m.detail}${m.done ? ', done' : ''})${m.tip ? `\n${m.tip}` : ''}`)
+				.map(
+					(m) =>
+						`${m.label} (${m.detail}${m.again ? ', counted, pays unity again' : m.done ? ', done' : m.needless ? ', not needed' : ''})${m.tip ? `\n${m.tip}` : ''}`
+				)
 				.join(list.some((m) => m.tip) ? '\n\n' : '; ');
 			out[id] = out[id] ? `${out[id]}; ${text}` : text;
 		}

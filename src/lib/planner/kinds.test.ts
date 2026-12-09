@@ -242,6 +242,29 @@ describe('goal checks', () => {
 		expect(state('wanderlust_visit', { system: 6 }, ctx(save()))).toBe('unknown');
 	});
 
+	it('an arkship visit is not needed once its category has its count (the flags then gone)', () => {
+		const s = save({
+			wanderlust: {
+				categories: [
+					{ key: 'galactic_landmark', seen: 29, count: 20, done: true },
+					{ key: 'enclave', seen: 3, count: 14, done: false }
+				],
+				visits: [],
+				complete: false
+			}
+		});
+		const galaxy = [
+			{ id: 78, wanderlust: ['galactic_landmark'] },
+			{ id: 79, wanderlust: ['enclave'] }
+		];
+		const c = { ...ctx(s), galaxy: galaxy as never };
+		expect(check('wanderlust_visit', { system: 78 }, false, c)).toEqual({
+			state: 'done',
+			why: 'not needed: Galactic Landmarks has its count'
+		});
+		expect(state('wanderlust_visit', { system: 79 }, c)).toBe('open');
+	});
+
 	it('a Wanderlust category says what we found to visit, and when it is enough', () => {
 		const s = save({
 			wanderlust: {

@@ -24,8 +24,8 @@ leak between test files.
 **Checking a change end to end: run against a copy of the DB**, never the real one (history — a
 dev server ingests saves and moves the head). On the Linux game machine the one in use is
 `~/.local/share/stellaris-empire-dashboard-test/` (every campaign, the nomad Roaming Korinth
-included, 2026-10-31) — on mkTuxedoCachy too since the 4.6 campaign (2026-11-26: `sdash` writes
-`-test`, its default `--db-dir`; the released zip's own `~/.local/share/stellaris-empire-dashboard/`
+included, 2026-10-31) — on mkTuxedoCachy from the 4.6 campaign until 2026-11-26 (`sdash` writes
+`-test`, its default `--db-dir`; since then that campaign runs on `-beta-live`, `AGENTS.md`; the released zip's own `~/.local/share/stellaris-empire-dashboard/`
 was the one in use until 2026-11-22 and is stale since); find the one in use with `sdb <campaign>
 --db <file>`, the newest "recorded"; on the game machine the released zip's is stale since
 2026-10-18
@@ -99,15 +99,28 @@ showed two queries. Measure the packaged path, not `vite dev`:
    all three files to `$TMPDIR` and `VACUUM INTO` from that copy.
 3. One command: start the launcher with `DASHBOARD_DB`, `STELLARIS_SAVE_DIR`,
    `STELLARIS_DATA_DB` (one of `data/*.sqlite`), `XDG_DATA_HOME=$TMPDIR/…` and a `PORT`; wait for
-   `every campaign is up to date` in its log (**a catch-up re-reading saves makes requests ~1.5 s
-   and drowns every other effect**), time each route twice with `curl -w '%{time_total}'`, then
+   `every campaign is up to date` in its log (until 0.2.4, **a catch-up re-reading saves made
+   requests ~1.5 s and drowned every other effect**; since 0.2.5 the app answers only after it,
+   the launcher's starting page before), time each route twice with `curl -w '%{time_total}'`, then
    `kill -INT` the launcher.
 4. To see where the time goes, start it with `node --cpu-prof --cpu-prof-dir=<dir>`, request one
    page ~15 times, stop it, and sum the profile's `samples`/`timeDeltas` per function (self and
-   total time). A cost every route shares sits in `+layout.server.ts`.
+   total time). A cost every route shares sits in `+layout.server.ts`. **Profile the launcher,
+   not `vite dev`**: vite under `--cpu-prof` wrote no profile on `kill -INT` (2026-12-06).
+   **A page that got slow with no code change: look at the data first** — snapshot sizes per game
+   year (`length(json)` by `substr(node.date,1,4)`) and the largest fields of the newest one
+   (`json_each(json)` by `length(value)`). 2026-12-06: ~7 s a page was a late-game campaign's
+   2 MB snapshots (4870 planets in `expansion`), parsed whole on every request, not the parallel
+   reading suspected first; the cure was `history()`'s cache (`AGENTS.md`).
 5. A suspect query: `EXPLAIN QUERY PLAN` and a timed `prepare().all()` on the copy, before and
    after a candidate `CREATE INDEX`. SQLite takes an expression index only when the query cannot
    use another one first (`+n.campaign`, `campaignIronman`).
+6. **Diffing renders before and after** (old code in a copy of the tree: `git ls-files` copied,
+   the changed file from `git show HEAD:…`, `node_modules` symlinked, the parse worker bundle
+   copied; both on copies of one DB, each its own `vite dev` port): besides `version` and `at:`,
+   mask every 13-digit epoch number — `__data.json` carries the `at` stamp as a bare value — and
+   the version label (a tree outside git shows `v0.2.5`, not `v0.2.5-SNAPSHOT`). Control: two
+   different nodes must still differ.
 
 ## Testing in a throwaway game
 
@@ -196,15 +209,14 @@ To open a monitor and what to inspect:
 
 For tuning, if CPU remains busy and memory pressure is comfortable, increase workers one step and
 compare. If the game stutters, the system reports low available memory, or swapping rises, reduce
-workers. Live saves are queued ahead of background catch-up. Each campaign parses as many saves
-ahead of its DB turn as it has workers (`shareWorkers` in `watch.ts`, `docs/database.md`), so
-completed snapshots do not pile up waiting for ordered DB writes; a campaign read at once
-(`readAll`) parses twice the worker count ahead. Each start logs what it reads with and where to
-change it, and warns about a value in `config.json` it ignores:
+workers. The workers read the start's saves before the server listens, and stay up for re-reads
+and the archive (`docs/database.md`); a batch parses twice the worker count ahead of the ordered DB writes (`readAll`), so completed snapshots do
+not pile up. Each start logs what it reads with and where to change it, and warns about a value in
+`config.json` it ignores:
 
 ```text
-save reading: 7 parse workers, 3 other campaigns at once (8 cores, 16 threads, 16 available to Node)
-  change them on the dashboard's /setup page ("Save reading performance"), or in <app dir>/config.json: …
+reading saves: 7 parse workers (8 cores, 16 threads, 16 available to Node)
+  change it on the dashboard's /setup page ("Save reading performance"), or in <app dir>/config.json: …
 ```
 
 A worker failure logs that reads fall back to the main thread. Node counts threads, not cores
@@ -217,7 +229,8 @@ End to end (2026-11-29, this machine, 130 saves in five campaigns, 459 MB, a fre
 until "every campaign is up to date"): 7 workers and 3 campaigns took 67 s with the lanes after
 the head campaign, 59 s with `shareWorkers` (the 30 saves of the other four campaigns all read
 while the head campaign's 99 were), the main thread alone 258 s; all three built the same graph
-(129 nodes, campaign, seq, date and parent seq compared).
+(129 nodes, campaign, seq, date and parent seq compared). (`shareWorkers` and the per-campaign lanes are gone
+since 0.2.5: the start reads campaign after campaign, each with every worker.)
 
 **The current throwaway game** (2026-10-24): `yorphianextractorate_888024433` (Machine
 Intelligence, Shroud-Forged; companion mod 0.5.0). Holds: console stockpiles, a planet and a

@@ -12,29 +12,22 @@ import {
 } from './config.ts';
 
 describe('configuredParallelism', () => {
-	it('defaults old configs to two workers and two campaigns, and rejects invalid values', () => {
-		expect(configuredParallelism({})).toEqual({ parallelWorkers: 2, parallelCampaigns: 2 });
-		expect(configuredParallelism({ parallelWorkers: 0, parallelCampaigns: 99 })).toEqual({
-			parallelWorkers: 2,
-			parallelCampaigns: 2
-		});
-		expect(configuredParallelism({ parallelWorkers: 4, parallelCampaigns: 3 })).toEqual({
-			parallelWorkers: 4,
-			parallelCampaigns: 3
-		});
+	it('defaults old configs to two workers, and rejects invalid values', () => {
+		expect(configuredParallelism({})).toEqual({ parallelWorkers: 2 });
+		expect(configuredParallelism({ parallelWorkers: 0 })).toEqual({ parallelWorkers: 2 });
+		expect(configuredParallelism({ parallelWorkers: 4 })).toEqual({ parallelWorkers: 4 });
 	});
 });
 
 describe('parallelismProblems', () => {
 	it('names each hand-edited value it ignores, and the value used instead', () => {
 		expect(parallelismProblems({})).toEqual([]);
-		expect(parallelismProblems({ parallelWorkers: 4, parallelCampaigns: 8 })).toEqual([]);
-		expect(
-			parallelismProblems({ parallelWorkers: 12, parallelCampaigns: '3' as unknown as number })
-		).toEqual([
-			'config.json: "parallelWorkers": 12 is not a whole number from 1 to 8, using 2',
-			'config.json: "parallelCampaigns": "3" is not a whole number from 1 to 8, using 2'
+		expect(parallelismProblems({ parallelWorkers: 4 })).toEqual([]);
+		expect(parallelismProblems({ parallelWorkers: 12 })).toEqual([
+			'config.json: "parallelWorkers": 12 is not a whole number from 1 to 8, using 2'
 		]);
+		// an older release's "parallelCampaigns" is no setting any more: not named
+		expect(parallelismProblems({ parallelCampaigns: 3 } as never)).toEqual([]);
 	});
 });
 
@@ -57,6 +50,15 @@ describe('appDataDir', () => {
 			'/home/a/.local/share/stellaris-empire-dashboard'
 		);
 	});
+	it("uses the host's folder in a Flatpak, not the app's own XDG_DATA_HOME", () => {
+		const sandbox = { FLATPAK_ID: 'x', XDG_DATA_HOME: '/home/a/.var/app/x/data' };
+		expect(appDataDir('linux', sandbox, '/home/a')).toBe(
+			'/home/a/.local/share/stellaris-empire-dashboard'
+		);
+		expect(appDataDir('linux', { ...sandbox, HOST_XDG_DATA_HOME: '/d' }, '/home/a')).toBe(
+			'/d/stellaris-empire-dashboard'
+		);
+	});
 });
 
 describe('resolvePaths', () => {
@@ -73,8 +75,17 @@ describe('resolvePaths', () => {
 			userDir: '/u',
 			dataDb: undefined,
 			gameDir: '/g',
-			gameLog: '/u/logs/game.log'
+			gameLog: '/u/logs/game.log',
+			archiveDir: undefined
 		});
+	});
+	it('reads the Pdx-Unlimiter archive from the config, and in a dev run only when given', () => {
+		const config = { userDir: '/u', gameDir: '/g', pdxuDir: '/p' };
+		expect(resolvePaths({}, config, app)?.archiveDir).toBe('/p');
+		expect(resolvePaths({ STELLARIS_SAVE_DIR: '/s' }, config, app)?.archiveDir).toBeUndefined();
+		expect(
+			resolvePaths({ STELLARIS_SAVE_DIR: '/s', PDXU_SAVE_DIR: '/q' }, config, app)?.archiveDir
+		).toBe('/q');
 	});
 	it("reads the saves from Steam Cloud's folder, everything else from the user folder", () => {
 		const p = resolvePaths({}, { userDir: '/u', gameDir: '/g', saveDir: '/cloud/save games' }, app);

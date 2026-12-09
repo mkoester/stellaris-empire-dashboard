@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { path, place } from '#lib/timeline.ts';
+import { path, place, splice } from '#lib/timeline.ts';
 import { upgrade } from '#lib/upgrade.ts';
 import type { PlanEvent, PlanOp } from '#lib/planner/replay.ts';
 import type {
@@ -71,12 +71,23 @@ export const MIGRATIONS: ((db: Db) => void)[] = [
 
 export const VERSION = BASE + MIGRATIONS.length;
 
+/**
+ * The lowest version whose code can still use a DB at `VERSION`; stored in the DB (`state`
+ * `opensFrom`) whenever this build opens one. A dashboard that finds a newer DB opens it as it is,
+ * without migrating, if that DB's `opensFrom` is not above its own version, and refuses it
+ * otherwise. Release lines share a player's DB (`develop` and `maint/<game X.Y>`, RELEASE.md).
+ * A step keeps it where older code still works on the DB: new tables, indexes, nullable columns
+ * whose NULL (in the rows older code writes) the newer code reads right. Any other step raises it
+ * to the version it brings, and older code refuses the DB from then on.
+ */
+export const OPENS_FROM = 18;
+
 export type Db = DatabaseSync;
 
-export function openDb(file: string, steps = MIGRATIONS): Db {
+export function openDb(file: string, steps = MIGRATIONS, opensFrom = OPENS_FROM): Db {
 	const db = new DatabaseSync(file);
 	db.exec('PRAGMA journal_mode = WAL');
-	migrate(db, file, steps);
+	migrate(db, file, steps, opensFrom);
 	return db;
 }
 
@@ -150,18 +161,31 @@ function versionOf(db: Db): number {
 	return row ? Number(row.value) : 0;
 }
 
+/** The lowest version a DB says can open it (`OPENS_FROM` of the build that wrote it), or null. */
+function opensFromOf(db: Db): number | null {
+	const hasState = db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'state'").get();
+	if (!hasState) return null;
+	const row = db.prepare("SELECT value FROM state WHERE key = 'opensFrom'").get() as
+		{ value: string } | undefined;
+	return row ? Number(row.value) : null;
+}
+
 /**
  * Brings the tables to the current version, each step in its own transaction, after a copy of the
- * DB beside it (`dashboard.v15.sqlite`). Refuses a DB of a newer dashboard, or of a development
- * build before 0.1.0, rather than drop the history it holds.
+ * DB beside it (`dashboard.v15.sqlite`), and stores `opensFrom`. A DB of a newer dashboard is used
+ * as it is when its `opensFrom` allows this version (`OPENS_FROM`), else refused, as is one of a
+ * development build before 0.1.0, rather than drop the history it holds.
  */
-export function migrate(db: Db, file: string, steps = MIGRATIONS) {
+export function migrate(db: Db, file: string, steps = MIGRATIONS, opensFrom = OPENS_FROM) {
 	const latest = BASE + steps.length;
 	const v = versionOf(db);
-	if (v > latest)
+	if (v > latest) {
+		const floor = opensFromOf(db);
+		if (floor !== null && floor <= latest) return; // newer, and it says this version can use it
 		throw new Error(
 			`${file} was written by a newer dashboard (version ${v}, this one knows up to ${latest}): start the newer one`
 		);
+	}
 	if (v !== 0 && v < BASE)
 		throw new Error(`${file} is from a development build before 0.1.0 (version ${v})`);
 	const inTransaction = (to: number, f: () => void) =>
@@ -179,6 +203,9 @@ export function migrate(db: Db, file: string, steps = MIGRATIONS) {
 		if (!existsSync(copy)) db.prepare('VACUUM INTO ?').run(copy);
 	}
 	for (let i = Math.max(v, BASE); i < latest; i++) inTransaction(i + 1, () => steps[i - BASE](db));
+	db.prepare("INSERT OR REPLACE INTO state (key, value) VALUES ('opensFrom', ?)").run(
+		String(opensFrom)
+	);
 }
 
 /** A stored setting, or undefined when never set. */
@@ -269,6 +296,7 @@ export function deleteCampaign(db: Db, campaign: string) {
 		db.prepare('DELETE FROM node WHERE campaign = ?').run(campaign);
 		db.prepare('DELETE FROM galaxy WHERE campaign = ?').run(campaign);
 	});
+	if (parsed.get(db)?.campaign === campaign) parsed.delete(db);
 }
 
 /** The game date of the campaign's latest save (game.log months not counted), null before one. */
@@ -394,6 +422,75 @@ function snapshotOf(db: Db, nodeId: number): Snapshot {
 	return upgrade(JSON.parse(row.json));
 }
 
+// Parsed snapshots, kept across requests. Every page reads its branch's whole history, several
+// times (the layout's tabs too): parsed anew, a 940-node branch of late-game snapshots took 5.6 s
+// and 1.4 GB per parse (roamingcybergang at 2264, 2026-12-06). Kept for one campaign at a time,
+// frozen because requests share them, and forgotten per node where `store()` writes one.
+// `NEWEST_ONLY` fields are read only from the branch's newest snapshot that has them (`findLast`,
+// the last save, `latestOf()`): the cache keeps them there alone, the older copies hold null —
+// `expansion` was 1.2 of a late snapshot's 2 MB (4870 surveyed planets). A new reader of one of
+// them across history takes it out of the list.
+const NEWEST_ONLY = ['expansion', 'aiIntel'] as const;
+type NewestOnly = (typeof NEWEST_ONLY)[number];
+/** Fully parsed snapshots kept beside the slim ones: a branch's newest, and a few viewed nodes'. */
+const FULL_KEPT = 4;
+
+type Slim = { snap: Snapshot; has: NewestOnly[] };
+type Parsed = { campaign: string; slim: Map<number, Slim>; full: Map<number, Snapshot> };
+const parsed = new WeakMap<Db, Parsed>();
+
+function parsedOf(db: Db, campaign: string): Parsed {
+	let p = parsed.get(db);
+	if (p?.campaign !== campaign)
+		parsed.set(db, (p = { campaign, slim: new Map(), full: new Map() }));
+	return p;
+}
+
+/** Freezes a parsed snapshot through and through: a page that writes into it throws. */
+function deepFreeze<T>(value: T): T {
+	if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+		Object.freeze(value);
+		for (const v of Object.values(value)) deepFreeze(v);
+	}
+	return value;
+}
+
+function slimOf(db: Db, p: Parsed, nodeId: number): Slim {
+	let c = p.slim.get(nodeId);
+	if (!c) {
+		const s = p.full.get(nodeId) ?? snapshotOf(db, nodeId);
+		const has = NEWEST_ONLY.filter((k) => s[k] !== null && s[k] !== undefined);
+		const snap = has.length
+			? deepFreeze({ ...s, ...Object.fromEntries(has.map((k) => [k, null])) })
+			: deepFreeze(s);
+		p.slim.set(nodeId, (c = { snap, has }));
+	}
+	return c;
+}
+
+function fullOf(db: Db, p: Parsed, nodeId: number): Snapshot {
+	let s = p.full.get(nodeId);
+	if (s)
+		p.full.delete(nodeId); // to the end: used last
+	else {
+		const slim = p.slim.get(nodeId);
+		s = slim && !slim.has.length ? slim.snap : deepFreeze(snapshotOf(db, nodeId));
+	}
+	p.full.set(nodeId, s);
+	for (const old of p.full.keys()) {
+		if (p.full.size <= FULL_KEPT) break;
+		p.full.delete(old);
+	}
+	return s;
+}
+
+/** A node's snapshot was written: its parsed copies go. */
+function forget(db: Db, nodeId: number) {
+	const p = parsed.get(db);
+	p?.slim.delete(nodeId);
+	p?.full.delete(nodeId);
+}
+
 export type Recorded = {
 	nodeId: number;
 	isNew: boolean;
@@ -463,6 +560,94 @@ export function record(
 		setHead(nodeId);
 		return { nodeId, isNew: true, mismatches: [] };
 	});
+}
+
+/**
+ * The node a save of the campaign's past is spliced in before (`splice()`): the head where the
+ * campaign is played, else where the player left it (the highest id read from the game folder),
+ * else, for a campaign known only from an archive, its latest date.
+ */
+function archiveTip(all: TimelineNode[], head: number | null, campaign: string): number | null {
+	const mine = all.filter((n) => n.campaign === campaign);
+	if (mine.some((n) => n.id === head)) return head;
+	const observed = mine.filter((n) => n.id > 0);
+	if (observed.length) return Math.max(...observed.map((n) => n.id));
+	const latest = mine.reduce<TimelineNode | undefined>(
+		(best, n) => (!best || n.date > best.date ? n : best),
+		undefined
+	);
+	return latest?.id ?? null;
+}
+
+/**
+ * Adds a save of the campaign's past, read from an archive (Pdx-Unlimiter's storage), into its
+ * history: spliced into the path to the campaign's tip by date (`splice()`), never moving the
+ * head. Its id is below every other node's, so the queries that take the highest id for the
+ * newest observation never pick it; `seq` counts down from 0 the same way. A save already in the
+ * graph is left alone (the caller re-reads it with `refresh()` when its reader is stale).
+ */
+export function backfill(db: Db, snap: Snapshot, source: string): Recorded {
+	const all = nodes(db);
+	const s = splice(all, archiveTip(all, headId(db), snap.campaign), snap);
+	if (s.kind === 'duplicate') return { nodeId: s.nodeId, isNew: false, mismatches: [] };
+	return transaction(db, () => {
+		const { id } = db.prepare('SELECT min(coalesce(min(id), 0), 0) - 1 AS id FROM node').get() as {
+			id: number;
+		};
+		db.prepare(
+			`INSERT INTO node (id, kind, campaign, date, fingerprint, parent_id, ambiguous, source, observed_at, seq)
+			 VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?,
+			   (SELECT min(coalesce(min(seq), 1), 1) - 1 FROM node WHERE campaign = ?))`
+		).run(
+			id,
+			snap.kind,
+			snap.campaign,
+			snap.date,
+			snap.fingerprint,
+			s.parentId,
+			source,
+			new Date().toISOString(),
+			snap.campaign
+		);
+		if (s.followerId !== null)
+			db.prepare('UPDATE node SET parent_id = ? WHERE id = ?').run(id, s.followerId);
+		store(db, id, snap);
+		return { nodeId: id, isNew: true, mismatches: [] };
+	});
+}
+
+/** The node of the campaign with this fingerprint, if any. */
+export function nodeByFingerprint(db: Db, campaign: string, fingerprint: string): number | null {
+	const row = db
+		.prepare('SELECT id FROM node WHERE campaign = ? AND fingerprint = ?')
+		.get(campaign, fingerprint) as { id: number } | undefined;
+	return row?.id ?? null;
+}
+
+/** The campaign that holds a save with this fingerprint, if any (the newest observation's). */
+export function campaignOfFingerprint(db: Db, fingerprint: string): string | null {
+	const row = db
+		.prepare('SELECT campaign FROM node WHERE fingerprint = ? ORDER BY id DESC LIMIT 1')
+		.get(fingerprint) as { campaign: string } | undefined;
+	return row?.campaign ?? null;
+}
+
+/**
+ * The dashboard campaign an archive's campaign was tied to (`state` row `archive:<key>`), once
+ * and for good: a deleted campaign's later saves come back under the same name, as the game
+ * folder's do.
+ */
+export function archiveCampaign(db: Db, key: string): string | null {
+	const row = db.prepare('SELECT value FROM state WHERE key = ?').get(`archive:${key}`) as
+		{ value: string } | undefined;
+	return row?.value ?? null;
+}
+
+export function setArchiveCampaign(db: Db, key: string, campaign: string) {
+	db.prepare('INSERT OR REPLACE INTO state (key, value) VALUES (?, ?)').run(
+		`archive:${key}`,
+		campaign
+	);
 }
 
 /**
@@ -555,6 +740,7 @@ function store(db: Db, nodeId: number, snap: Snapshot) {
 		nodeId,
 		JSON.stringify({ ...snap, galaxy: null, surveyedAll: null })
 	);
+	forget(db, nodeId);
 }
 
 /** The campaign's galaxy as last read (its date), or null before the first save that has one. */
@@ -645,16 +831,29 @@ export function compareBalances(
  * layout needs on every page without parsing the whole history.
  */
 export function latestSave(db: Db, nodeId: number): Snapshot | null {
-	for (const n of path(nodes(db), nodeId).reverse()) {
-		const s = snapshotOf(db, n.id);
-		if (s.kind === 'save') return s;
-	}
+	const branch = path(nodes(db), nodeId);
+	if (!branch.length) return null;
+	const p = parsedOf(db, branch[0].campaign);
+	for (const n of branch.reverse())
+		if (slimOf(db, p, n.id).snap.kind === 'save') return fullOf(db, p, n.id);
 	return null;
 }
 
-/** Snapshots root → node: the history of the branch that node is on. */
+/**
+ * Snapshots root → node: the history of the branch that node is on. Shared and frozen: copy
+ * before changing one. The `NEWEST_ONLY` fields are in the newest snapshot that has them only.
+ */
 export function history(db: Db, nodeId: number): Snapshot[] {
-	return path(nodes(db), nodeId).map((n) => snapshotOf(db, n.id));
+	const branch = path(nodes(db), nodeId);
+	if (!branch.length) return [];
+	const p = parsedOf(db, branch[0].campaign);
+	const slim = branch.map((n) => slimOf(db, p, n.id));
+	const snaps = slim.map((c) => c.snap);
+	for (const key of NEWEST_ONLY) {
+		const i = slim.findLastIndex((c) => c.has.includes(key));
+		if (i >= 0) snaps[i] = fullOf(db, p, branch[i].id);
+	}
+	return snaps;
 }
 
 /**

@@ -4,9 +4,11 @@
 // and macOS, Python. Linux uses the system's python3; a Mac has none recent enough (only Apple's
 // 3.9 with the Command Line Tools). Runtimes are pinned and checked against their published
 // SHA-256 (nodejs.org SHASUMS256.txt, python.org's release API, python-build-standalone's
-// GitHub release assets).
+// GitHub release assets). The Homebrew formula (scripts/brewFormula.mjs) installs the macOS zips;
+// the `noarch` zip has no runtimes, for package managers that bring their own (MacPorts,
+// scripts/macportsPortfile.mjs).
 //
-//   node scripts/package.mjs [--os windows|linux|macos] [--extraction <repo>]   → dist/*.zip
+//   node scripts/package.mjs [--os windows|linux|macos|noarch] [--extraction <repo>]   → dist/*.zip
 //
 // A release build (clean `main`, or a `v<version>-rc.<n>` / `-beta.<n>` tag, see RELEASE.md)
 // refuses an extractor that is not on the pinned tag.
@@ -29,20 +31,20 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decoratedVersion } from './version.mjs';
 
-const NODE = '26.13.1';
+const NODE = '26.14.0';
 const NODE_SHA256 = {
-	'windows-x64': 'e2edda75bfb089654705cf65a13b58933bfd5f57148e8ebda916f58a2474f1f7', // win-x64.zip
-	'linux-x64': '5c063e46bab0fbc1c17cc445d7ff129cbdcd0471be6ed83b6ab864f8143bc864', // linux-x64.tar.xz
-	'macos-arm64': 'af6202f5370a3a5209e85dc543758dfd9f44c8726626a236730cd603a67a8559', // darwin-arm64.tar.xz
-	'macos-x64': '2693310b2820f9350d29524f21344e1c623875bab773457d55b2aceb9670716f' // darwin-x64.tar.xz
+	'windows-x64': '3a86e25cddbf8d669289f91130c59ba6b0d4a0f4726a5a1d85f26ea50806920c', // win-x64.zip
+	'linux-x64': '9d71dc178e15eb59247e7acfc863b1ad501d0c8feffbec81ff775d43cfb0e8f1', // linux-x64.tar.xz
+	'macos-arm64': '57b68150e469154b550b3c7cc37311c53daeeb8517641d601e40c53e4c8ce26a', // darwin-arm64.tar.xz
+	'macos-x64': '01aaf60d9c3b1c31f455775aa9d5412505b1de6298e50ce1d5d9adb3f2076b1a' // darwin-x64.tar.xz
 };
 const PYTHON = '3.14.10';
 const PYTHON_SHA256 = '90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159'; // embed-amd64.zip
 // macOS: python-build-standalone's relocatable CPython, the same version as Windows'
-const PBS_RELEASE = '20261110';
+const PBS_RELEASE = '20261201';
 const PBS_SHA256 = {
-	'macos-arm64': 'f15ec3d15460dd66c2eb88639b152cd9040e7d1ece11e38bf89e8f53f0171e02', // aarch64-apple-darwin
-	'macos-x64': '85f8e54798e8e6aa58d2253f013d815c5616343cc0d15cbea882fca78bdfeae2' // x86_64-apple-darwin
+	'macos-arm64': '3106ec6408d5b9ebbb759ca09a1206e5191223d571af57de5fb34fe8c30fa703', // aarch64-apple-darwin
+	'macos-x64': '644e71fbc22f61118444e0efaa3a20ef1d427c4ebe345916acded7f02f44d8ad' // x86_64-apple-darwin
 };
 const PBS_ARCH = { 'macos-arm64': 'aarch64', 'macos-x64': 'x86_64' };
 /** packages whose code ends up in the build; their licences (and their dependencies') ship along */
@@ -60,8 +62,10 @@ const version = decoratedVersion();
 // a release or a prerelease (`-rc.<n>`, `-beta.<n>`): each bundles exactly the pinned extractor
 const release = /^\d+\.\d+\.\d+(-(rc|beta)\.\d+)?$/.test(version);
 /** `--os macos` builds both Mac architectures */
-const TARGETS = ['windows-x64', 'linux-x64', 'macos-arm64', 'macos-x64'];
-const targets = arg('os') ? TARGETS.filter((t) => t.startsWith(`${arg('os')}-`)) : TARGETS;
+const TARGETS = ['windows-x64', 'linux-x64', 'macos-arm64', 'macos-x64', 'noarch'];
+const targets = arg('os')
+	? TARGETS.filter((t) => t === arg('os') || t.startsWith(`${arg('os')}-`))
+	: TARGETS;
 if (!targets.length) throw new Error(`unknown --os ${arg('os')}`);
 const extraction = resolve(root, arg('extraction') ?? '../stellaris-data-extraction');
 const cache = join(root, '.cache');
@@ -119,7 +123,7 @@ function notices() {
 	return [...seen.values()].sort().join(`\n\n${'='.repeat(78)}\n\n`);
 }
 
-function stageCommon(dir, extractorRef) {
+function stageCommon(dir, extractorRef, bundled) {
 	mkdirSync(join(dir, 'app', 'node_modules'), { recursive: true });
 	cpSync(join(root, 'build'), join(dir, 'app'), { recursive: true });
 	cpSync(
@@ -158,11 +162,11 @@ function stageCommon(dir, extractorRef) {
 	cpSync(join(root, 'LICENSE'), join(dir, 'LICENSE'));
 	writeFileSync(
 		join(dir, 'THIRD-PARTY-NOTICES.txt'),
-		`Bundled with the Stellaris Empire Dashboard.\nNode.js: node/LICENSE. The extractor: extractor/LICENSE.\n\n${notices()}\n`
+		`Bundled with the Stellaris Empire Dashboard.\n${bundled ? 'Node.js: node/LICENSE. ' : ''}The extractor: extractor/LICENSE.\n\n${notices()}\n`
 	);
 	writeFileSync(
 		join(dir, 'VERSIONS.txt'),
-		`dashboard ${version}\nextractor ${extractorRef}\nnode ${NODE}\n`
+		`dashboard ${version}\nextractor ${extractorRef}\n${bundled ? `node ${NODE}\n` : ''}`
 	);
 }
 
@@ -276,10 +280,10 @@ for (const target of targets) {
 	rmSync(stage, { recursive: true, force: true });
 	const dir = join(stage, name);
 	mkdirSync(dir, { recursive: true });
-	stageCommon(dir, extractorRef);
+	stageCommon(dir, extractorRef, target !== 'noarch');
 	if (target === 'windows-x64') await stageWindows(dir);
 	else if (target === 'linux-x64') await stageLinux(dir);
-	else await stageMac(dir, target);
+	else if (target !== 'noarch') await stageMac(dir, target);
 	const zip = join(dist, `${name}-${target}.zip`);
 	rmSync(zip, { force: true });
 	// -y: symlinks as symlinks (macOS's python3 → python3.14), not as copies

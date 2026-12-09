@@ -7,6 +7,7 @@ import {
 	effectText,
 	condHead,
 	condNote,
+	conditionVariables,
 	effectRef,
 	effectTitle,
 	otherwiseNothing,
@@ -753,5 +754,50 @@ describe('species choices', () => {
 			{ title: 'Alien Box Opened', ids: ['distar.3050', 'distar.3055'] },
 			{ title: 'Genetic Entertainment', ids: ['bio.3220'] }
 		]);
+	});
+});
+
+describe('variables a condition tests', () => {
+	// federations3.2014's first branch as the data DB holds it (`d` only: the coordinator's)
+	const cloud: Trigger = {
+		op: 'and',
+		args: [
+			{ leaf: 'check_variable.which', value: 'discloud_fixed' },
+			{ leaf: 'check_variable.value', cmp: '>=', value: 'discloud_team' }
+		]
+	};
+	const tree: OutcomeNode[] = [
+		{ t: 'if', b: [[], []], else: true, d: [cloud, null], c: [null, null] }
+	];
+
+	it('collects the names from every condition of the trees', () => {
+		expect(conditionVariables([tree])).toEqual(['discloud_fixed', 'discloud_team']);
+	});
+
+	it('shows what the save holds beside a condition on another empire', () => {
+		const f: Facts = {
+			...us,
+			variables: {},
+			heldVariables: [
+				{ name: 'discloud_fixed', value: 2, owner: 'Mishar Pact' },
+				{ name: 'discloud_team', value: 4, owner: 'Mishar Pact' }
+			]
+		};
+		const h = condHead(null, cloud, f)!;
+		expect(h.why).toBe('variable discloud_fixed >= discloud_team');
+		expect(condNote(h).note).toBe(
+			' (not your empire’s; in the save, Mishar Pact’s: discloud_fixed 2, discloud_team 4)'
+		);
+	});
+
+	it('shows ours, a missing one 0, when no one else holds it', () => {
+		const h = condHead(cloud, null, {
+			...us,
+			variables: { discloud_fixed: 1 },
+			heldVariables: []
+		})!;
+		expect(condNote(h).note).toBe(
+			' (holds now; in the save, yours: discloud_fixed 1, discloud_team 0)'
+		);
 	});
 });

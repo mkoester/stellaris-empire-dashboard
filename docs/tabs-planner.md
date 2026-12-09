@@ -70,7 +70,18 @@ map's Wanderlust line underlines them; the map's right-click offers an arkship v
 for a target not yet counted whose category is not done (an unvisited one only with the spoiler).
 The chain does not end at the fourth category: the perk's second modifier comes at four done (a
 category with no targets in the galaxy counts as done), and every category keeps paying out until
-all eight end it (`complete_nomad_exploration_effect`).
+all eight end it (`complete_nomad_exploration_effect`). A completed category clears its systems'
+visit flags (`docs/save-format.md`), so the map takes the visits from every save of the branch
+(`withPastVisits()`, first count kept), and a target not counted in a category that has its count
+(`filled()`) is drawn dimmer as "not needed"; an arkship-visit goal for one is done (the user's
+ask 2026-12-09: skip what Galactic Landmarks 29 / 20 no longer needs). Entering one still pays
+unity. A counted target whose flag is gone from the newest save (`cleared`, `paysAgain()`) is open
+again, drawn dimmer as "pays unity again": nomads.4720 tests only the flag, so the next arkship
+there counts it a second time and pays six months of unity income again (the user's ask
+2026-12-09; roamingcybergang: 11 systems counted twice by 2283.07, Fijjon 2268 and 2283). That is
+a game bug, reported 2026-12-09 (`../docs/forum-bug-report-wanderlust.md`): after each game update,
+check nomads.4720's trigger and the missions' `on_success`; once fixed, `paysAgain()` and the
+"pays unity again" state go.
 **Popups** (`explanations()`): the game data's for techs, traditions, perks, buildings and
 civics; a Wanderlust category its reward, the static modifier `<category>_modifier` (4.5.3
 `missions/01_missions_nomads.txt`); focus cards built here (`focuscard:`: requirement, progress

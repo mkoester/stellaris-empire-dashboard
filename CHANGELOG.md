@@ -4,6 +4,136 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.5] - 2026-12-09
+
+### Added
+
+- Map, Wanderlust: a target the arkship counted before its category was completed is open again,
+  in a dimmer green, "pays unity again". Completing a category clears its systems' visits, so
+  the next arkship there counts the system again and pays six months of unity income a second
+  time. The layer's count says how many. A target marked "not needed" also says that entering
+  it still pays unity.
+- Shroud, laid out as the game's circle: the four major patrons first, two a row, clockwise from
+  the north, then the minor ones; the compass and the standing chart beside the history. The
+  compass can draw our path through the Shroud, save by save (a checkbox, off by default). With
+  the hints switched on, a pact calling's task names on hover whom a first pact would count with,
+  who of them would sign now (≈) and what the others lack (trust, an embassy, a better acceptance),
+  as the pacts tab judges it; empires that never sign it are left out.
+  The tab moved from Society Management (F3) to Contacts (F10) in the menu, where the game has it.
+- Shroud: a history of what changed from one save to the next — delves, new contacts, callings
+  started, tiers done and completed (with the base reward), deeds rotated, the preferred patron —
+  and a chart of each patron's standing over time. Each calling and deed says what the game
+  counts for it ("Establish a Research Agreement.", "Claim a System."), and on hover how far a
+  deed moves you and towards whom; accords and the covenant say what they do, an active accord
+  also its Zro cost and cooldown. Two new switches in ⚙: a spoiler for whom a pact calling would
+  still count with (only a first pact with an empire counts; your federation's own pacts, and
+  empires that sign none, such as purifiers, are left out), and a cheat for every patron, not only
+  those you have contact with. The tab also says where the game shows the Shroud (Contacts, F10).
+  Needs the extractor 0.1.33 for the texts.
+- Map, Wanderlust: a target the arkship has not counted yet, in a category that already has its
+  count, is drawn in a dimmer green and says "not needed": a visit past the count gains nothing.
+  The layer's count says how many.
+- **Pdx-Unlimiter**: if it keeps a copy of your saves, pick its folder on `/setup` (it offers the
+  usual places) and the dashboard reads them into each campaign's history — the months the game's
+  five rotating autosaves no longer hold. They are read after the dashboard opens, one at a time,
+  so a long campaign never delays a start; the page says how far it is. Saves the dashboard already
+  read are recognised without reading them again, and a Pdx-Unlimiter campaign joins the campaign
+  it belongs to. Each save adds up to ~2 MB to the dashboard's database late in a game.
+- Outcomes: a condition on an event chain's counter now reads "variable discloud_fixed >=
+  discloud_team" and shows the values the save holds — yours, or a federation partner's (the
+  Dismembered Cloud's coordinator: "in the save, Misharan Pact’s: discloud_fixed 2,
+  discloud_team 4"). A counter of your own empire also decides the option or branch it gates.
+- Frontier dig sites: with the dig-site spoilers on, The Last Thought carries a ⚠ — entering its
+  system angers the three hive fallen empires.
+- Pacts: for a nomadic empire, each research agreement offer shows the dig sites in that
+  empire's space it would let us excavate (a research partner's space is open to nomads), and
+  with Frontier Archaeology the ones it would let us dig without upsetting the owner. The frontier
+  tab's dig sites link to that offer.
+- `/setup` can turn off opening the browser when the dashboard starts (a player's wish), for
+  example when it starts with the computer; `--no-browser` does the same for one start. While the
+  folders are not set yet, it still opens, at `/setup`.
+- A **Stop** button in ⚙ Settings and on the setup page ends the dashboard, from the computer it
+  runs on only. Starting the dashboard while it already runs now opens the running one in the
+  browser instead of starting a second.
+- **Homebrew** on macOS (Apple silicon and Intel): `brew install mkoester/tap/stellaris-empire-dashboard`
+  installs it — with Homebrew's own Node and Python on Apple silicon with macOS 15 or newer, with
+  the macOS download's own elsewhere, so nothing is compiled — and `brew upgrade` updates it.
+- **Windows installer** (`…-windows-x64-setup.exe`) with a Start-menu entry and an uninstaller,
+  for your user only (no administrator rights), also on **winget**:
+  `winget install mkoester.StellarisEmpireDashboard`.
+- **MacPorts**: a port that runs with MacPorts' own Node and Python, for macOS on Apple silicon and
+  Intel (submitted to MacPorts after this release). Installed that way,
+  the "newer version available" notice leads to ⚙ Updates, which names the update command.
+- **Flatpak** on Linux: the release's `…-linux-x86_64.flatpak` (`flatpak install --user <file>`)
+  adds a menu entry. It shares its history with a zip install. A Steam library on another drive
+  needs one `flatpak override`, which the setup page names.
+
+### Changed
+
+- Bundles the extractor 0.2.0, built for the public Stellaris 4.6.2.
+- Contracts: Deep Scan and Stellar Ignition, the only contracts that need a certain arkship,
+  carry a mark — green when one of your arkships can take them (named on hover), amber when none
+  can (a science arkship of tier 2+ or one with a Sensor Array or System Scanner; one with the
+  Stellar Igniter). Nearest ship now names only an arkship that can, and the modules are checked
+  per arkship instead of named as "not checked".
+- Pages open several times faster in a long campaign: each page read the campaign's whole history
+  from the database again, several times, and late-game saves are large (in a 4.6 campaign at
+  2264, 940 saves, 2 MB each: about 7 s per page). The history is now kept in memory: most pages
+  take under a second, the overview, expansion, map and systems pages about two. It takes about
+  half a gigabyte of memory in such a campaign.
+- Every save to read — new since the last run, or one an older release read — is read before the
+  dashboard opens, every campaign's, with the progress in its window ("read 20/56 saves") and on a
+  page that reloads itself until the dashboard is ready; a new
+  release that reads saves again therefore takes a while to open (56 late-game saves: 1.5
+  minutes). Pages no longer slow down while other campaigns are read in the background, and
+  afterwards each new save is read on its own. The "parallel campaigns" setting is gone; the
+  parallel workers also read a campaign again when its mods or their order change in the launcher. Starting it again meanwhile (a menu entry shows no
+  window) opens that page instead of starting a second dashboard.
+- Starting a game or editing a playset in the launcher no longer reloads every open page and reads
+  every mod's texts again: only a mod that was updated, added or removed, or a campaign whose mods
+  or load order changed, is acted on, and the log names what changed.
+- Frontier dig sites: "Frontier Archaeology" and "not revealed to us yet" (was "not shown to us")
+  explain themselves on hover, and the link to a research agreement offer says where it goes
+  ("→ their offer on Pacts", or "→ Pacts" with the spoiler switch it needs named).
+- Frontier: the dig sites list hides excavated sites; "also excavated ones" shows them again
+  (remembered in the browser).
+- A release for an older game version opens the history a newer release wrote, instead of refusing
+  it, as long as nothing in between rules that out. This holds from this release on.
+- Bundles Node 26.14.0, and on macOS python-build-standalone 20261201 (OpenSSL 3.5.10).
+
+### Fixed
+
+- Tech: federation members count as research partners where the federation holds research
+  agreements for them (a Research Cooperative, or another type under its research pact law). In
+  a Research Cooperative, a tech another member has shows the federation's research sharing
+  (25 % plus 5 % per level perk) instead of the agreement's 25 %: since 4.6.2 the game applies
+  the highest bonus on offer for each tech. Before,
+  only a signed research agreement showed, so a federation member's techs had no bonus at all.
+- Pacts: the advice no longer offers a research agreement with a subject — the game wants the
+  recipient independent ("Recipient must be independent"), as for a commercial pact.
+- Modifier values show as a percentage exactly where the game does (its `percentage` flag for
+  the modifiers scripts define; the key pattern only for the engine's own): 29 were shown wrong,
+  and Trust Growth now reads +50 %, not +0.5. Needs the extractor 0.1.33.
+- Frontier: a list ticked open with "also no longer in the save" no longer runs into the panels
+  to its right; it scrolls sideways within its column.
+- Wanderlust: once a category was complete, its systems' arkship visits showed as not yet made
+  on the map, and a planner goal to visit one stayed open — completing a category clears the
+  game's own marks of them. The map now keeps each visit from the campaign's earlier saves, at
+  its date, and a planner visit to a category that has its count is done ("not needed").
+- Special projects you finished could stay open on the frontier tab and the map for the rest of
+  the game: the save keeps some of them listed, marked completed (the Ancient Cybrex Base, Pure,
+  Dry Landscaping). They now count as done. Saves still on disk are read again.
+- Colonies on game 4.6: every district's zones and buildings were missing (the save links them
+  through zone slots since 4.6.0), so building lists, free slots and the planet layout came out
+  empty. Saves already read are read again.
+- Switching between this release and one for an older game (after rolling the game back) no longer
+  mixes up which saves need reading again, and the older release keeps the newer one's readings.
+  The first start re-reads the saves on disk once.
+
+- Logging out or shutting down while the dashboard runs no longer cuts its stop short: the second
+  signal a logout sends ended it at once, before it had closed its history. Only a second Ctrl+C
+  still does that.
+
 ## [0.2.4] - 2026-11-29
 
 ### Added

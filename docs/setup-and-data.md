@@ -4,7 +4,14 @@ Configuration, folder discovery for `/setup`, the extraction at start and mods i
 
 **Configuration** (`server/config.ts`): environment variables win, then `config.json` in the app
 data folder (`%APPDATA%\stellaris-empire-dashboard`, `$XDG_DATA_HOME/stellaris-empire-dashboard`),
-which `/setup` writes: `{ gameDir, userDir, saveDir?, gameLog?, parallelWorkers?, parallelCampaigns? }` (`gameLog` defaults to `<userDir>/logs/game.log`; the two reading settings 1–8, default 2, an invalid one is warned about and replaced by the default). **One `config.json` per machine:** the app data folder ignores `DASHBOARD_DB`, so every `sdash` mode (develop, `--beta`, `--feature`, each `--db-dir`) and the released zip share its reading settings; the start logs the values in use and where to change them. The save folder is `saveDir`, else `<userDir>/save games`;
+which `/setup` writes: `{ gameDir, userDir, saveDir?, gameLog?, pdxuDir?, parallelWorkers?, openBrowser? }` (`gameLog` defaults to `<userDir>/logs/game.log`; `pdxuDir`: Pdx-Unlimiter's saves, below; `parallelWorkers` 1–8, default 2, an invalid one is warned about and replaced by the default — 0.2.4's `parallelCampaigns` is ignored; `openBrowser` false: the packaged launcher opens no browser, except while `/setup` is needed). **One `config.json` per machine:** the app data folder ignores `DASHBOARD_DB`, so every `sdash` mode (develop, `--beta`, `--feature`, each `--db-dir`) and the released zip share its reading settings; the start logs the values in use and where to change them. The save folder is `saveDir`, else `<userDir>/save games`;
+**Pdx-Unlimiter** (`pdxuDir`, dev `PDXU_SAVE_DIR`, `sdash --pdxu-dir`) keeps a copy of every save
+it imports, `<its data folder>/savegames/stellaris/<campaign uuid>/<entry uuid>/savegame.sav` with a
+`campaign.json` per campaign (pdx_unlimiter `SavegameStorage.java`). `/setup` offers the default
+folders where they hold a campaign (`pdxuDirGuesses`: the old `~/.pdx-unlimiter` or `~\Pdx-Unlimiter`,
+else `~/.local/share`, `~/Library/Application Support` or Documents — not `$XDG_DATA_HOME`); its
+settings can move the storage, then the player types it. Like `game.log`, a dev run with
+`STELLARIS_SAVE_DIR` never reads `config.json`'s, only `PDXU_SAVE_DIR`. How it is read: `docs/database.md`.
 **the user folder is `userDir` itself, never the saves' parent** (`Paths.userDir`: mods, the launcher's
 DB, `dlc_load.json`; a dev run with `STELLARIS_SAVE_DIR` takes the saves' parent). **Steam Cloud**
 keeps a cloud save in `<Steam>/userdata/<account>/281990/remote/save games` and nothing else there: a
@@ -89,8 +96,11 @@ DB stamp (`readerOf()`: `READER:mtime:size` of its file, the format of before, s
 DB re-reads nothing), so a campaign whose data changes is read again (`Watcher.reread()`).
 **Changes are followed while running**: a new save naming other mods, or the launcher's files
 (`dlc_load.json`, `launcher-v2.sqlite` and its WAL, polled every 5 s, `watchLauncher()`) — a
-playset edited, a game started — resolve each campaign's mods again, re-read descriptors (mod
-updates), and extract and re-read where they changed. **Extraction goes through the extractor's
+playset edited, a game started — re-read descriptors and resolve each campaign's mods again, and act
+only on a change (since 0.2.5; before, every launcher write re-read every mod's texts and reloaded
+every page): a mod updated, added or removed (`modChanges()`, logged `launcher: mods changed: …`)
+drops the mod texts and reloads pages; a campaign whose mods or order changed is extracted and read
+again. A local mod's texts edited in place change no descriptor: restart the dashboard to see them. **Extraction goes through the extractor's
 parse cache** (`--cache <app dir>/data/parse-cache`, `parseCacheDir()`, extractor v0.1.14), which
 parses only files it has not seen: 45 mods 10 s, the game alone 6 s (2026-11-09). A failed modded
 run (a broken mod file, a player's extractor from before `--mod`) falls back to the game's own data,

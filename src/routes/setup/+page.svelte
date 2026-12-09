@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { gameNote, isBeta } from '#lib/gameNote.ts';
 	import GameNoteLine from '#lib/GameNoteLine.svelte';
+	import StopButton from '#lib/StopButton.svelte';
 
 	let { data, form } = $props();
 
@@ -18,12 +19,14 @@
 	// the saves: empty = the user folder's `save games`; else Steam Cloud's or a typed folder
 	const initialSaves = () => form?.saveDir ?? data.config.saveDir ?? '';
 	let saveDir = $state(initialSaves());
+	// Pdx-Unlimiter's saves: empty = none
+	const initialArchive = () => form?.pdxuDir ?? data.config.pdxuDir ?? '';
+	let pdxuDir = $state(initialArchive());
 	const initialParallelWorkers = () =>
 		String(form?.parallelWorkers ?? data.config.parallelWorkers ?? 2);
-	const initialParallelCampaigns = () =>
-		String(form?.parallelCampaigns ?? data.config.parallelCampaigns ?? 2);
 	let parallelWorkers = $state(initialParallelWorkers());
-	let parallelCampaigns = $state(initialParallelCampaigns());
+	const initialOpenBrowser = () => form?.openBrowser ?? data.config.openBrowser ?? true;
+	let openBrowser = $state(initialOpenBrowser());
 	let busy = $state(false);
 	// the picked install's version or Steam beta, when the release was not built for it: warned
 	// before the start, not only after it
@@ -149,14 +152,37 @@
 				<input class={field} name="saveDir" bind:value={saveDir} />
 			</label>
 			{#if form?.errors?.saveDir}<p class="text-red-600">{form.errors.saveDir}</p>{/if}
+
+			<h3 class="mt-2 font-semibold">Pdx-Unlimiter (optional)</h3>
+			<p class="text-gray-500">
+				If Pdx-Unlimiter keeps a copy of your saves, the dashboard reads them into each campaign's
+				history: the months the game's own five autosaves no longer hold. It reads them after it
+				opens, one at a time — a long campaign can take a while, and each save adds to the
+				dashboard's database (up to ~2 MB a save late in a game).
+			</p>
+			<button type="button" class={choice(pdxuDir === '')} onclick={() => (pdxuDir = '')}>
+				<span>none</span>
+			</button>
+			{#each data.found.archives as a (a.dir)}
+				<button type="button" class={choice(a.dir === pdxuDir)} onclick={() => (pdxuDir = a.dir)}>
+					<span class="font-mono">{a.dir}</span>
+					<span class="text-gray-500">{a.source} · {a.campaigns} campaigns</span>
+				</button>
+			{/each}
+			<label class="flex flex-col gap-1">
+				<span>folder (Pdx-Unlimiter's <code>savegames/stellaris</code>; empty: none)</span>
+				<input class={field} name="pdxuDir" bind:value={pdxuDir} />
+			</label>
+			{#if form?.errors?.pdxuDir}<p class="text-red-600">{form.errors.pdxuDir}</p>{/if}
 		</section>
 
 		<section class="flex flex-col gap-3">
 			<h2 class="text-xl font-semibold">Save reading performance</h2>
 			<p class="text-gray-500">
-				Parallel reading can shorten the initial history backfill, but uses more memory and CPU and
-				can make Stellaris or other apps less responsive. More workers use more memory; more
-				campaigns let more histories make progress together. Database writes remain serialized.
+				At each start the dashboard reads every save that is new since the last run, or that an
+				older version read, before it opens. Parallel reading shortens that, but uses more memory
+				and CPU and can make Stellaris or other apps less responsive meanwhile. It also shortens
+				reading a campaign again when its mods or their order change in the launcher.
 			</p>
 			<div class="grid gap-3 sm:grid-cols-2">
 				<label class="flex flex-col gap-1">
@@ -171,24 +197,9 @@
 						required
 					/>
 				</label>
-				<label class="flex flex-col gap-1">
-					<span>Parallel campaigns (1–8)</span>
-					<input
-						class={field}
-						type="number"
-						min="1"
-						max="8"
-						name="parallelCampaigns"
-						bind:value={parallelCampaigns}
-						required
-					/>
-				</label>
 			</div>
 			{#if form?.errors?.parallelWorkers}<p class="text-red-600">
 					{form.errors.parallelWorkers}
-				</p>{/if}
-			{#if form?.errors?.parallelCampaigns}<p class="text-red-600">
-					{form.errors.parallelCampaigns}
 				</p>{/if}
 			<p class="text-gray-500">
 				System: {data.resources.physicalCores ? `${data.resources.physicalCores} cores, ` : ''}{data
@@ -214,6 +225,18 @@
 			</p>
 		</section>
 
+		<section class="flex flex-col gap-2">
+			<h2 class="text-xl font-semibold">Start</h2>
+			<label class="flex items-center gap-2">
+				<input type="checkbox" name="openBrowser" bind:checked={openBrowser} />
+				<span>Open the dashboard in the browser when it starts</span>
+			</label>
+			<p class="text-gray-500">
+				Off: it starts without a browser window; open it from its start message or a bookmark.
+				Applies from the next start. Starting it again while it runs always opens it.
+			</p>
+		</section>
+
 		<div class="flex items-center gap-3">
 			<button
 				class="rounded bg-blue-600 px-4 py-2 font-semibold text-white disabled:opacity-50"
@@ -228,4 +251,5 @@
 			{/if}
 		</div>
 	</form>
+	{#if data.stoppable}<section class="mt-6"><StopButton /></section>{/if}
 </div>

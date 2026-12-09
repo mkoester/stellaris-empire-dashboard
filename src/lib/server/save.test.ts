@@ -5,6 +5,7 @@ import { loadGameData } from './gamedata.ts';
 import { flagDate } from './save/values.ts';
 import {
 	arkships,
+	conditionVariablesOf,
 	capitalSystem,
 	ethics,
 	list,
@@ -142,6 +143,7 @@ const raw: RawSave = {
 		'0': { type: 'zone_default', buildings: [0, 2] },
 		'1': { type: 'zone_research_unity' }
 	},
+	zoneSlots: {},
 	buildings: {
 		'0': { type: 'building_capital', position: 0 },
 		'2': { type: 'building_holo_theatres' }
@@ -2224,6 +2226,32 @@ describe('milestone fields', () => {
 		]);
 	});
 
+	it("reads a 4.6 district's zones through its zone slots", () => {
+		// 4.6.2, the Roaming Cybergang's arkship at 2259.05.27 (shortened): an empty slot's zone
+		// is 4294967295
+		const raw = {
+			districtsDb: { '0': { type: 'district_ark_city', level: 9, zone_slots: [0, 1, 2] } },
+			zoneSlots: {
+				'0': { zone_slot: 'slot_city_government', zone: 0 },
+				'1': { zone_slot: 'slot_ark_city_01', zone: 1 },
+				'2': { zone_slot: 'slot_ark_city_02', zone: 4294967295 }
+			},
+			zones: {
+				'0': { type: 'zone_default', buildings: [825, 1044] },
+				'1': { type: 'zone_ark_research_unity', buildings: [866] }
+			},
+			buildings: {
+				'825': { type: 'building_capital', position: 0 },
+				'1044': { type: 'building_energy_nexus', position: 1 },
+				'866': { type: 'building_research_lab_1', position: 0 }
+			}
+		};
+		expect(colonyDistricts(raw, [0]).districtList[0].zones).toEqual([
+			{ type: 'zone_default', buildings: ['building_capital', 'building_energy_nexus'] },
+			{ type: 'zone_ark_research_unity', buildings: ['building_research_lab_1'] }
+		]);
+	});
+
 	it("reads our pops' ethics as the save's lists; a gestalt has none", () => {
 		// 4.5.2, the United Nations of Earth at 2202.08.01 (shortened: 17 slots in the save)
 		const country = {
@@ -2691,14 +2719,17 @@ describe('wanderlust', () => {
 			systems: {
 				'1': {
 					name: { key: 'Sol' },
-					// 2205.02.11: 5 years and 40 days after 2200.01.01, 24 hours a day
+					// 2205.02.11: 5 years and 40 days after 2200.01.01, 24 hours a day. The spelling is
+					// roamingcybergang 2271.11.01's (4.6.2 beta): `flag@<country>` saved as `flag<id>`
 					flags: {
 						galactic_landmark_system: 62808000,
-						'visited_by_nomad@0': 62808000 + 1840 * 24,
-						'visited_by_nomad@3': 62808000 // another nomad's visit
+						visited_by_nomad0: 62808000 + 1840 * 24,
+						visited_by_nomad3: 62808000 // another nomad's visit
 					}
 				},
-				'2': { name: { key: 'Elsewhere' }, flags: { 'visited_by_nomad@3': 62808000 } }
+				'2': { name: { key: 'Elsewhere' }, flags: { visited_by_nomad3: 62808000 } },
+				// country 10's visit: its flag starts with ours, and is not ours
+				'3': { name: { key: 'Farther' }, flags: { visited_by_nomad10: 62808000 } }
 			}
 		} as unknown as RawSave);
 		expect(w).toEqual({
@@ -2859,5 +2890,48 @@ describe('contracts', () => {
 		expect(contracts({ countryId: 1, missions, countryBlocks, contractIds: undefined })).toEqual(
 			[]
 		);
+	});
+});
+
+describe('conditionVariablesOf', () => {
+	// roamingcybergang 2259.08.11: federation 1's `members`, and the Mishar Pact (5), coordinator of
+	// the Dismembered Cloud, with its counters from `country.5.variables`
+	const raw = {
+		countryId: 0,
+		country: { variables: { cyber_individualist_society: 2, num_lcluster_clues: 5, other: 1 } },
+		countryBlocks: {
+			'5': {
+				name: { key: 'Mishar Pact' },
+				variables: {
+					contract_completed: 3,
+					discloud_failed: 0,
+					discloud_fixed: 2,
+					discloud_progress: 2,
+					discloud_team: 4
+				}
+			},
+			'7': { name: { key: 'Elsewhere' }, variables: { discloud_team: 9 } }
+		},
+		federations: { '1': { members: [0, 16777241, 5, 16777231] } }
+	} as unknown as RawSave;
+
+	it('keeps the tested variables of ours and of our federation members, by name', () => {
+		expect(
+			conditionVariablesOf(raw, [
+				'cyber_individualist_society',
+				'num_lcluster_clues',
+				'discloud_fixed',
+				'discloud_team'
+			])
+		).toEqual([
+			{ name: 'cyber_individualist_society', value: 2, scope: 'us' },
+			{ name: 'num_lcluster_clues', value: 5, scope: 'us' },
+			{ name: 'discloud_fixed', value: 2, scope: 'member', owner: 'Mishar Pact' },
+			{ name: 'discloud_team', value: 4, scope: 'member', owner: 'Mishar Pact' }
+		]);
+	});
+
+	it('reads no other empire outside a federation', () => {
+		expect(conditionVariablesOf({ ...raw, federations: {} }, ['discloud_team'])).toEqual([]);
 	});
 });

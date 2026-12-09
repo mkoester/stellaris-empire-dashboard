@@ -112,13 +112,57 @@ export function empireSources(
  * speed bonuses, as the game's tooltip lists it ("Baanthurian Research Agreement: +25.00%",
  * throwaway Theian Preservers 2200.07: +51 % = 26 + 25, progress ×1.510). Once per tech, however
  * many partners have it (seen in game: two partners, still ×1.51). From `AiIntel.techsWeLack`: the game shows the bonus.
+ *
+ * Federation members count as research partners only while the federation's `research_agreement`
+ * setting is on (`settings.researchAgreement`; no `research_agreement=yes` in either relation): a
+ * Research Cooperative's level-1 perk sets it, other types only through the law
+ * `research_pact_yes`. Only the Research Cooperative adds Federation Research Sharing on a tech a
+ * member has: its perks' `federation_research_sharing_mult`, 25 % at level 1 plus 5 % for each
+ * `research_share_*` level. Since 4.6.2 each tech takes the highest bonus on offer (patch notes:
+ * "Research Agreements now apply the highest research speed bonus available for each
+ * technology"; before, the federation's hid an outside partner's), so a line carries the larger.
  */
-export function agreementLines(s: Snapshot): Line[] {
-	const partners = (s.relations ?? []).filter((r) => r.agreements.includes('research_agreement'));
+export function agreementLines(s: Snapshot, data?: Pick<GameData, 'federations'>): Line[] {
+	const f = s.federation;
+	const members = new Set((f?.members ?? []).filter((id) => id !== s.countryId));
+	const sharing = (f?.perks ?? [])
+		.flatMap((p) => data?.federations.perks[p]?.modifiers ?? [])
+		.filter((m) => m.key === 'federation_research_sharing_mult')
+		.reduce((n, m) => n + m.value, 0);
+	const viaFederation = f?.settings?.researchAgreement ? members : new Set<number>();
+	const partners = [
+		...(s.relations ?? []).filter((r) => r.agreements.includes('research_agreement')),
+		...[...viaFederation]
+			.filter(
+				(id) =>
+					!(s.relations ?? []).some(
+						(r) => r.countryId === id && r.agreements.includes('research_agreement')
+					)
+			)
+			.map((id) => ({
+				countryId: id,
+				name: (s.relations ?? []).find((r) => r.countryId === id)?.name ?? 'unknown empire'
+			}))
+	];
+	const has = (id: number, tech: string) =>
+		s.aiIntel?.find((a) => a.countryId === id)?.techsWeLack?.includes(tech) ?? false;
 	return (s.progress?.research ?? []).flatMap((r) => {
-		const by = partners.filter((p) =>
-			s.aiIntel?.find((a) => a.countryId === p.countryId)?.techsWeLack?.includes(r.tech)
-		);
+		const by = partners.filter((p) => has(p.countryId, r.tech));
+		const fed = sharing > 0 ? [...members].filter((id) => has(id, r.tech)) : [];
+		if (fed.length && sharing >= RESEARCH_AGREEMENT_SPEED) {
+			const names = fed.map(
+				(id) => (s.relations ?? []).find((x) => x.countryId === id)?.name ?? 'unknown empire'
+			);
+			return [
+				{
+					ref: `federation:${f!.id}`,
+					name: `Federation research sharing (${names.join(', ')})`,
+					pile: 'speed' as const,
+					scope: { kind: 'tech' as const, tech: r.tech },
+					value: sharing
+				}
+			];
+		}
 		return by.length
 			? [
 					{
@@ -140,7 +184,10 @@ export function researchBonuses(
 ) {
 	const s = snaps.findLast((x) => x.progress !== null);
 	if (!s) return null;
-	const lines: Line[] = [...researchLines(empireSources(s, data, explain)), ...agreementLines(s)];
+	const lines: Line[] = [
+		...researchLines(empireSources(s, data, explain)),
+		...agreementLines(s, data)
+	];
 	const speed = researchSpeed(snaps);
 	const settings = s.progress!.costSettings;
 	const sizeBase = data.defines.EMPIRE_SIZE_BASE ?? 100;

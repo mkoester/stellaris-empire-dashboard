@@ -88,7 +88,9 @@ pop_groups = { { pop_group amount } } }`; open positions = `max_workforce − wo
   (`-1` = unlimited, civilian). Every colony also carries empty placeholder jobs (servant, purge, …).
 - Districts (4.x): `colony.districts` → `districts.<id> = { type level zones }` — **`level` is the
   number built**; `zones.<id> = { type buildings }` (4294967295 = no zone); `buildings.<id> =
-{ type position }`. **District caps are computed** (`#lib/districtCaps.ts`, not in the save): per type
+{ type position }`. **From 4.6.0 a district has `zone_slots` instead of `zones`**: ids into
+  top-level `zone_slots.<id> = { zone_slot zone }`, whose `zone` is the zone id (4294967295 =
+  empty slot; 4.6.2 save 2259.05.27). Read as 4.5 until 2026-12-05: every 4.6 colony had no zones. **District caps are computed** (`#lib/districtCaps.ts`, not in the save): per type
   Σ `district_<type>_max_add` (× 1 + `_mult`) over deposits, planet modifiers and buildings; the
   limit is size + Σ `planet_max_districts_add` (blockers −1 or −2). **A blocker's hidden feature
   counts** (`deposit.<id>.swap_type`): Earth's deposits give farming 5 / generator 6 / mining 7,
@@ -162,8 +164,25 @@ happiness }`. **`happiness` is left out at 100 %**: every group of ours at 2201.
   landmarks → 17, all eight checked 2204.10.01), done `country.flags.<category>_completed`; a
   system's categories are star flags (`galactic_object.<id>.flags`: `galactic_landmark_system`, …
   and plain `enclave`) on every system from galaxy generation; a counted system
-  `visited_by_nomad@<country>` (spelling assumed, docs/open-checks.md 18). Flag values are game
-  hours (2200.01.01 = 62808000).
+  `visited_by_nomad<country id>` (the script's `@root.owner` is saved without the `@`: roamingcybergang
+  2271.11.01, 4.6.2 beta, 14 flags = the `_seen` counters' sum). Flag values are game
+  hours (2200.01.01 = 62808000). **Completing a category removes its systems' flags**
+  (`common/missions/missions/01_missions_nomads.txt`, `on_success`), and the counter keeps going
+  past the count on a re-visit (its ratio stops at 1): roamingcybergang, Galactic Landmarks done
+  between 2278.06 and 2280.08, 46 flags → 26, Saraklis' gone, `galactic_landmark_system_seen` 19 →
+  29 / 20 by 2282.05. Past visits come from the history (`withPastVisits`); one whose flag the
+  newest save lacks is `cleared`. A cleared system is counted, and pays unity, again on the next
+  arkship visit: 11 systems twice by 2283.07.01, Fijjon 2268.04.20 and 2283.03.11.
+- Chain variables (READER 91, `conditionVariablesOf()`): an event chain keeps its counters in
+  `country.<id>.variables`, often on one empire for a whole federation. The Dismembered Cloud's
+  coordinator holds `discloud_team` (members taking part), `discloud_progress` (projects done),
+  `discloud_fixed` (chose "Set it free") and `discloud_failed` (4.6.2 beta, roamingcybergang
+  2259.08.11: the Misharan Pact, 4 / 2 / 2 / 0). That `discloud_failed=0` was in the save: a
+  variable set to 0 by `set_variable` can stay, so a missing one says less than "0". The extractor's
+  outcome conditions name no scope for such a variable (`check_variable.which` / `.value`), so the
+  dashboard keeps the tested names (`GameData.conditionVariables`, 82 in 4.6.2) of ours and of our
+  federation's other members, and shows them beside the condition. Where a federation's own
+  variables (`federation = { check_variable … }`) sit in a save is not known: none seen.
 - Overview: `country.victory_rank|victory_score|economy_power|tech_power|military_power` (the score
   breakdown is not stored); fleets `fleet.<id>.military_power`, names `%SEQ%` + `fmt`/`num` → "1st
   Fleet"; active edicts `country.edicts = { { edict … } }` — the **edict fund (10 / 15) is not
@@ -537,6 +556,10 @@ modifier="celebrate_diversity" days=3535 } … } }` — `days` left, −1 = perm
   `static_modifier` tables (`modifier:<key>` popups, Empire modifiers panel). Some keys are no
   static modifier (`uncivic_parliamentary_system_isolationist`, 4.0.1) and show as the key.
 - Identity of a game state (`Snapshot.fingerprint`): `tick` + `random_count`, both top-level.
+  The top-level `tick` is no game tick: 0–6 in 4.6 saves (2026-12-06, 914 of roamingcybergang's
+  saves: `0:`, `2:`, `4:`, `6:`), so the identity rests on `random_count`, which sits near the end
+  of the gamestate (line 5.5 million of a 4.6.2 save at 2264; `tick` at line 83). Read without a
+  parse: `peekFingerprint` (`server/pdxu.ts`).
 - Planets: `moon_of` marks moons, `surveyed_by` the countries that surveyed them (one id or a
   list), `controller` the owner of the system it lies in.
 - Galaxy and the others (`server/world.ts`, 2207.03.10): `galactic_object.<id> = { coordinate
@@ -565,8 +588,10 @@ relation_current trust threat border_range pre_communications_name }` (`border_r
   Situations `situations.situations.<id> = { country
 type progress last_month_progress approach stage }`. Anomalies: `country.events.anomalies =
 { <planet ids> }`, category in `planets.planet.<id>.anomaly`. Special projects
-  `country.events.special_project = { id special_project carrier = { type=planet reference } }`,
-  no progress. Dig sites `archaeological_sites.sites.<id> = { location = { type=2 id=<planet> }
+  `country.events.special_project = { id special_project carrier = { type=planet reference } status }`,
+  no progress. **A finished project can stay listed** with `status=completed` (Roaming Cybergang
+  2277.10.02: Wenkwort's, done 2233, and the Cybrex base; READER 93 leaves those out, so they count
+  as gone); a running one says `in_progress`; the Old Gods project there had none. Dig sites `archaeological_sites.sites.<id> = { location = { type=2 id=<planet> }
 type index clues difficulty days_left excavator_fleet last_excavator_country completed = { { country date } }
 visible_to = { <country ids> } }`; `excavator_fleet` is any empire's (its owner by
   `fleets_manager`, READER 87), and a site without `visible_to` shows to nobody (Tiyanki Grave

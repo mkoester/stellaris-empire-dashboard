@@ -1,5 +1,6 @@
 import { COMMERCIAL_SHARE, RESEARCH_SPEED, tradeBase, type PactType } from './pacts.ts';
-import type { AiIntel, GameData, Relation } from './types.ts';
+import { digAccess, type DigContext } from './digAccess.ts';
+import type { AiIntel, DigSite, GameData, Relation, Snapshot } from './types.ts';
 
 // Whom to offer a research agreement or a commercial pact (the user's ask 2026-11-18): every
 // empire we talk to that has none with us yet, ranked by what the pact would bring a month, in
@@ -10,7 +11,10 @@ import type { AiIntel, GameData, Relation } from './types.ts';
 //   ≥ 20 or our opinion of them good (`OPINION_GOOD`, 300), a Familiar Face hive 10 trust; an
 //   embassy with them or Diplomatic Networking (a megacorp: or Universal Transactions, commercial
 //   pacts only); neither side Fanatic Purifiers, Inward Perfection, Pompous Purists (theirs) or a
-//   Devouring Swarm or Terminators (research); both independent (commercial: the recipient too); a
+//   Devouring Swarm or Terminators (research); both sides independent — for the recipient the
+//   commercial pact says so, the research agreement leaves `requires_recipient_independence` at
+//   its default, yes ("Recipient must be independent" for the subject Vran Star Realm, 2282.07.01;
+//   read as commercial-only until 2026-12-09); a
 //   research agreement only between regular empires (`potential`).
 // - `common/defines/00_defines.txt` `*_ACCEPTANCE_*`: their opinion of us × 0.4; their attitude
 //   towards us 100 with `alliance` behaviour, 50 with `coexist`, else 0; −30 per pact of the kind
@@ -109,6 +113,62 @@ export type Other = {
 	relation: Relation | null; // ours to them: embassy, our opinion, border distance, pacts
 	pacts: Record<PactKind, number>; // how many of each kind it has with others
 };
+
+/**
+ * Us and every empire we talk to, as the pacts' requirements and acceptance read them, from one
+ * snapshot (the pacts tab's advice, the Shroud's pact callings). Pure.
+ */
+export function pactParties(
+	latest: Pick<
+		Snapshot,
+		| 'diplomacy'
+		| 'countries'
+		| 'relations'
+		| 'government'
+		| 'budget'
+		| 'traditions'
+		| 'ascensionPerks'
+		| 'aiIntel'
+	>,
+	ourId: number
+): { us: Us; others: Other[] } {
+	const dip = new Map((latest.diplomacy ?? []).map((c) => [c.id, c]));
+	const country = new Map((latest.countries ?? []).map((c) => [c.id, c]));
+	const rel = new Map((latest.relations ?? []).map((r) => [r.countryId, r]));
+	const count = (id: number, flag: string) =>
+		(dip.get(id)?.relations ?? []).filter(
+			(r) => r.countryId !== ourId && r.agreements.includes(flag)
+		).length;
+	const government = latest.government ?? [];
+	const sources = latest.budget ?? [];
+	const us: Us = {
+		civics: government,
+		traditions: latest.traditions ?? [],
+		perks: latest.ascensionPerks ?? [],
+		megacorp: government.includes('auth_corporate'),
+		subject: (dip.get(ourId)?.overlord ?? null) !== null,
+		tradeBase: sources
+			.filter((s) => s.source !== 'commercial_pacts')
+			.reduce((n, s) => n + (s.income.trade ?? 0), 0)
+	};
+	const others: Other[] = (latest.aiIntel ?? []).map((a) => {
+		const c = country.get(a.countryId);
+		return {
+			countryId: a.countryId,
+			name: rel.get(a.countryId)?.name ?? c?.name ?? 'unknown empire',
+			type: c?.type ?? '',
+			civics: c?.civics ?? [],
+			subject: (dip.get(a.countryId)?.overlord ?? null) !== null,
+			ai: a,
+			relation: rel.get(a.countryId) ?? null,
+			pacts: {
+				research: count(a.countryId, 'research_agreement'),
+				commercial: count(a.countryId, 'commercial_pact')
+			}
+		};
+	});
+	return { us, others };
+}
 
 export type Term = { label: string; value: number | null }; // null: not known
 export type Acceptance = {
@@ -216,7 +276,7 @@ export function requirements(
 ): string[] {
 	const out: string[] = [];
 	if (us.subject) out.push('we are a subject: no pacts of our own');
-	if (kind === 'commercial' && o.subject) out.push('a subject: makes no pacts of its own');
+	if (o.subject) out.push('a subject: makes no pacts of its own');
 	const trust = o.ai.trust;
 	const ourOpinion = o.relation?.opinion ?? null;
 	const familiar = us.civics.includes('civic_hive_familiar_face');
@@ -271,6 +331,40 @@ export function researchGain(
 	return out;
 }
 
+/** The dig sites a research agreement with one empire would change for us. */
+export type DigSitesOpened = {
+	opened: DigSite[]; // closed to us now, open with the agreement
+	calmed: DigSite[]; // open now through Frontier Archaeology, each chapter upsetting the owner
+};
+export const NO_SITES: DigSitesOpened = { opened: [], calmed: [] };
+
+/**
+ * What a research agreement with `countryId` does for our excavations: a nomad may dig in a
+ * research partner's space (`can_excavate_outside_borders`), and with the agreement a nomad with
+ * Frontier Archaeology no longer upsets the owner (nomads.40 fires only without one; 4.6.1).
+ * Nothing for a settled empire. Sites excavated, not shown to us or dug by another stay out, as
+ * `digAccess` says.
+ */
+export function digSitesOpened(
+	sites: { site: DigSite; done: boolean }[],
+	ctx: DigContext,
+	countryId: number
+): DigSitesOpened {
+	if (!ctx.nomadic || ctx.researchAgreement(countryId)) return NO_SITES;
+	const withIt: DigContext = {
+		...ctx,
+		researchAgreement: (id) => id === countryId || ctx.researchAgreement(id)
+	};
+	const out: DigSitesOpened = { opened: [], calmed: [] };
+	for (const { site, done } of sites) {
+		if (ctx.ownerOf(site.systemId) !== countryId) continue;
+		const now = digAccess(site, done, ctx);
+		if (now.ok === false && digAccess(site, done, withIt).ok === true) out.opened.push(site);
+		else if (now.ok === true && ctx.frontierArchaeology) out.calmed.push(site);
+	}
+	return out;
+}
+
 /** A commercial pact's trade a month: 10 % of their trade production. */
 export const commercialGain = (ai: AiIntel) => COMMERCIAL_SHARE * Math.max(0, tradeBase(ai));
 
@@ -282,7 +376,33 @@ export type Advice = {
 	available: boolean; // the game would let us and they would accept (≈)
 	why: string[]; // what stands in the way now
 	acceptance: Acceptance;
+	digSites: DigSitesOpened; // research agreements: the dig sites it would open (nomads)
 };
+
+/**
+ * One empire and the pact: never (the game forbids it, for us or with them), already held, or
+ * what stands in the way now — requirements, and an acceptance the AI would turn down (≈); `why`
+ * empty: it could be signed now, as far as the files tell.
+ */
+export function pactCheck(
+	kind: PactKind,
+	o: Other,
+	us: Us,
+	data: Pick<GameData, 'defines' | 'personalities' | 'attitudes'>
+): { never: boolean; held: boolean; why: string[]; acceptance: Acceptance } {
+	const a = acceptance(kind, o, us, data);
+	const why = requirements(kind, o, us, data.defines.OPINION_GOOD ?? null);
+	if (a.accepts === false)
+		why.push(
+			`would refuse: acceptance ≈ ${Math.round(a.terms.reduce((n, t) => n + (t.value ?? 0), 0))}`
+		);
+	return {
+		never: neverForUs(kind, us) || neverWith(kind, o),
+		held: hasPact(kind, o),
+		why,
+		acceptance: a
+	};
+}
 
 /** Every candidate for the pact, ranked by value, available or not. */
 export function advise(
@@ -292,20 +412,18 @@ export function advise(
 	data: Pick<GameData, 'defines' | 'personalities' | 'attitudes'>,
 	gainOf: (o: Other) => Record<string, number> | null, // null: not known
 	worth: (r: Record<string, number>) => number, // in trade
-	upkeep: number // influence a month
+	upkeep: number, // influence a month
+	sitesOf: (o: Other) => DigSitesOpened = () => NO_SITES
 ): Advice[] | null {
 	if (neverForUs(kind, us)) return null;
 	return others
 		.filter((o) => !hasPact(kind, o) && !neverWith(kind, o))
 		.flatMap((o) => {
-			const gain = gainOf(o);
+			const digSites = sitesOf(o);
+			// an empire whose gain we cannot tell stays in for the dig sites it would open
+			const gain = gainOf(o) ?? (digSites.opened.length + digSites.calmed.length ? {} : null);
 			if (gain === null) return [];
-			const a = acceptance(kind, o, us, data);
-			const why = requirements(kind, o, us, data.defines.OPINION_GOOD ?? null);
-			if (a.accepts === false)
-				why.push(
-					`would refuse: acceptance ≈ ${Math.round(a.terms.reduce((n, t) => n + (t.value ?? 0), 0))}`
-				);
+			const { acceptance: a, why } = pactCheck(kind, o, us, data);
 			return [
 				{
 					countryId: o.countryId,
@@ -314,7 +432,8 @@ export function advise(
 					value: worth(gain) - worth({ influence: upkeep }),
 					available: why.length === 0,
 					why,
-					acceptance: a
+					acceptance: a,
+					digSites
 				}
 			];
 		})

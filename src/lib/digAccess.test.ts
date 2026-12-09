@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { digAccess, type DigContext } from './digAccess.ts';
+import { digAccess, digContextOf, type DigContext } from './digAccess.ts';
+import type { Relation } from './types.ts';
 
 // Roaming Cybergang 2243.08.02 (country 0, a nomad without Frontier Archaeology)
 const owners: Record<number, number | null> = {
@@ -17,7 +18,8 @@ const nomad: DigContext = {
 	frontierArchaeology: false,
 	researchAgreement: (id) => id === 16777233,
 	ourSubject: (id) => id === 16777240,
-	nameOf: (id) => (id === 16777225 ? 'another empire' : `#${id}`)
+	nameOf: (id) => (id === 16777225 ? 'another empire' : `#${id}`),
+	contact: (id) => id !== 16777225
 };
 const site = (systemId: number, excavatorId: number | null = null, visible = true) => ({
 	systemId,
@@ -57,9 +59,48 @@ describe('digAccess', () => {
 	});
 	it('drops excavated sites and sites not shown to us', () => {
 		expect(digAccess(site(483), true, nomad)).toEqual({ ok: false, reason: 'excavated' });
-		expect(digAccess(site(483, null, false), false, nomad).ok).toBe(false);
+		const hidden = digAccess(site(483, null, false), false, nomad);
+		expect(hidden.ok).toBe(false);
+		expect(hidden.tip).toMatch(/Findings list/);
 	});
 	it('reads an older snapshot (no visibility, no excavator) by the rule alone', () => {
 		expect(digAccess({ systemId: 483 }, false, nomad).ok).toBe(true);
+	});
+	it('names the owner a research agreement would open it with, if we talk to it', () => {
+		expect(digAccess(site(745), false, nomad).agreementWith).toBe(16777234);
+		const silent = { ...nomad, contact: () => false };
+		expect(digAccess(site(745), false, silent).agreementWith).toBeUndefined();
+		const settled = { ...nomad, nomadic: false };
+		expect(digAccess(site(745), false, settled).agreementWith).toBeUndefined();
+	});
+});
+
+describe('digContextOf', () => {
+	const rel = (countryId: number, communications: boolean, agreements: string[]) =>
+		({ countryId, name: `E${countryId}`, communications, agreements }) as unknown as Relation;
+	const ctx = digContextOf(
+		{
+			countryId: 0,
+			relations: [rel(5, true, ['research_agreement']), rel(6, false, [])],
+			traditions: ['tr_archivism_frontier_archaeology'],
+			subjects: null
+		},
+		new Map([
+			[1, 5],
+			[2, null]
+		]),
+		true
+	);
+	it('reads owners, agreements, contacts and the tradition from the save', () => {
+		expect([ctx.ownerOf(1), ctx.ownerOf(2), ctx.ownerOf(3), ctx.ownerOf(null)]).toEqual([
+			5,
+			null,
+			undefined,
+			undefined
+		]);
+		expect([ctx.researchAgreement(5), ctx.researchAgreement(6)]).toEqual([true, false]);
+		expect([ctx.contact(5), ctx.contact(6)]).toEqual([true, false]);
+		expect([ctx.nameOf(5), ctx.nameOf(6)]).toEqual(['E5', 'another empire']);
+		expect(ctx.frontierArchaeology).toBe(true);
 	});
 });

@@ -4,7 +4,9 @@
 tagged `vX.Y.Z` (the OKF vault's procedure, `practices/git-and-workspaces.md`). `develop` already
 carries the version being released (`package.json`). **Pushing the tag publishes the release**:
 `.github/workflows/release.yml` checks the tag is on `main` and matches `package.json`, tests,
-builds the zips (Windows, Linux, macOS arm64 and x64) and creates the GitHub release with this
+builds the zips (Windows, Linux, macOS arm64 and x64, and `noarch` without runtimes for MacPorts),
+the Windows installer (a Windows job, Inno Setup), the Flatpak bundle (a job in Flathub's builder
+image) and creates the GitHub release with this
 version's `CHANGELOG.md` section.
 
 1. **Extractor first**: the zips bundle `stellaris-data-extraction` at the tag `package.json`
@@ -49,6 +51,16 @@ version's `CHANGELOG.md` section.
 6. Publish (by hand): `git push origin main develop`, then `git push origin vX.Y.Z` — the workflow
    does the rest (Actions tab). A failed run leaves no release: fix, move the tag only if it was
    never published (`git tag -f`, `git push -f origin vX.Y.Z`), or release the next patch.
+7. Once the release is out, the package managers (`vX.Y.Z` on `main` only: the script refuses a
+   prerelease, and the formula and Portfile anything not later than their own, so a
+   `maint/<game X.Y>` release never takes them back):
+   `node scripts/package-managers.mjs --version X.Y.Z --tap ~/Projects/workspace_oss/homebrew-tap --macports ~/Projects/workspace_oss/macports-ports --winget $TMPDIR/winget`
+   (sandbox: `NODE_USE_ENV_PROXY=1`, allow `github.com` and `release-assets.githubusercontent.com`).
+   Then commit and push the tap; for MacPorts, a branch in the fork, `port lint --nitpick` and
+   `sudo port -vst install` on a Mac, and a PR to `macports/macports-ports` titled
+   `stellaris-empire-dashboard: update to X.Y.Z`; for winget, `wingetcreate submit <dir>/X.Y.Z`
+   (needs a GitHub token; the first one adds the package). Until each is merged, its upgrade
+   command finds nothing new while the dashboard already announces it.
 
 ## Three kinds of build, by branch
 
@@ -81,6 +93,9 @@ extractor work needs an extractor tag first.
 
 ## Maintenance release (an older game version)
 
+Whether one build could serve every game version instead (postponed, maybe until 4.7):
+`docs/one-build-for-all-game-versions.md`.
+
 Players who stay on an older game (Steam's Betas list rolls it back) get a line of their own: a
 branch **`maint/<game X.Y>`**, named after the game version it serves, not the dashboard's own
 (`maint/4.5`: the 0.1.x line, cut from v0.1.31, the last release for 4.5), its worktree
@@ -90,16 +105,29 @@ workflow accepts a tag on `main` or on any `maint/*` branch, and publishes a `ma
 regular release **never marked "Latest"** (`--latest=false`): the in-app update check offers
 "Latest" to everyone, and it must stay the current game's line (2026-11-28).
 
-**What `maint/4.5` can take** (the 0.1.33 backport, 2026-11-28): its extractor pin v0.1.24 has no
-per-empire costs (`resource_variant`), readable outcome conditions or `situation_block`, so "costs
-follow the empire", the planner's progress, due time and tradition unity built on it, and the
-frontier's readable conditions stay on 0.2.x unless an extractor `maint` tag carries those tables.
-4.6-only: ideologies, ambitions, the ethic axis change and the ethics map on it, Ancient Highway
-(the mod needs 4.6). A backport drops those pages from `#lib/sitemap.ts` and `#lib/menu.ts`
+**What `maint/4.5` can take** (the 0.1.35 backport, 2026-11-29): since then it bundles the extractor's
+own 4.5 line, `v0.1.29+4.5.4` (extraction `RELEASE.md` § Maintenance line), so every table
+`develop` reads exists for 4.5 too — 4.6 ones empty. Only what is 4.6 stays on 0.2.x: ideologies
+(the federation candidates' Ideology column too), ambitions, the ethic axis change and the ethics
+map on it, Ancient Highway (the mod needs 4.6). A backport drops those pages from `#lib/sitemap.ts` and `#lib/menu.ts`
 (`sitemap.test.ts` names any panel that differs) and numbers `READER` above the line's own (78 → 79
-for the event chains, not `develop`'s 81). Work it out in a clone in `$TMPDIR`: cherry-pick oldest
+for the event chains, not `develop`'s 81; the stored key names the line, so the numbers may
+collide: `server/readerLine.ts`). **A migration on `develop` is backported at once, in the same
+order**, used there or not: the lines share a player's DB, and a line that lacks a step refuses it. Work it out in a clone in `$TMPDIR`: cherry-pick oldest
 first, keep the line's side of `CHANGELOG.md`, `AGENTS.md` and `docs/` (the line writes its own),
 rewrite the clone's committer to the user's identity before the worktree pulls from it.
+The 0.1.35 backport (29 picks, 2026-11-29): each `READER` bump becomes the line's next number with
+the pick's own entry (79 → 85); a conflict where the pick only adds lines takes both sides, one
+where both sides rewrite the same lines is resolved by hand — `app.ts`'s save-reading `prepare`
+on `develop` merges a mod's texts (`modContentOf`, Ancient Highway's mod content), which the line
+has not, and taking both sides there broke the build. `rerere` is on: a resolution recorded for
+one pick is applied to later ones silently, so read each pick's resolved spots. A pick of
+federation code drops what reads ideologies (`#lib/ideologies.ts` is not on the line). For
+svelte-check, give the clone a copy of the worktree's `node_modules` (`cp -a`): with a symlink it
+fails with the `./$types.js` errors below, with a copy it passes. The end check:
+`scripts/check-pages.mjs` on a copy of the released zip's 4.5.4 dashboard DB (`AGENTS.md`,
+"Checking a change") with the line's extractor's SQLite — its snapshots predate the new reader
+fields, so it shows pages render, not that they read new saves right.
 
 A fix meant for both lines goes on `develop` as a commit of code and tests only: `CHANGELOG.md`
 and `AGENTS.md` differ between the lines, so they go in a commit of their own on each, and the
@@ -124,10 +152,21 @@ fix, 2026-11-28).
 A build for testers before a release: no merge, no `CHANGELOG` heading, no version bump.
 
 1. **Extractor**: `extractorVersion` must name a tag (`develop` needing unreleased extractor work:
-   release the extractor first).
+   release the extractor first). Pin the newest extractor release, even when the dashboard reads
+   nothing new from it, so testers try what the release will ship: its text fixes show up anyway
+   (rc.4 took v0.1.32 for ~400 modifier labels, 2026-12-08).
 2. On `develop`, everything committed: `git tag vX.Y.Z-rc.N`.
 3. Publish (by hand): `git push origin develop`, then `git push origin vX.Y.Z-rc.N` — a GitHub
    prerelease (not "Latest"), zips named `…-X.Y.Z-rc.N-…`.
+4. Check (works from the sandbox, keyless): `api.github.com/repos/mkoester/stellaris-empire-dashboard/releases/tags/<tag>`
+   (title, `prerelease`, the seven assets, sizes near the last rc's), `…/releases/latest` still
+   the last regular release, `…/actions/runs?head_sha=<sha>` then `…/actions/runs/<id>/jobs`
+   (release, flatpak, installer, publish). That the pinned extractor is bundled: unzip the
+   `noarch` zip and `diff -rq` its `extractor/extractor` with `git archive <extractor tag> extractor`.
+5. A failed job leaves no release (`publish` waits for all three). Its log needs a token (the API
+   answers 403 without): the user runs `gh run view <run id> --log-failed | tail -60`. Rerun only
+   a flake (`gh run rerun <id> --failed`); after a fix on `develop`, tag the next rc, never move
+   the pushed tag (rc.5 failed in the Flatpak job and has no release; rc.6 followed, 2026-12-09).
 
 ## Beta build (a game's open beta)
 

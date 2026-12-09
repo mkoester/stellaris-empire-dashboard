@@ -135,15 +135,16 @@ days later.
 
 ### 18. Wanderlust — an arkship's visit (from 2026-10-31)
 
-The dashboard reads the systems an arkship counted from the star flag `visited_by_nomad@<our
-country id>` (`nomads.4720` sets `visited_by_nomad@root.owner`) — **its spelling in a save is
-assumed**: no save has one yet. Without it the events still come, from the counters, dated to the
-month's save instead of the day.
+The dashboard reads the systems an arkship counted from the star flag `nomads.4720` sets,
+`visited_by_nomad@root.owner`.
 
-- **Do:** fly the arkship into a system the map marks ⚑ (Wanderlust, "not yet by an arkship"),
-  then save.
-- **Send:** the save's name. Check: `grep -o 'visited_by_nomad[^=]*=[0-9]*' gamestate`; the map
-  should then say "counted <date>" there and the events tab "Wanderlust: <system> (…)".
+**Spelling settled 2026-12-07 (roamingcybergang 2271.11.01, 4.6.2 beta):** the save writes it
+`visited_by_nomad0` — the id glued on, no `@`. 14 such flags, the `_seen` counters' sum. The
+reader assumed `@` until READER 92, so no visit was ever found: targets stayed ⚑ on the map and
+unseen in the planner's table (the user's report).
+
+- **Left:** after the re-read (READER 92), a system the arkship entered says "counted <date>" on
+  the map, no longer ⚑, and the events tab "Wanderlust: <system> (…)".
 
 ### 19. Tech costs on another difficulty or tech-cost scaling (from 2026-10-31)
 
@@ -419,6 +420,47 @@ xenophobe matches all 7 contacts on the screenshots (`firstContactDefense()`, RE
   tab — Pi Aliens (new at 2228.06.01, stage 5, neither cautious nor xenophobe) should read 5;
   ideally a fanatic xenophile or a gestalt, to rule out other ethic terms.
 - **Send:** the screenshots. Check: each matches; a miss names the next term to fit.
+
+### 46. Federation law votes — federation tab, companion mod 0.16.2 (from 2026-11-29)
+
+**Assumed** (`sdash.32`/`sdash.33` on `on_federation_law_vote_succeed` / `_failed`): This is the
+federation's president, From the proposer, and the events fire for every vote of a federation
+with a player in it. Never seen in game: CWTools finds nothing in them, nothing more. Without the
+line the history keeps its "≈ vote failed" estimate from the category's cooldown.
+
+- **Do:** with mod 0.16.2 linked, in a campaign with a federation, let a law vote end (propose
+  one, or wait for an AI member's).
+- **Send:** the `SDASH|…|event|fed-vote|…` line in `logs/game.log` and any `sdash` line in
+  `logs/error.log` (copy both before restarting); the federation tab's history for that day.
+  Check: passed/failed and the proposer against the game's federation window.
+
+### 47. Dig sites a research agreement opens — pacts and frontier tabs (from 2026-12-04)
+
+Built from the game rule alone (`digSitesOpened()`, docs/tabs-galaxy.md "Pacts to offer"), never
+seen on a real save.
+
+- **Do:** on a nomad campaign (Roaming Cybergang), with the `pactAdvice` spoiler on, open the
+  pacts tab, then the frontier tab's dig sites.
+- **Send:** a screenshot of the research offers with a "+N dig sites" badge (hover it), and the
+  game's dig-site window for one listed site. Check: the site lies in that empire's space and the
+  game refuses to excavate it now; the frontier row's "→ offer one" lands on that empire's row.
+  After an agreement is signed, the site turns "yes" on the frontier tab and the badge goes.
+
+### 49. Federation research sharing — tech tab (from 2026-12-09)
+
+Built from the files and the 4.6.2 patch notes alone (`agreementLines()`): a member of a Research
+Cooperative counts as a research partner, and on a tech another member has, the speed line is the
+federation's sharing (its perks' `federation_research_sharing_mult`: 25 % plus 5 % per
+`research_share_*` level) instead of the agreement's 25 %, the higher of the two since 4.6.2.
+Unchecked: whether the two add up instead, and whether the country modifier
+`research_sharing_mult` ("Research Sharing from Agreements": ambassador traits, a waystation
+module) raises the agreement's 25 %; the dashboard leaves it out.
+
+- **Do:** on 4.6.2, in the Roaming Cybergang campaign (we preside over a research federation),
+  pick a tech another member has, and one only an outside research partner has, if there is one.
+- **Send:** a screenshot of each tech's research speed tooltip (hovered in the research view) and
+  the save of that day. Check: the tech tab lists one line per tech with the same value as the
+  tooltip.
 
 ## B. Throwaway-game sessions (console cheats; separate `DASHBOARD_DB`)
 
@@ -744,6 +786,21 @@ mod's 1.0.0"). A throwaway game with the mod and DevTools; its console events ar
      with the cheat on.
 
 ## C. Not in the game
+
+### 48. Pdx-Unlimiter's saves — the history (from 2026-12-06)
+
+**Untested against Pdx-Unlimiter itself**: built and checked on a storage folder made by hand in its
+layout from 19 real saves (`docs/database.md`), as Pdx-Unlimiter was not installed on the machine.
+Assumed from its source alone: the folder layout and that `campaign.json`'s `date` reads as
+`Y.M.D` (`campaignEntries` in `server/pdxu.ts` takes any three numbers).
+
+- **Do:** on the machine with Pdx-Unlimiter, start the dashboard with its folder (or pick it
+  on `/setup` in a zip) and let the banner finish:
+  `sdash --beta --db-dir beta-live --pdxu-dir <its data folder>/savegames/stellaris`
+- **Check:** the log line `Pdx-Unlimiter campaign <uuid>: the history of <campaign>` (not "kept
+  as pdxu\_…" for a campaign the dashboard has); `read N/N saves`, N its saves not yet in the
+  DB; `/timeline` one chain without new "?" parents; `sdb <campaign>` the node count.
+- **Send:** the log lines and a `/timeline` screenshot; a `campaign.json` if any entry was skipped.
 
 ### 37. Upkeep what-ifs and the net in trade — government, species, traditions, tech tabs (from 2026-11-15)
 

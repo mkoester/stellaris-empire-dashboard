@@ -545,11 +545,13 @@ export function anomalies(raw: Pick<RawSave, 'country' | 'planets'>): AnomalyInf
 
 /**
  * Special projects on offer: `country.events.special_project = { id special_project carrier =
- * { type=planet reference } coordinate = { type=2 id } }`. The save holds no progress.
+ * { type=planet reference } coordinate = { type=2 id } status }`. The save holds no progress.
+ * A finished project can stay listed for decades with `status=completed` (Wenkwort's, done 2233,
+ * still there 2277): left out, so it counts as gone, i.e. done (READER 93).
  */
 export function specialProjects(raw: Pick<RawSave, 'country' | 'planets'>): ProjectInfo[] {
 	return items(raw.country?.events?.special_project)
-		.filter((p) => typeof p?.special_project === 'string')
+		.filter((p) => typeof p?.special_project === 'string' && p.status !== 'completed')
 		.map((p) => {
 			const planetId =
 				p.carrier?.type === 'planet'

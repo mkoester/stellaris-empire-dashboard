@@ -3,46 +3,60 @@ import { basename, dirname, join, relative, sep, resolve } from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { availableParallelism } from 'node:os';
 import {
+	archiveCampaign,
+	backfill,
+	campaignOfFingerprint,
 	headCampaign,
 	lastNode,
+	nodeByFingerprint,
 	noteFile,
 	readFiles,
 	record,
 	refresh,
+	setArchiveCampaign,
 	type Db,
 	type Recorded
 } from './db.ts';
-import { NO_READING_DATA, READER, readSave, toSnapshot, type ReadingData } from './save.ts';
+import { peekFingerprint, scanArchive, type ArchiveCampaign, type ArchiveSave } from './pdxu.ts';
+import { NO_READING_DATA, readSave, toSnapshot, type ReadingData } from './save.ts';
+import { isCurrentReading, LINE_READER } from './readerLine.ts';
 import type { Snapshot } from '#lib/types.ts';
 
 // Ingests saves from the game's `save games/` folder, then each save as it is written. The
 // campaign is the save's folder name, e.g. `yastundevourers_-569978727`.
 //
 // `save_file` remembers each file's version and the reader that read it, so a start reads only
-// what is new, changed, or read by an older reader. Of that, the start reads the head campaign's
-// (with an empty DB the campaign of the newest save) before it resolves — oldest first, so the
-// graph is built in play order. The other campaigns' saves wait in a backlog read beside it from
-// the start, one save per turn of the lock; the parse workers are shared out by `shareWorkers`
-// (one per other campaign while the head campaign is read, then by saves left). The DB is written
-// on this thread only, in each campaign's save order, and a live save jumps the parse queue. A
-// campaign viewed (`refreshCampaign`) or played meanwhile is read at once. A backlog read is no
+// what is new, changed, or read by an older reader — all of it before `watchSaves` resolves, and so
+// before the server listens: the head campaign first (with an empty DB the campaign of the newest
+// save), then the others, the most recently played first, each oldest first, so the graph is built
+// in play order. The parse workers (`parallelWorkers`) stay up for the whole run: a campaign read
+// again (its mods or their order changed in the launcher) is parsed on all of them, a save the game
+// just wrote jumps their queue, and the archive takes one at a time. The DB is written on this
+// thread only, in each campaign's save order. A save of another campaign, or one read again, is no
 // observation of the game: it leaves the head alone.
+//
+// A save archive (Pdx-Unlimiter's storage, `archiveDir`) is read after the start, in the
+// background, a save at a time between the game folder's polls: it may hold a save for every month
+// of a campaign, which no start should wait for. Its saves are spliced into their campaign's past
+// (`backfill()`), never observations; a save the graph already holds is recognised by its
+// fingerprint without a parse (`peekFingerprint`). Its campaigns are tied to the game folder's by
+// the first of their saves the graph holds (`campaignOfFingerprint`), else are campaigns of their
+// own, `pdxu_<uuid>`.
 //
 // Polls rather than using fs.watch: the folder holds a handful of files, and polling behaves the
 // same on every platform (fs.watch's recursive mode differs between FSEvents and inotify, and
 // failed with EMFILE under the macOS sandbox). A file counts as written once its size and mtime
 // are unchanged for one poll interval.
 
-export type Ingested = Recorded & { file: string };
+export type Ingested = Recorded & { file: string; campaign: string };
 
 async function readSnapshot(
-	root: string,
+	campaign: string,
 	file: string,
 	prepare?: (campaign: string) => ReadingData | Promise<ReadingData>,
 	workers?: SaveWorkers,
 	priority = false
 ) {
-	const campaign = campaignOf(root, file);
 	const data = (await prepare?.(campaign)) ?? NO_READING_DATA;
 	if (workers) {
 		try {
@@ -190,44 +204,6 @@ class SaveWorkers {
 	}
 }
 
-/**
- * How many parse workers each campaign gets; `left` holds every campaign, the most recently played
- * first, with how many saves it has left to read. While the head campaign has saves left, each
- * other campaign gets at most one, at most `maxOthers` of them (the most recently played), and
- * the head keeps the rest, at least one. Afterwards up to `maxOthers` campaigns share them in
- * proportion to their saves left, at least one each (largest remainder, ties to the more recently
- * played).
- */
-export function shareWorkers(
-	workers: number,
-	head: string | null,
-	left: [string, number][],
-	maxOthers: number
-): Map<string, number> {
-	const share = new Map<string, number>();
-	const waiting = left.filter(([c, n]) => n > 0 && c !== head);
-	if (head !== null && (left.find(([c]) => c === head)?.[1] ?? 0) > 0) {
-		const others = waiting.slice(0, Math.max(0, Math.min(maxOthers, workers - 1)));
-		for (const [c] of others) share.set(c, 1);
-		share.set(head, Math.max(1, workers - others.length));
-		return share;
-	}
-	const active = waiting.slice(0, Math.max(0, Math.min(maxOthers, workers)));
-	const total = active.reduce((sum, [, n]) => sum + n, 0);
-	const extra = workers - active.length;
-	const exact = active.map(([c, n]) => ({ c, x: (extra * n) / total }));
-	for (const { c, x } of exact) share.set(c, 1 + Math.floor(x));
-	let rest = extra - exact.reduce((sum, { x }) => sum + Math.floor(x), 0);
-	const byRemainder = exact
-		.map(({ c, x }, i) => ({ c, r: x - Math.floor(x), i }))
-		.sort((a, b) => b.r - a.r || a.i - b.i);
-	for (const { c } of byRemainder) {
-		if (rest-- <= 0) break;
-		share.set(c, share.get(c)! + 1);
-	}
-	return share;
-}
-
 export function campaignOf(root: string, file: string): string {
 	return relative(root, dirname(file)).split(sep)[0] || basename(dirname(file));
 }
@@ -253,7 +229,7 @@ export type WatchOptions = {
 	loadedFrom?: () => number | null;
 	/**
 	 * Identifies the reader, per campaign (it holds the campaign's game data); a save read by
-	 * another is read again. Default `READER`.
+	 * another is read again. Default `LINE_READER` (`readerLine.ts`).
 	 */
 	reader?: string | ((campaign: string) => string);
 	/**
@@ -264,22 +240,29 @@ export type WatchOptions = {
 	prepare?: (campaign: string) => ReadingData | Promise<ReadingData>;
 	intervalMs?: number;
 	retries?: number; // a file that keeps failing to parse is reported after this many tries
+	/** Parse workers, for the whole run (1 = the main thread). */
 	parallelWorkers?: number;
-	parallelCampaigns?: number;
-	/** What reads the saves, once the workers are up: parse workers (0 = the main thread) and campaigns. */
-	onReading?: (r: { workers: number; campaigns: number }) => void;
+	/** What reads the saves, once the workers are up: parse workers (0 = the main thread). */
+	onReading?: (r: { workers: number }) => void;
+	/** The start's reading so far: every `PROGRESS_EVERY` saves, and the last. */
+	onProgress?: (read: number, total: number) => void;
+	/** A save archive to read after the start, in the background (Pdx-Unlimiter's, `pdxu.ts`). */
+	archiveDir?: string;
+	/** How often the archive is looked at for new saves; default 30 s. */
+	archiveIntervalMs?: number;
+	/** An archive campaign tied to a campaign: `matched` by a save the graph holds, else its own. */
+	onArchiveCampaign?: (uuid: string, campaign: string, matched: boolean) => void;
+	/** The archive's reading so far, per pass: every `PROGRESS_EVERY` saves, and the last. */
+	onArchive?: (read: number, total: number) => void;
 };
+
+const PROGRESS_EVERY = 10;
+/** An archive campaign's newest saves looked at for one the graph holds, before it is its own. */
+const MATCH_TRIES = 20;
 
 export type Watcher = {
 	/** Stops watching; resolves once the save being read (if any) is stored. */
 	stop: () => Promise<void>;
-	/** Reads the campaign's backlog now; resolves with how many saves were read. */
-	refreshCampaign: (campaign: string) => Promise<number>;
-	/**
-	 * Resolves once every other campaign's backlog of the start is read (begun at the start, beside
-	 * the head campaign's); reports each campaign as it is done, those done before at once.
-	 */
-	catchUp: (onCampaign?: (campaign: string, read: number) => void) => Promise<void>;
 	/** The campaigns with saves on disk, as of the last scan. */
 	onDisk: () => Set<string>;
 	/**
@@ -287,12 +270,14 @@ export type Watcher = {
 	 * with how many.
 	 */
 	reread: (campaign: string) => Promise<number>;
+	/** The archive's reading under way (or the last one), settled: for tests. */
+	archived: () => Promise<void>;
 };
 
 /** A save left to the backlog: new or changed since it was read, or read by an older reader. */
 type Todo = { file: string; version: string; stale: boolean };
 
-/** Starts ingesting; resolves once the head campaign is read. */
+/** Starts ingesting; resolves once every save of the start is read. */
 export async function watchSaves(db: Db, root: string, opts: WatchOptions): Promise<Watcher> {
 	const { intervalMs = 2000, retries = 3 } = opts;
 	const workerCount = Math.max(1, Math.min(opts.parallelWorkers ?? 1, availableParallelism()));
@@ -304,20 +289,18 @@ export async function watchSaves(db: Db, root: string, opts: WatchOptions): Prom
 		workers.disable(error); // logs that reads fall back to the main thread
 		await workers.stop();
 	});
-	const parallelCampaigns = Math.max(1, opts.parallelCampaigns ?? 1);
-	// Parses started ahead of their DB turn when a campaign is read at once (`readAll`): enough to
-	// keep every worker busy, few enough that parsed snapshots do not pile up waiting.
+	// Parses started ahead of their DB turn (`readAll`): enough to keep every worker busy, few
+	// enough that parsed snapshots do not pile up waiting. One on the main thread.
 	const ahead = workers?.active ? workerCount * 2 : 1;
-	opts.onReading?.({ workers: workers?.active ? workerCount : 0, campaigns: parallelCampaigns });
+	opts.onReading?.({ workers: workers?.active ? workerCount : 0 });
 	const readerOf = (campaign: string) =>
-		typeof opts.reader === 'function' ? opts.reader(campaign) : (opts.reader ?? READER);
+		typeof opts.reader === 'function' ? opts.reader(campaign) : (opts.reader ?? LINE_READER);
 	const done: Seen = new Map(); // last version ingested (or given up on, or left to the backlog)
 	const pending: Seen = new Map(); // version seen last tick, not yet ingested
 	const failures = new Map<string, number>();
 	const backlog = new Map<string, Todo[]>(); // campaign → its saves to read, oldest first
 	const cursor = new Map<string, number | null>(); // campaign → its node read last from the backlog
 	let disk = new Set<string>();
-	let stopped = false;
 
 	// Every DB mutation takes this queue; parser workers never receive the database connection.
 	let lock = Promise.resolve();
@@ -337,21 +320,22 @@ export async function watchSaves(db: Db, root: string, opts: WatchOptions): Prom
 	};
 
 	const parse = (file: string, priority = false): Parsed =>
-		settle(readSnapshot(root, file, opts.prepare, workers, priority));
+		settle(readSnapshot(campaignOf(root, file), file, opts.prepare, workers, priority));
 	// backlog saves being parsed ahead of their turn; whoever reads the save takes its parse
 	const inflight = new Map<Todo, Parsed>();
 	const prefetch = (todos: Todo[]) => {
 		for (const t of todos) if (!inflight.has(t)) inflight.set(t, parse(t.file));
 	};
 
-	// a live save jumps the parse queue
+	// a save of the head campaign at the start, or one the game just wrote: an observation; the
+	// game's newest save jumps the parse queue
 	const ingest = async (file: string, version: string, parsed: Parsed = parse(file, true)) => {
 		try {
 			const campaign = campaignOf(root, file);
 			const snap = await unsettle(parsed);
 			const r = record(db, snap, relative(root, file), opts.loadedFrom?.() ?? null);
 			noteFile(db, relative(root, file), { version, reader: readerOf(campaign) });
-			opts.onIngest({ ...r, file });
+			opts.onIngest({ ...r, file, campaign });
 			done.set(file, version);
 			failures.delete(file);
 		} catch (e) {
@@ -380,7 +364,7 @@ export async function watchSaves(db: Db, root: string, opts: WatchOptions): Prom
 			noteFile(db, source, { version: t.version, reader: readerOf(campaign) });
 			if (r) {
 				cursor.set(campaign, r.nodeId);
-				opts.onRefresh?.({ ...r, file: t.file });
+				opts.onRefresh?.({ ...r, file: t.file, campaign });
 			}
 		} catch (e) {
 			opts.onError(t.file, e);
@@ -388,14 +372,15 @@ export async function watchSaves(db: Db, root: string, opts: WatchOptions): Prom
 		return true;
 	};
 
-	/** The campaign's backlog, now; within `exclusive` already. */
-	const readAll = async (campaign: string) => {
+	/** The campaign's backlog, now; within `exclusive` already (or at the start, alone). */
+	const readAll = async (campaign: string, each = () => {}) => {
 		const todo = backlog.get(campaign) ?? [];
 		backlog.delete(campaign);
 		let n = 0;
 		for (const [i, t] of todo.entries()) {
 			prefetch(todo.slice(i, i + ahead));
 			if (await readLate(campaign, t)) n++;
+			each();
 		}
 		return n;
 	};
@@ -404,12 +389,14 @@ export async function watchSaves(db: Db, root: string, opts: WatchOptions): Prom
 	const files = await scanned();
 	const newest = [...files.keys()].at(-1);
 	const first = headCampaign(db) ?? (newest ? campaignOf(root, newest) : null);
-	const headReads: { file: string; version: string; parsed?: Parsed }[] = [];
+	const headQueue: Todo[] = []; // the head campaign's new or changed saves: observations
 	for (const [file, version] of files) {
 		const k = known.get(relative(root, file));
 		const campaign = campaignOf(root, file);
-		if (k?.version === version && k.reader === readerOf(campaign)) done.set(file, version);
-		else if (campaign === first && k?.version !== version) headReads.push({ file, version });
+		if (k?.version === version && isCurrentReading(k.reader, readerOf(campaign)))
+			done.set(file, version);
+		else if (campaign === first && k?.version !== version)
+			headQueue.push({ file, version, stale: false });
 		else {
 			done.set(file, version);
 			backlog.set(campaign, [
@@ -418,86 +405,24 @@ export async function watchSaves(db: Db, root: string, opts: WatchOptions): Prom
 			]);
 		}
 	}
-	// most recently played first: in mtime order, a campaign's last file decides
-	const order = [...new Set([...files.keys()].reverse().map((f) => campaignOf(root, f)))];
-	const headQueue: Todo[] = headReads.map(({ file, version }) => ({ file, version, stale: false }));
-
-	// Every campaign is read from the start on, each in its save order, a save per turn of the lock.
-	// How many of its saves are parsed ahead is its share of the workers (`shareWorkers`), worked
-	// out again after each save. The saves stay in the backlog until their turn: a campaign viewed
-	// or played meanwhile reads the rest at once (`readAll`, taking the parses already started).
-	const queueOf = (c: string) => [...(c === first ? headQueue : []), ...(backlog.get(c) ?? [])];
-	const writers = new Map<string, Promise<void>>();
-	const readLately = new Map<string, number>();
-	const reports: [string, number][] = [];
-	let onCampaign: ((campaign: string, read: number) => void) | undefined;
-	let finish = () => {};
-	const background = new Promise<void>((r) => (finish = r));
-	let headDone = () => {};
-	const headRead = new Promise<void>((r) => (headDone = r));
-
-	// the save first in the campaign's queue, if it still is; true for a late save read
-	const writeFirst = async (c: string, t: Todo) => {
-		if (c === first && headQueue[0] === t) {
-			headQueue.shift();
-			const parsed = inflight.get(t);
-			inflight.delete(t);
-			await ingest(t.file, t.version, parsed);
-			return false;
-		}
-		const q = backlog.get(c);
-		if (q?.[0] !== t) return false; // read meanwhile
-		q.shift();
-		if (!q.length) backlog.delete(c);
-		return readLate(c, t);
+	// The head campaign first (what it read late goes after what it observed), then the others,
+	// most recently played first: in mtime order, a campaign's last file decides.
+	const played = [...new Set([...files.keys()].reverse().map((f) => campaignOf(root, f)))];
+	const order = first === null ? played : [first, ...played.filter((c) => c !== first)];
+	const total = headQueue.length + [...backlog.values()].reduce((n, q) => n + q.length, 0);
+	let read = 0;
+	const step = () => {
+		read++;
+		if (read % PROGRESS_EVERY === 0 || read === total) opts.onProgress?.(read, total);
 	};
-
-	const writer = async (c: string) => {
-		await Promise.resolve(); // in `writers` before it can end
-		try {
-			for (;;) {
-				const t = queueOf(c)[0];
-				if (stopped || !t || !inflight.has(t)) break;
-				await inflight.get(t);
-				if (await exclusive(() => writeFirst(c, t)))
-					readLately.set(c, (readLately.get(c) ?? 0) + 1);
-				pump();
-			}
-		} finally {
-			writers.delete(c);
-			if (c !== first && !queueOf(c).length && !stopped) {
-				const read: [string, number] = [c, readLately.get(c) ?? 0];
-				readLately.delete(c);
-				if (onCampaign) onCampaign(...read);
-				else reports.push(read);
-			}
-			pump();
-		}
-	};
-
-	function pump() {
-		if (!stopped) {
-			const left = order.map((c): [string, number] => [c, queueOf(c).length]);
-			const share = shareWorkers(workerCount, first, left, parallelCampaigns);
-			for (const c of order) {
-				const queue = queueOf(c);
-				// the parses started are the queue's first saves
-				let started = 0;
-				for (const t of queue) {
-					if (inflight.has(t)) started++;
-					else if (started < (share.get(c) ?? 0)) {
-						inflight.set(t, parse(t.file));
-						started++;
-					} else break;
-				}
-				if (queue.length && inflight.has(queue[0]) && !writers.has(c)) writers.set(c, writer(c));
-			}
-		}
-		if (first === null || stopped || (!queueOf(first).length && !writers.has(first))) headDone();
-		if (!writers.size) finish();
+	for (const [i, t] of headQueue.entries()) {
+		prefetch(headQueue.slice(i, i + ahead));
+		const parsed = inflight.get(t);
+		inflight.delete(t);
+		await ingest(t.file, t.version, parsed);
+		step();
 	}
-	pump();
-	await headRead;
+	for (const c of order) await readAll(c, step);
 	// Files that failed get their remaining tries through the poll loop.
 	for (const file of failures.keys()) pending.set(file, '');
 
@@ -521,15 +446,6 @@ export async function watchSaves(db: Db, root: string, opts: WatchOptions): Prom
 			.finally(() => (busy = false));
 	}, intervalMs);
 
-	const refreshCampaign = (campaign: string) =>
-		backlog.has(campaign) ? exclusive(() => readAll(campaign)) : Promise.resolve(0);
-
-	const catchUp = (report?: (campaign: string, read: number) => void) => {
-		onCampaign = report;
-		for (const read of reports.splice(0)) report?.(...read);
-		return background;
-	};
-
 	// The campaign's saves on disk, read and unchanged since, that another reader read: to the
 	// backlog as re-reads (a save still to be read is in the backlog or the poll loop already).
 	const reread = (campaign: string) =>
@@ -540,25 +456,117 @@ export async function watchSaves(db: Db, root: string, opts: WatchOptions): Prom
 			for (const [file, version] of await scanned()) {
 				if (campaignOf(root, file) !== campaign || queued.has(file)) continue;
 				const k = known.get(relative(root, file));
-				if (done.get(file) === version && k?.version === version && k.reader !== readerOf(campaign))
+				if (
+					done.get(file) === version &&
+					k?.version === version &&
+					!isCurrentReading(k.reader, readerOf(campaign))
+				)
 					stale.push({ file, version, stale: true });
 			}
 			backlog.set(campaign, [...(backlog.get(campaign) ?? []), ...stale]);
 			return readAll(campaign);
 		});
 
+	// The archive, in the background, a save at a time on the parse workers (pages keep the main
+	// thread), unless the reading is set to the main thread (`parallelWorkers` 1).
+	const archiveDisk = new Set<string>();
+	const archiveFailed = new Map<string, string>(); // key → version: not tried again this run
+	let stopped = false;
+
+	// Which campaign an archive campaign's saves belong to: decided once, kept in the DB.
+	const campaignOfArchive = async (c: ArchiveCampaign) => {
+		const key = `pdxu:${c.uuid}`;
+		const known = archiveCampaign(db, key);
+		if (known !== null) return known;
+		let found: string | null = null;
+		for (const s of c.saves.slice(0, MATCH_TRIES)) {
+			const fingerprint = await peekFingerprint(s.file).catch(() => null);
+			if (fingerprint !== null && (found = campaignOfFingerprint(db, fingerprint))) break;
+		}
+		const campaign = found ?? `pdxu_${c.uuid}`;
+		setArchiveCampaign(db, key, campaign);
+		opts.onArchiveCampaign?.(c.uuid, campaign, found !== null);
+		return campaign;
+	};
+
+	type Archived = { campaign: string; save: ArchiveSave; stale: boolean };
+
+	// One archived save: recognised without a parse when the graph holds it (re-read only for a
+	// stale reading: the game folder may no longer have the save), else parsed and spliced in.
+	const readArchived = async ({ campaign, save, stale }: Archived) => {
+		const peeked = await peekFingerprint(save.file).catch(() => null);
+		const held = peeked === null ? null : nodeByFingerprint(db, campaign, peeked);
+		if (held === null || stale) {
+			const snap = await readSnapshot(campaign, save.file, opts.prepare, workers);
+			const r = stale ? refresh(db, snap) : backfill(db, snap, save.key);
+			if (r) opts.onRefresh?.({ ...r, file: save.file, campaign });
+		}
+		noteFile(db, save.key, { version: save.version, reader: readerOf(campaign) });
+	};
+
+	const archivePass = async (dir: string) => {
+		const known = readFiles(db);
+		const todo: Archived[] = [];
+		for (const c of await scanArchive(dir)) {
+			if (stopped) return;
+			const campaign = await exclusive(() => campaignOfArchive(c));
+			archiveDisk.add(campaign);
+			for (const save of c.saves) {
+				const k = known.get(save.key);
+				if (k?.version === save.version && isCurrentReading(k.reader, readerOf(campaign))) continue;
+				if (archiveFailed.get(save.key) === save.version) continue;
+				todo.push({ campaign, save, stale: k?.version === save.version });
+			}
+		}
+		// the campaign being played first, then the others, the most recently played first; each
+		// campaign's newest saves first (`scanArchive`): the months most likely looked at
+		const head = headCampaign(db);
+		const rank = (c: string) => (c === head ? Infinity : (lastNode(db, c) ?? -Infinity));
+		todo.sort((a, b) => rank(b.campaign) - rank(a.campaign));
+		let read = 0;
+		if (todo.length) opts.onArchive?.(0, todo.length);
+		for (const t of todo) {
+			if (stopped) return;
+			await exclusive(async () => {
+				try {
+					await readArchived(t);
+				} catch (e) {
+					archiveFailed.set(t.save.key, t.save.version);
+					opts.onError(t.save.file, e);
+				}
+			});
+			read++;
+			if (read % PROGRESS_EVERY === 0 || read === todo.length) opts.onArchive?.(read, todo.length);
+		}
+	};
+
+	let archiveTimer: ReturnType<typeof setInterval> | undefined;
+	let archiveRun: Promise<void> = Promise.resolve();
+	if (opts.archiveDir) {
+		const dir = opts.archiveDir;
+		let archiveBusy = false;
+		const pass = () => {
+			if (archiveBusy || stopped) return;
+			archiveBusy = true;
+			archiveRun = archivePass(dir)
+				.catch((e) => opts.onError(dir, e))
+				.finally(() => (archiveBusy = false));
+		};
+		pass();
+		archiveTimer = setInterval(pass, opts.archiveIntervalMs ?? 30_000);
+	}
+
 	return {
-		stop: () => {
+		stop: async () => {
 			stopped = true;
 			clearInterval(timer);
-			return lock.then(async () => {
-				await background;
-				await workers?.stop();
-			});
+			clearInterval(archiveTimer);
+			await archiveRun;
+			await lock;
+			await workers?.stop();
 		},
-		refreshCampaign,
-		catchUp,
-		onDisk: () => disk,
-		reread
+		onDisk: () => new Set([...disk, ...archiveDisk]),
+		reread,
+		archived: () => archiveRun
 	};
 }

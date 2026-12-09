@@ -1,5 +1,5 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, posix } from 'node:path';
 
 // Where the dashboard keeps its own files, and which game folders it reads. Environment variables
 // win (the dev setup in AGENTS.md), then `config.json` in the app data folder, written by /setup.
@@ -17,21 +17,22 @@ export type Config = {
 	saveDir?: string;
 	/** the companion mod's `game.log`; default `<userDir>/logs/game.log` */
 	gameLog?: string;
-	/** Maximum simultaneous save parsers. */
+	/**
+	 * Pdx-Unlimiter's Stellaris saves (`<its data folder>/savegames/stellaris`): read after the
+	 * start, in the background, into each campaign's past (`pdxu.ts`); unset = none
+	 */
+	pdxuDir?: string;
+	/** Save parsers at once (`watch.ts`): the start, a campaign read again, the archive. */
 	parallelWorkers?: number;
-	/** Maximum campaigns with catch-up work dispatched at once. */
-	parallelCampaigns?: number;
+	/** false: the packaged launcher opens no browser at start (`release/launcher.mjs`); default true */
+	openBrowser?: boolean;
 };
 
 export const DEFAULT_PARALLEL_WORKERS = 2;
-export const DEFAULT_PARALLEL_CAMPAIGNS = 2;
 export const MAX_PARALLELISM = 8;
 
 export function configuredParallelism(config: Config) {
-	return {
-		parallelWorkers: bounded(config.parallelWorkers, DEFAULT_PARALLEL_WORKERS),
-		parallelCampaigns: bounded(config.parallelCampaigns, DEFAULT_PARALLEL_CAMPAIGNS)
-	};
+	return { parallelWorkers: bounded(config.parallelWorkers, DEFAULT_PARALLEL_WORKERS) };
 }
 
 function bounded(value: number | undefined, fallback: number) {
@@ -44,7 +45,7 @@ const valid = (value: unknown) =>
 /** What in a (hand-edited) config.json is ignored for the defaults, as log lines. */
 export function parallelismProblems(config: Config): string[] {
 	const used = configuredParallelism(config);
-	return (['parallelWorkers', 'parallelCampaigns'] as const)
+	return (['parallelWorkers'] as const)
 		.filter((key) => config[key] !== undefined && !valid(config[key]))
 		.map(
 			(key) =>
@@ -54,7 +55,7 @@ export function parallelismProblems(config: Config): string[] {
 
 /** Where the reading settings are changed, for the start's log. */
 export const parallelismHint = (appDir: string) =>
-	`change them on the dashboard's /setup page ("Save reading performance"), or in ${join(appDir, 'config.json')}: "parallelWorkers" and "parallelCampaigns", 1 to ${MAX_PARALLELISM} each; then restart the dashboard`;
+	`change it on the dashboard's /setup page ("Save reading performance"), or in ${join(appDir, 'config.json')}: "parallelWorkers", 1 to ${MAX_PARALLELISM}; then restart the dashboard`;
 
 export type Paths = {
 	dashboardDb: string;
@@ -65,6 +66,8 @@ export type Paths = {
 	dataDb?: string;
 	gameDir?: string;
 	gameLog?: string;
+	/** a save archive read in the background (Pdx-Unlimiter's storage) */
+	archiveDir?: string;
 };
 
 type Env = Record<string, string | undefined>;
@@ -72,13 +75,24 @@ type Env = Record<string, string | undefined>;
 export const APP = 'stellaris-empire-dashboard';
 
 /**
+ * The user's data folder on Linux: `$XDG_DATA_HOME`, default `~/.local/share`. In a Flatpak
+ * (`FLATPAK_ID`), `XDG_DATA_HOME` is the app's own `~/.var/app/<id>/data`; the host's is
+ * `HOST_XDG_DATA_HOME` when the host set one. The Steam and Paradox folders are there, and so is
+ * the dashboard's own, which the Flatpak shares with a zip install (docs/packaging.md).
+ */
+export function dataHome(env: Env, home: string): string {
+	const fallback = posix.join(home, '.local', 'share');
+	return (env.FLATPAK_ID ? env.HOST_XDG_DATA_HOME : env.XDG_DATA_HOME) || fallback;
+}
+
+/**
  * `%APPDATA%\<app>` on Windows, `~/Library/Application Support/<app>` on macOS,
- * `$XDG_DATA_HOME/<app>` (default `~/.local/share`) elsewhere.
+ * `dataHome()/<app>` (`$XDG_DATA_HOME`, default `~/.local/share`) elsewhere.
  */
 export function appDataDir(platform: string, env: Env, home: string): string {
 	if (platform === 'win32') return join(env.APPDATA || join(home, 'AppData', 'Roaming'), APP);
 	if (platform === 'darwin') return join(home, 'Library', 'Application Support', APP);
-	return join(env.XDG_DATA_HOME || join(home, '.local', 'share'), APP);
+	return join(dataHome(env, home), APP);
 }
 
 export const saveDirOf = (userDir: string) => join(userDir, 'save games');
@@ -105,7 +119,9 @@ export function resolvePaths(env: Env, config: Config, appDir: string): Paths | 
 			config.gameLog ||
 			(!env.STELLARIS_SAVE_DIR && config.userDir
 				? join(config.userDir, 'logs', 'game.log')
-				: undefined)
+				: undefined),
+		// like game.log: a dev run reads an archive only when given one
+		archiveDir: env.PDXU_SAVE_DIR || (!env.STELLARIS_SAVE_DIR && config.pdxuDir) || undefined
 	};
 }
 

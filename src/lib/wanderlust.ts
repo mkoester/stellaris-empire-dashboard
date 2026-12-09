@@ -6,7 +6,7 @@ import type { GalaxySystem, Wanderlust } from './types.ts';
 // country variables `<key>_system_seen` / `<key>_system_count` (80 % of the flagged systems,
 // rounded: `calculate_nomads_exploration_targets`), a category done the country flag
 // `<key>_completed`. An arkship entering a flagged system counts it once and marks it
-// `visited_by_nomad@<country>` (events/nomads_events_1.txt, nomads.4720) — any other ship does not.
+// `visited_by_nomad@<country>`, saved as `visited_by_nomad<id>` (events/nomads_events_1.txt, nomads.4720) — any other ship does not.
 // Names: the missions' (`NOMAD_EXPLORATION_<KEY>`, localisation/english). Pure.
 
 export const WANDERLUST = [
@@ -38,6 +38,43 @@ export function counted(w: Wanderlust | null, systemId: number): string | null {
 export const countsFor = (categories: string[]): string | null =>
 	WANDERLUST.find((c) => categories.includes(c.key))?.key ?? null;
 
+/**
+ * Whether a visit for this category gains nothing: it has its count (the modifier's ratio stops at
+ * 1, `<key>_system_ratio`), or every category is done. Its systems' visit flags are no proof of a
+ * visit then: completing a category removes them (`common/missions/missions/01_missions_nomads.txt`,
+ * `on_success`), and the arkship counts them again — past the count.
+ */
+export const filled = (w: Wanderlust, key: string): boolean =>
+	w.complete ||
+	w.categories.some((c) => c.key === key && (c.done || (c.count > 0 && c.seen >= c.count)));
+
+/**
+ * The newest reading, with every visit the earlier ones held: completing a category clears its
+ * systems' flags (`filled`), and the history still knows them. Each system at its first count;
+ * one whose flag the newest reading no longer has is `cleared`. `readings` oldest first, along one
+ * branch. Pure.
+ */
+export function withPastVisits(readings: (Wanderlust | null | undefined)[]): Wanderlust | null {
+	const last = readings.findLast((w) => w) ?? null;
+	if (!last) return null;
+	const now = new Set(last.visits.map((v) => v.systemId));
+	const first = new Map<number, Wanderlust['visits'][number]>();
+	for (const w of readings)
+		for (const v of w?.visits ?? [])
+			if (!first.has(v.systemId))
+				first.set(v.systemId, now.has(v.systemId) ? v : { ...v, cleared: true });
+	return { ...last, visits: [...first.values()] };
+}
+
+/**
+ * Whether an arkship entering this counted system pays unity again: its flag is cleared (a
+ * completed category's `on_success` removes them) and nomads.4720 tests only that flag — not the
+ * category's `<key>_completed` — before paying six months of unity income. Not once every category
+ * is done (`nomad_exploration_complete` ends the event). Pure.
+ */
+export const paysAgain = (w: Wanderlust, systemId: number): boolean =>
+	!w.complete && Boolean(w.visits.find((v) => v.systemId === systemId)?.cleared);
+
 export type WanderlustOutlook = {
 	key: string;
 	seen: number;
@@ -52,7 +89,7 @@ export type WanderlustOutlook = {
 /**
  * Per category: what we found and whether it can be finished by visiting what we found. Every
  * system an arkship counted is one we entered, so the still open ones are `found − seen` — this
- * needs no `visited_by_nomad` flag (whose spelling is still assumed). Pure.
+ * needs no `visited_by_nomad` flag. Pure.
  */
 export function outlook(
 	w: Wanderlust,

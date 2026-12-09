@@ -320,6 +320,16 @@ holds a pact.
   or terminator civics, a research agreement with anything but a regular empire. The acceptance is
   an upper bound — the game showed −13 where it read +156 —, so only a sum at or below 0 greys a
   row; a positive one shows as "≤": `docs/open-checks.md` 10.
+  **Dig sites** (2026-12-04, the user's ask after the 4.6.2 beta notes: "recommend research
+  agreements if one would lead to new available dig sites"): for a nomad, each research row names
+  the dig sites in that empire's space the agreement would open (`digSitesOpened()`: `digAccess`
+  now and with the agreement, `can_excavate_outside_borders`), and with Frontier Archaeology those
+  it would stop costing −100 opinion a chapter (nomads.40 fires only without an agreement). Not in
+  the worth: a dig site's yield has no honest trade estimate. An empire whose gain is unknown
+  stays listed when it opens sites. The sites are the frontier tab's (visited systems, shown to us,
+  owners from the campaign's galaxy, `digContextOf()`); each row has the anchor
+  `#offer-research-<id>`, which the frontier tab's "→ offer one" links to. Astral Rifts follow the
+  same rule (`can_explore_rifts_outside_borders`) but the save reader does not read them yet.
 
 The route sends a partner's data only as far as the switches allow. `levelOf()` covers the economy
 and technology categories too (`INTEL_LEVELS`, 00_intel_levels.txt: both move together).

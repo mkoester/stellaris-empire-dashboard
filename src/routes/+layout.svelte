@@ -195,7 +195,13 @@
 			<span class="pb-1 text-[11px] text-gray-400" title="dashboard version">
 				v{__APP_VERSION__}
 			</span>
-			{#if data.update}<a
+			{#if data.update && data.upgrade}<a
+					class="pb-1 text-[11px] font-semibold text-green-700 underline dark:text-green-500"
+					href="{resolve('/settings')}#updates"
+					title="a newer dashboard is out: update it with your package manager (⚙ Updates has the command)"
+				>
+					{offerLabel(data.update, data.gameVersion)}
+				</a>{:else if data.update}<a
 					class="pb-1 text-[11px] font-semibold text-green-700 underline dark:text-green-500"
 					href="https://{data.update.url.replace(/^https:\/\//, '')}"
 					target="_blank"
@@ -242,6 +248,12 @@
 			<p class="mb-2 rounded border border-sky-400 px-3 py-1 text-sm">
 				Extracting the game data with this game's {data.extracting.mods} mods … until then, what they
 				add shows as raw keys. The page reloads when it is done.
+			</p>
+		{/if}
+		{#if data.archive}
+			<p class="mb-2 rounded border border-sky-400 px-3 py-1 text-sm">
+				Reading Pdx-Unlimiter's saves into the history: {data.archive.read} of {data.archive.total}
+				… earlier months appear as they are read, and pages may answer more slowly meanwhile.
 			</p>
 		{/if}
 		{#if data.gameNote}

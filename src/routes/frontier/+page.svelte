@@ -5,6 +5,7 @@
 	import Painted from '#lib/Painted.svelte';
 	import { fromTable, techMarkFlags } from '#lib/outcomes.ts';
 	import { resolve } from '$app/paths';
+	import { FRONTIER_ARCHAEOLOGY_TIP } from '#lib/digAccess.ts';
 	import { contactStage, fmt, pretty } from '#lib/format.ts';
 	import { changeMark, difficultyText, difficultyTitle } from '#lib/contacts.ts';
 	import InfoPopup from '#lib/InfoPopup.svelte';
@@ -326,10 +327,18 @@
 		digOnlyOpen = recall(DIG_KEY) === '1';
 	});
 	const rememberDig = () => keep(DIG_KEY, digOnlyOpen ? '1' : '0');
+	// excavated sites stay in the save: hidden unless asked for, remembered like the above
+	const DIG_DONE_KEY = 'frontier-dig-show-done';
+	let digShowDone = $state(false);
+	onMount(() => {
+		digShowDone = recall(DIG_DONE_KEY) === '1';
+	});
+	const rememberDigDone = () => keep(DIG_DONE_KEY, digShowDone ? '1' : '0');
 	const digRows = $derived(
-		digOnlyOpen ? data.digSites.filter((d) => d.access.ok !== false) : data.digSites
+		data.digSites.filter((d) => (d.done ? digShowDone : !digOnlyOpen || d.access.ok !== false))
 	);
-	const digClosed = $derived(data.digSites.filter((d) => d.access.ok === false).length);
+	const digClosed = $derived(data.digSites.filter((d) => !d.done && d.access.ok === false).length);
+	const digDone = $derived(data.digSites.filter((d) => d.done).length);
 	const digColumns: Column<Dig>[] = [
 		{ id: 'type', label: 'Site', value: (d) => d.name, cell: digName },
 		{ id: 'system', label: 'System', value: (d) => d.system },
@@ -394,6 +403,7 @@
 	>
 		<input type="checkbox" bind:checked={showGone[k]} /> also no longer in the save ({n})
 	</label>{/snippet}
+<!-- the gone tables add columns and outgrow their column: each scrolls inside it (its popups are top-layer popovers, never clipped) -->
 {#snippet goneNote(inferring: boolean)}<p class="mt-1 mb-1 text-xs text-gray-500">
 		Finished or lost: the save cannot tell{inferring
 			? '; ≈ finished where the save has an effect only that one gives'
@@ -433,7 +443,12 @@
 {#snippet anomalyName(a: Anomaly)}<b><Painted text={a.name} /></b>{@render lgate(
 		a
 	)}{@render precursorBadge(a)}<AddGoal kind="anomaly" target={{ planet: a.planetId }} />{/snippet}
-{#snippet digName(d: Dig)}<b>{d.name}</b>{@render lgate(d)}{@render precursorBadge(d)}<AddGoal
+{#snippet digName(d: Dig)}<b>{d.name}</b>{#if d.warning}<span
+			class="ml-1 cursor-help text-red-600 dark:text-red-400"
+			title={d.warning}
+		>
+			⚠
+		</span>{/if}{@render lgate(d)}{@render precursorBadge(d)}<AddGoal
 		kind="digsite"
 		target={{ planet: d.planetId }}
 	/>{/snippet}
@@ -490,6 +505,14 @@
 		>
 			excavated
 		</span>{:else}{d.chapter ?? '–'}{d.stages ? ` / ${d.stages}` : ''}{/if}{/snippet}
+{#snippet digReason(
+	text: string
+)}{#each text.split(/(Frontier Archaeology)/) as part, i (i)}{#if part === 'Frontier Archaeology'}<abbr
+				class="cursor-help"
+				title={FRONTIER_ARCHAEOLOGY_TIP}
+			>
+				{part}
+			</abbr>{:else}{part}{/if}{/each}{/snippet}
 {#snippet digAccessCell(d: Dig)}{#if d.access.ok === true}<span
 			class="text-green-700 dark:text-green-400"
 			title={d.access.reason ?? 'we may excavate it'}
@@ -501,7 +524,24 @@
 		>
 			?
 		</span>{:else}<span class="text-red-600 dark:text-red-400">
-			{d.access.reason ?? 'no'}
+			{#if d.access.tip}<abbr class="cursor-help" title={d.access.tip}>
+					{d.access.reason}
+				</abbr>{:else}{@render digReason(
+					d.access.reason ?? 'no'
+				)}{/if}{#if d.access.agreementWith !== undefined}
+				{#if data.opts.pactAdvice}<a
+						class="ml-1 text-xs whitespace-nowrap underline"
+						href="{resolve('/pacts')}#offer-research-{d.access.agreementWith}"
+						title="Opens the Pacts tab at this empire's research agreement offer: what an agreement would bring us, and whether they would accept now. Propose it in the game's diplomacy view."
+					>
+						→ their offer on Pacts
+					</a>{:else}<a
+						class="ml-1 text-xs whitespace-nowrap underline"
+						href={resolve('/pacts')}
+						title="Opens the Pacts tab. Whether this empire would accept a research agreement shows there only with “Pacts: whom to offer a research agreement…” switched on in ⚙ Settings: a spoiler, as the game tells only when you propose."
+					>
+						→ Pacts
+					</a>{/if}{/if}
 		</span>{/if}{/snippet}
 {#snippet digOutcome(d: Dig)}{#if d.tree}<OutcomeCell
 			tree={d.tree}
@@ -805,7 +845,7 @@
 					{@render goneToggle('situations', data.gone.situations.length)}
 					{#if showGone.situations}
 						{@render goneNote(false)}
-						<div class="opacity-60 transition-opacity hover:opacity-100">
+						<div class="overflow-x-auto opacity-60 transition-opacity hover:opacity-100">
 							<SortTable
 								rows={data.gone.situations}
 								columns={[...situationColumns, lastSeen()]}
@@ -987,7 +1027,7 @@
 					{@render goneToggle('anomalies', data.gone.anomalies.length)}
 					{#if showGone.anomalies}
 						{@render goneNote(true)}
-						<div class="opacity-60 transition-opacity hover:opacity-100">
+						<div class="overflow-x-auto opacity-60 transition-opacity hover:opacity-100">
 							<SortTable
 								rows={data.gone.anomalies}
 								columns={[...anomalyColumns, inferred(), lastSeen()]}
@@ -1013,6 +1053,12 @@
 						we can dig (hides {digClosed})
 					</label>
 				{/if}
+				{#if digDone}
+					<label class="mb-2 flex items-center gap-1 text-sm">
+						<input type="checkbox" bind:checked={digShowDone} onchange={rememberDigDone} /> also
+						excavated ones ({digDone})
+					</label>
+				{/if}
 				{#if digRows.length}
 					<SortTable
 						rows={digRows}
@@ -1022,12 +1068,14 @@
 							`${rowOf('dig site')(d)} ${d.access.ok === false && !d.done ? 'opacity-60' : ''}`}
 						anchor={anchorOf('dig site')}
 					/>
-				{:else}<p class="text-sm text-gray-500">None found.</p>{/if}
+				{:else}<p class="text-sm text-gray-500">
+						{data.digSites.length ? 'All hidden by the switches above.' : 'None found.'}
+					</p>{/if}
 				{#if data.gone.digSites.length}
 					{@render goneToggle('digSites', data.gone.digSites.length)}
 					{#if showGone.digSites}
 						{@render goneNote(true)}
-						<div class="opacity-60 transition-opacity hover:opacity-100">
+						<div class="overflow-x-auto opacity-60 transition-opacity hover:opacity-100">
 							<SortTable
 								rows={data.gone.digSites}
 								columns={[...digColumns, inferred(), lastSeen()]}
@@ -1060,7 +1108,7 @@
 					{@render goneToggle('projects', data.gone.projects.length)}
 					{#if showGone.projects}
 						{@render goneNote(true)}
-						<div class="opacity-60 transition-opacity hover:opacity-100">
+						<div class="overflow-x-auto opacity-60 transition-opacity hover:opacity-100">
 							<SortTable
 								rows={data.gone.projects}
 								columns={[...projectColumns, inferred(), lastSeen()]}

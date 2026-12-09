@@ -399,9 +399,17 @@ being excavated by another empire (named once we talk to it); otherwise by the g
 unclaimed space for a nomad or with Frontier Archaeology, an empire's space for a nomad with
 Frontier Archaeology or a research agreement with it, and our subject's space (not in the rule;
 Under the Ice began there 2242.06.01). Cross-checked on every excavation of Roaming Cybergang by
-the save it began in. Not modelled: chain sites gated on a country flag. The game's Findings list
+the save it began in. A site a research agreement would open (a nomad, an empire we talk to) links
+"→ their offer on Pacts" to that empire's row in the pacts tab's research offers (`DigAccess.agreementWith`);
+without the `pactAdvice` spoiler those rows do not exist, so it reads "→ Pacts" and its tooltip names the
+switch. "Frontier Archaeology" in a reason has the tradition's effect as tooltip, and "not revealed to us
+yet" (`visible_to` without us) explains itself on hover (`DigAccess.tip`). With the dig-site spoiler on, a
+site whose system costs something to enter has a red ⚠ by its name (`#lib/digWarnings.ts`; The Last
+Thought, the hive fallen empire's home: the user's ask 2026-12-04). Not modelled: chain sites gated on a country flag. The game's Findings list
 is not this list (it left out Ruined Station, `docs/open-checks.md`). Rows that cannot be dug fade;
-"only sites we can dig" hides them (kept per browser, `frontier-dig-only-open`). Anomalies, dig sites and special projects fold by their title (`Panel`'s `collapse`, kept
+"only sites we can dig" hides them (kept per browser, `frontier-dig-only-open`). Excavated sites
+(`digSiteDone()`) are hidden until "also excavated ones" is ticked (kept per browser,
+`frontier-dig-show-done`; the user's ask 2026-12-04). Anomalies, dig sites and special projects fold by their title (`Panel`'s `collapse`, kept
 per browser). Stations seen: each shipset in a colour of its own, and "group by likely empire"
 (the Owner column's territories: a known empire, or a guess — one shipset within `GUESS_JUMPS`
 jumps; clusters of one shipset far apart are numbered, `SeenRow.group`). Still to gain: each

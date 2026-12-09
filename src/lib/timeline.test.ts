@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { campaignTips, path, place } from './timeline.ts';
+import { campaignTips, path, place, splice, type Splice } from './timeline.ts';
 import type { SourceKind, TimelineNode } from './types.ts';
 
 const node = (
@@ -169,5 +169,124 @@ describe('campaignTips', () => {
 
 	it('is empty before the first observation', () => {
 		expect(campaignTips([], null)).toEqual([]);
+	});
+});
+
+describe('splice', () => {
+	it('goes between the nodes of the path to the tip that bracket its date', () => {
+		expect(splice(tree, 3, obs('2201.06.15'))).toEqual({
+			kind: 'insert',
+			parentId: 2,
+			followerId: 3
+		});
+	});
+
+	it('goes before the root, which it then precedes', () => {
+		expect(splice(tree, 3, obs('2199.01.01'))).toEqual({
+			kind: 'insert',
+			parentId: null,
+			followerId: 1
+		});
+	});
+
+	it('goes after the tip, with nothing to re-parent', () => {
+		expect(splice(tree, 3, obs('2203.01.01'))).toEqual({
+			kind: 'insert',
+			parentId: 3,
+			followerId: null
+		});
+	});
+
+	it('follows the tip’s path, not another branch', () => {
+		// 2201.08 lies after 4 (a branch from 2) too; on the path to 3 it goes between 2 and 3
+		expect(splice(tree, 3, obs('2201.08.01'))).toEqual({
+			kind: 'insert',
+			parentId: 2,
+			followerId: 3
+		});
+	});
+
+	it('goes after a node of the same date', () => {
+		expect(splice(tree, 3, obs('2201.01.01'))).toEqual({
+			kind: 'insert',
+			parentId: 2,
+			followerId: 3
+		});
+	});
+
+	it('recognises a save already in the campaign', () => {
+		expect(splice(tree, 3, obs('2201.01.01', 'f2'))).toEqual({ kind: 'duplicate', nodeId: 2 });
+		expect(splice(tree, 3, obs('2201.01.01', 'f2', 'other'))).toMatchObject({ kind: 'insert' });
+	});
+
+	it('starts a campaign without a tip with a root', () => {
+		expect(splice([], null, obs('2200.01.01'))).toEqual({
+			kind: 'insert',
+			parentId: null,
+			followerId: null
+		});
+	});
+
+	// Applies each splice the way `backfill()` does: new ids below every other, the follower moved.
+	const build = (
+		dates: string[],
+		start: TimelineNode[],
+		tip: (all: TimelineNode[]) => number | null
+	) => {
+		let all = start;
+		for (const date of dates) {
+			const s: Splice = splice(all, tip(all), obs(date, `p${date}`));
+			if (s.kind !== 'insert') continue;
+			const id = Math.min(0, ...all.map((n) => n.id)) - 1;
+			all = [
+				...all.map((n) => (n.id === s.followerId ? { ...n, parentId: id } : n)),
+				{ ...node(id, date, s.parentId), fingerprint: `p${date}` }
+			];
+		}
+		return all;
+	};
+	const chain = (all: TimelineNode[], tipId: number) => path(all, tipId).map((n) => n.date);
+
+	it('builds the same chain whatever order the saves are read in', () => {
+		const head = [node(1, '2203.01.01', null), node(2, '2204.01.01', 1)];
+		const months = ['2200.01.01', '2201.01.01', '2202.01.01', '2203.06.01'];
+		const want = [...months.slice(0, 3), '2203.01.01', '2203.06.01', '2204.01.01'];
+		for (const order of [
+			months,
+			[...months].reverse(),
+			[months[2], months[0], months[3], months[1]]
+		])
+			expect(
+				chain(
+					build(order, head, () => 2),
+					2
+				)
+			).toEqual(want);
+	});
+
+	it('builds a chain for a campaign known only from the archive, its latest date the tip', () => {
+		const latestTip = (all: TimelineNode[]) =>
+			all.length ? all.reduce((a, b) => (b.date > a.date ? b : a)).id : null;
+		const months = ['2201.01.01', '2200.01.01', '2203.01.01', '2202.01.01'];
+		const all = build(months, [], latestTip);
+		expect(chain(all, latestTip(all)!)).toEqual([...months].sort());
+	});
+});
+
+describe('path and campaignTips with negative ids', () => {
+	it('takes a root for a root, though a node -1 exists', () => {
+		const all = [
+			node(-1, '2199.01.01', null),
+			node(1, '2200.01.01', -1),
+			node(2, '2201.01.01', null)
+		];
+		expect(path(all, 2).map((n) => n.id)).toEqual([2]);
+		expect(path(all, 1).map((n) => n.id)).toEqual([-1, 1]);
+	});
+
+	it('lists a campaign whose nodes all have negative ids', () => {
+		expect(
+			campaignTips([node(-2, '2200.01.01', null, 'a'), node(-1, '2201.01.01', -2, 'a')], null)
+		).toEqual([{ campaign: 'a', tip: -1, date: '2201.01.01' }]);
 	});
 });

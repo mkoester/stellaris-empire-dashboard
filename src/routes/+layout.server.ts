@@ -1,4 +1,5 @@
 import {
+	archiveProgress,
 	campaignDataState,
 	campaignsOnDisk,
 	dataVersion,
@@ -6,7 +7,6 @@ import {
 	getDb,
 	lastDataDate,
 	pendingLoad,
-	refreshCampaign,
 	status,
 	unsupportedFeed
 } from '#lib/server/app.ts';
@@ -15,7 +15,6 @@ import { askGone } from '#lib/server/campaigns.ts';
 import {
 	campaignDifficulty,
 	campaignName,
-	headCampaign,
 	headId,
 	latestSaveDate,
 	nodeById,
@@ -34,7 +33,7 @@ import {
 } from '#lib/server/settings.ts';
 import { campaignTips } from '#lib/timeline.ts';
 import { planSummary } from '#lib/server/planner.ts';
-import { updateAvailable } from '#lib/server/updates.ts';
+import { updateAvailable, upgradeCommand } from '#lib/server/updates.ts';
 import { isRelease } from '#lib/updates.ts';
 import type { GameNote } from '#lib/gameNote.ts';
 import type { Release } from '#lib/updates.ts';
@@ -75,6 +74,7 @@ export function load({ url }) {
 			head: null,
 			gameVersion: null,
 			update: null as Release | null,
+			upgrade: null as string | null,
 			dates: null,
 			plan: {
 				keys: [] as string[],
@@ -99,8 +99,6 @@ export function load({ url }) {
 		name: campaignName(db, c.campaign) || c.campaign
 	}));
 	const campaign = campaignAt(db, shown);
-	// another campaign's saves are read again by a newer reader once it is viewed
-	if (campaign !== null && campaign !== headCampaign(db)) refreshCampaign(campaign);
 	// a save just loaded in game: shown at once if the player wants, else with the next save or month
 	const load = pendingLoad();
 	const loadedNode = nodeById(db, load);
@@ -158,11 +156,15 @@ export function load({ url }) {
 		gameVersion: dataVersion(),
 		// a newer release on GitHub (`server/updates.ts`; release builds only)
 		update: updateAvailable(),
+		// installed by a package manager: the notice leads to ⚙ Updates and its command
+		upgrade: upgradeCommand(),
 		// the viewed campaign's own game data (its mods) still being extracted: pages show older data
 		extracting: (() => {
 			const d = campaignDataState();
 			return d?.extracting ? { mods: d.mods } : null;
 		})(),
+		// Pdx-Unlimiter's saves still being read into the history, in the background
+		archive: archiveProgress(),
 		// the game being played: its latest save, and its latest data (a save, month or daily tick)
 		dates: (() => {
 			const node = nodeById(db, head);

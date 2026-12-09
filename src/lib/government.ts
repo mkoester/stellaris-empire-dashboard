@@ -77,6 +77,15 @@ export function facts(
 		electionType: authority ? (electionTypes[authority] ?? null) : null,
 		...attractionFacts(s, data.slavery ?? []),
 		factions: s.factions?.map((x) => x.type) ?? null,
+		// the variables outcome conditions test: ours to evaluate, the members' to show (READER 91)
+		variables: s.conditionVariables
+			? Object.fromEntries(
+					s.conditionVariables.filter((v) => v.scope === 'us').map((v) => [v.name, v.value])
+				)
+			: null,
+		heldVariables: (s.conditionVariables ?? []).flatMap((v) =>
+			v.scope === 'us' ? [] : [{ name: v.name, value: v.value, owner: v.owner ?? 'unknown empire' }]
+		),
 		// our own entry of the diplomacy reading: its federation and overlord
 		...(() => {
 			const us = s.diplomacy?.find((c) => c.id === s.countryId);

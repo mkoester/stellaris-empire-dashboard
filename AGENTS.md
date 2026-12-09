@@ -28,8 +28,9 @@ Storage is `node:sqlite` (built into Node, no native build). Saves are parsed wi
 - **A `{#snippet}` written directly inside a component's children becomes that component's prop**
   (svelte-check: "'x' does not exist in type '$$ComponentProps'"). A snippet rendered in two places,
   or handed to another component, goes at the template's top level.
-- **TypeScript stays on 6** until `svelte-check` (peer `^5 || ^6`), `typescript-eslint`
-  (`<6.1.0`) and Kit (`^6`) accept 7 — checked 2026-10-14, 2026-11-06 and 2026-11-24.
+- **TypeScript stays on 6** until `svelte-check` (peer `^5 || ^6`) and `typescript-eslint`
+  (`<6.1.0`) accept 7 (Kit does from 3.5.0, `^7.1.0`) — checked 2026-10-14, 2026-11-06,
+  2026-11-24, 2026-12-06 and 2026-12-08.
 
 Cross-project conventions come from the OKF vault; workspace rules from `../AGENTS.md`.
 
@@ -69,7 +70,8 @@ and links the companion mod from that checkout.
 costs and the cost defines — regenerate it after a game update (`../stellaris-data-extraction/AGENTS.md`).
 `STELLARIS_GAME_LOG` is opt-in for a dev run: set it when the companion mod is enabled. A player's
 dashboard reads `<userDir>/logs/game.log` by itself (the user folder from `/setup`; without the mod
-it holds no `SDASH` line, so nothing happens) — never when `STELLARIS_SAVE_DIR` is set.
+it holds no `SDASH` line, so nothing happens) — never when `STELLARIS_SAVE_DIR` is set. The same
+holds for `PDXU_SAVE_DIR`, Pdx-Unlimiter's saves (`pdxuDir` on `/setup`, `sdash --pdxu-dir`).
 
 Configuration (`config.json`, `/setup`), folder discovery, the extraction at start and mods in the
 game data, per campaign: `docs/setup-and-data.md`. Read it before changing `server/config.ts`,
@@ -116,13 +118,34 @@ so snapshots of deleted saves exist nowhere else — never delete the DB or drop
   independently**: on a merge (`develop` into `open-beta` or back) renumber above both and fix the
   "since READER n" notes, or one side's field is never re-read. 2026-10-31: both had 38 (the
   shipset on `develop`, ships' sizes and systems on `open-beta`), merged as 40. 2026-11-26: `develop`'s
-  81 and `feature/highway`'s 57 (the Ancient Highway mod) merged as 82.
+  81 and `feature/highway`'s 57 (the Ancient Highway mod) merged as 82. **Across release lines**
+  (`develop` and `maint/<game X.Y>`, which share a player's DB after a rollback) each numbers its
+  own: the stored key names the line (`4.6/89:…`, `server/readerLine.ts`), an older line keeps a
+  newer line's reading instead of re-reading it, so a snapshot field means the same on every line
+  and is only ever added.
+- **Node ids can be negative**: saves read from Pdx-Unlimiter's archive go into a campaign's past
+  with ids below every other (`backfill()`), so "the highest id is the newest observation" stays
+  true for every query that relies on it. Never use an id as "none" (`parentId ?? -1` walked a root
+  onto node -1; test `=== null`). How the archive is read and placed: `docs/database.md`.
 - **The tables change only by a migration**: append a step to `MIGRATIONS` in `db.ts` (append
   only — a released step has run on players' DBs). The version is SQLite's `user_version` (0.1.0's
   `state.schema = '15'` is taken over as 15); a new DB is the 0.1.0 tables plus every step, so each
   step runs in every test. Before migrating, `openDb` leaves a copy beside the DB
-  (`dashboard.v<old>.sqlite`); a DB of a newer dashboard is refused (the reason shows on `/setup`),
-  never dropped — a player who starts an older zip by mistake keeps their history.
+  (`dashboard.v<old>.sqlite`); a DB of a newer dashboard is used as it is when its `opensFrom`
+  allows (`OPENS_FROM` in `db.ts`: raise it to the new version with any step older code cannot
+  live with — new tables, indexes and nullable columns whose NULL the newer code reads right keep
+  it), else refused (the reason shows on `/setup`), never dropped — a player who starts an older zip
+  by mistake keeps their history. **A migration lands on every release line, in the same order**,
+  even where that line does not use it: the lines share a player's DB.
+- **`history()` hands out shared, frozen snapshots** (`db.ts`): kept in memory across requests,
+  per node, for one campaign at a time, and dropped where `store()` writes. Every page read the
+  whole branch anew, several times (the layout's tabs too): ~7 s a page in a 940-save late-game
+  campaign (2 MB a snapshot, 2026-12-06), now under 1 s. Copy before changing one: a write
+  throws. `NEWEST_ONLY` fields (`expansion`, `aiIntel`, ~60 % of a late snapshot) are only in the
+  branch's newest snapshot that has them; the older copies hold null. A new reader of one of them
+  across history takes it off that list. A change here is checked by rendering pages before and
+  after on a DB copy and diffing them with the timestamps masked: 42 pages at three nodes were
+  identical (2026-12-06).
 - **A query a page runs is checked with `EXPLAIN QUERY PLAN` on a DB copy.** `USE TEMP B-TREE`
   beside a `json_extract` column means every snapshot is parsed before `LIMIT 1` keeps one (two
   layout queries took ~400 ms of every page until migration 18). Time a page by profiling it:
@@ -130,22 +153,23 @@ so snapshots of deleted saves exist nowhere else — never delete the DB or drop
 - **What a DB holds: `node scripts/campaigns.mjs [<campaign>] [--db <file>]`** (alias `sdb`,
   workspace `scripts/stellaris.zsh`): every campaign, or one with its newest nodes and the saves on
   disk it never read (a session played without this DB). Read-only; default the player's DB.
-- The background start, cleaning up campaigns and the migrations so far: `docs/database.md`. Read
+- The start (what it reads before listening), cleaning up campaigns and the migrations so far: `docs/database.md`. Read
   it before changing `watch.ts` or `campaigns.ts`, or adding a migration.
 
 ## Checking a change
 
 Check a change end to end against a copy of the dashboard DB, never the real one: a dev server
 ingests saves and moves the head. Where the DB in use lives differs per machine (`docs/testing.md`):
-on mkTuxedoCachy the dev dashboard's (`sdash`, `scripts/dashboard.sh`'s default `--db-dir test`),
-`~/.local/share/stellaris-empire-dashboard-test/` — the current 4.6 campaign; the released zip's own
+on mkTuxedoCachy the current campaign (roamingcybergang) runs on `beta-live`, below (still written
+2026-12-06, on the 4.6.2 beta); `sdash`'s default `--db-dir test`,
+`~/.local/share/stellaris-empire-dashboard-test/`, is stale since 2026-11-26; the released zip's own
 (`~/.local/share/stellaris-empire-dashboard/`) stopped at 2026-11-22 — 4.5.4 campaigns with their 4.5.4
 data DBs in `data/`, the DB to check `maint/4.5` against (`check-pages.mjs` from a clone of it, the
 0.1.33 backport, 2026-11-28). **Copy that DB's files with `cp`, not `sqlite3 .backup`**: it is in WAL
 mode, opening it needs a `-shm` beside it, the sandbox cannot write there, and `.backup` then leaves
 an empty file without an error. The open-beta campaign runs
 on `~/.local/share/stellaris-empire-dashboard-beta-live/` (`sdash --beta --db-dir beta-live`,
-roamingcybergang, 4.6.1 beta, 2026-11-27). When unsure, `sdb <campaign>
+roamingcybergang, from the 4.6.1 beta on, 2026-11-27; ~1 GB by 2264). When unsure, `sdb <campaign>
 --db <file>` on each: the one with the newest "recorded" is in use. **A dev run with `STELLARIS_DATA_DB` is unmodded**, so a mod's techs or buildings show as raw
 keys without cost: not a dashboard gap. To check mod content, point it at the campaign's own data
 DB, `<XDG data>/stellaris-empire-dashboard/data/stellaris-v<version>-<hash>.sqlite` (its `meta`
@@ -184,7 +208,9 @@ switches as stored and all on, and fails on a non-200 or on anything the server 
 rendering — Svelte's dev-only `node_invalid_placement_ssr` (a `<ul>` from a component inside a
 `<p>`) is only logged, so svelte-check and vitest never see it. Its `<p>` location can name the
 wrong file (`Panel.svelte:576`, an 18-line file, for a `<p>` on `/expansion`, 2026-11-19): find the
-page by the check, not by the message. About 2 min for five campaigns (450 pages);
+page by the check, not by the message. It renders the snapshots as stored and reads no save, so a
+reader change (`READER`) is not covered: check that on a real save through `readSave` (the 4.6 zones
+fix, 2026-12-05: a throwaway vitest file run on the save, then deleted). About 2 min for five campaigns (450 pages);
 narrow with `--campaign <part>` / `--route /path`. Hydration warnings need a browser: not covered.
 **A map draws in the browser only** (`GalaxyMap` needs its size): its systems, rings and ship
 marks are not in the server's HTML, so a check of what a map shows reads the page data
@@ -202,8 +228,9 @@ Open: a test DB and running it before releases (`docs/testing.md`, "The page che
 
 ## Architecture
 
-**How it works:** `watch.ts` polls the save folder (first what changed since the last run, in mtime order — the head campaign's at once, the others' in the background — then every 2 s;
-a file is read once its size and mtime hold still for one interval) → `save.ts` reads the zip with
+**How it works:** `watch.ts` polls the save folder (first what changed since the last run, in mtime order — every campaign's, the head campaign's first, with the parse workers, before the server listens — then every 2 s, a save at a time; the workers stay up for a campaign read again and the archive;
+a file is read once its size and mtime hold still for one interval; Pdx-Unlimiter's archive after the
+start, in the background, into each campaign's past) → `save.ts` reads the zip with
 `zip.ts` and queries the gamestate with jomini (the readings by domain are in `server/save/`,
 re-exported by `save.ts`; `toSnapshot()` is handed the campaign's game data, never a global) → `db.ts` places the snapshot in the save graph via
 `timeline.ts` and records it → `/api/events` tells open pages to reload. **That stream is opened
@@ -325,8 +352,9 @@ on format 3: **upload a mod with a new format only after the dashboard reading i
 `system-entered`): `parseLine` returns null for an unknown event kind, so older dashboards skip it
 without a format bump — a new head of its own (`tick-colony|…`) falls through to the resource
 parse and throws per line there. Values the save can carry go into variables instead (`sdash_nc`,
-`sdash_stab_*`), with no line at all. **The save leaves a variable at 0 out**, so a missing one
-says nothing about whether the mod ran: export a marker beside it where 0 matters (`sdash_fcd_on`
+`sdash_stab_*`), with no line at all. **The save may leave a variable at 0 out** (one `set_variable`
+to 0 stayed: `discloud_failed=0`, `docs/save-format.md`), so a missing one says nothing about
+whether the mod ran: export a marker beside it where 0 matters (`sdash_fcd_on`
 on our country for every country's `sdash_fcd`, 0.16.0).
 Drop an old format by raising `FEED_FORMATS.min`, never by erroring.
 

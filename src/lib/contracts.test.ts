@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { graph } from './galaxyGraph.ts';
 import {
-	acceptNeeds,
+	arkshipNeed,
 	aboardOf,
 	arkshipKind,
 	branchLine,
@@ -15,6 +15,7 @@ import {
 	parseContractView,
 	remoteOf,
 	shipsOf,
+	type ArkshipStation,
 	type ContractContext,
 	type DetailContext
 } from './contracts.ts';
@@ -298,7 +299,7 @@ describe('contractDetail', () => {
 	const dctx = (o: Partial<DetailContext> = {}): DetailContext => ({
 		completed: 0,
 		researched: new Set(),
-		arkshipModules: new Set(),
+		arkshipStations: [],
 		arkships: [
 			ark({}),
 			ark({ name: 'Arden', size: 'science_arkship_tier_2', systemId: 3, capital: false }),
@@ -366,6 +367,31 @@ describe('contractDetail', () => {
 		expect(d.nearest).toEqual({ name: 'Builder', kind: 'construction ship', jumps: 0 });
 	});
 
+	it('Stellar Ignition: the nearest arkship that has the Stellar Igniter, not the nearest one', () => {
+		const ignite = { ...row, key: 'contract_stellar_ignition' };
+		const ships = [
+			ark({ shipId: 1, name: 'Near', systemId: 10 }),
+			ark({ shipId: 2, name: 'Far', systemId: 1, capital: false })
+		];
+		const none = contractDetail(ignite, { ...STARTUP, projects: [] }, dctx({ arkships: ships }));
+		expect(none.nearest).toBeNull();
+		expect(none.acceptNeeds).toEqual(['an arkship with the Stellar Igniter']);
+		const d = contractDetail(
+			ignite,
+			{ ...STARTUP, projects: [] },
+			dctx({
+				arkships: ships,
+				arkshipStations: [{ ship: 2, modules: ['arkship_stellar_igniter'] }]
+			})
+		);
+		expect(d.nearest).toEqual({ name: 'Far', kind: 'arkship', jumps: 3 });
+		expect(d.acceptNeeds).toEqual([]);
+		expect(d.arkships.map((a) => [a.name, a.fits])).toEqual([
+			['Near', false],
+			['Far', true]
+		]);
+	});
+
 	it('an older data DB: no details, the arkships still placed', () => {
 		const d = contractDetail(row, plain('Colony Startup', 'diplomacy_contract', 1800), dctx());
 		expect(d.detailed).toBe(false);
@@ -395,7 +421,9 @@ describe('contractDetail', () => {
 
 describe('branchLine', () => {
 	it('names what the nearest arkship gives the issuer, and that our reward does not change', () => {
-		expect(branchLine([{ name: 'Selborne', kind: 'military', capital: true, jumps: 3 }])).toBe(
+		expect(
+			branchLine([{ name: 'Selborne', kind: 'military', capital: true, fits: true, jumps: 3 }])
+		).toBe(
 			"The issuer's colony gets a bonus by the type of arkship that does it — your reward is the same. Selborne (military): +1 alloys per colonist job."
 		);
 		expect(branchLine([])).not.toContain('(');
@@ -468,25 +496,33 @@ describe('shipsOf', () => {
 	});
 });
 
-describe('acceptNeeds', () => {
-	const a = (size: string, tier: number) => ({ size, tier }) as Arkship;
-	it('Deep Scan: a science arkship of tier 2+, or a sensor module', () => {
-		expect(acceptNeeds('contract_deep_scan', [a('science_arkship_tier_2', 2)], new Set())).toEqual(
-			[]
-		);
+describe('arkshipNeed', () => {
+	const a = (shipId: number, size: string, tier: number) => ({ shipId, size, tier }) as Arkship;
+	const able = (key: string, ships: Arkship[], stations: ArkshipStation[] = []) =>
+		arkshipNeed(key, ships, stations)?.able;
+	it('Deep Scan: a science arkship of tier 2+, or one with a sensor module', () => {
+		const ships = [
+			a(1, 'science_arkship_tier_2', 2),
+			a(2, 'science_arkship_tier_1', 1),
+			a(3, 'military_arkship_tier_1', 1)
+		];
+		expect(able('contract_deep_scan', ships)).toEqual([1]);
+		// the module counts on its own arkship only
 		expect(
-			acceptNeeds(
-				'contract_deep_scan',
-				[a('military_arkship_tier_1', 1)],
-				new Set(['arkship_sensor_array'])
-			)
-		).toEqual([]);
-		expect(
-			acceptNeeds('contract_deep_scan', [a('science_arkship_tier_1', 1)], new Set())
-		).toHaveLength(1);
+			able('contract_deep_scan', ships, [{ ship: 3, modules: ['arkship_system_scanner'] }])
+		).toEqual([1, 3]);
 	});
-	it('Stellar Ignition is named, not checked; others need nothing', () => {
-		expect(acceptNeeds('contract_stellar_ignition', [], new Set())[0]).toMatch(/not checked/);
-		expect(acceptNeeds('contract_scan_debris', [], new Set())).toEqual([]);
+	it('Stellar Ignition: only the arkship with the Stellar Igniter', () => {
+		const ships = [a(1, 'science_arkship_tier_3', 3), a(2, 'civilian_arkship_tier_2', 2)];
+		expect(able('contract_stellar_ignition', ships)).toEqual([]);
+		expect(
+			able('contract_stellar_ignition', ships, [
+				{ ship: 1, modules: ['arkship_sensor_array'] },
+				{ ship: 2, modules: ['arkship_stellar_igniter'] }
+			])
+		).toEqual([2]);
+	});
+	it('any arkship will do for the others', () => {
+		expect(arkshipNeed('contract_scan_debris', [], [])).toBeNull();
 	});
 });
