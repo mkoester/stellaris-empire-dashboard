@@ -6,12 +6,63 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Pacts: for a nomadic empire, each research agreement offer shows the dig sites in that
+  empire's space it would let us excavate (a research partner's space is open to nomads), and
+  with Frontier Archaeology the ones it would let us dig without upsetting the owner. The frontier
+  tab's dig sites link to that offer.
+
+- Frontier: the dig sites list hides excavated sites; "also excavated ones" shows them again
+  (remembered in the browser). "Frontier Archaeology" and "not revealed to us yet" explain
+  themselves on hover, and the link to a research agreement offer says where it goes. With the
+  dig-site spoilers on, The Last Thought carries a ⚠ — entering its system angers the three hive
+  fallen empires.
+
+- Outcomes: a condition on an event chain's counter now reads "variable discloud_fixed >=
+  discloud_team" and shows the values the save holds — yours, or a federation partner's (the
+  Dismembered Cloud's coordinator). A counter of your own empire also decides the option or
+  branch it gates.
+
+- Map, Wanderlust: a target the arkship has not counted yet, in a category that already has its
+  count, is drawn in a dimmer green and says "not needed": a visit past the count gains nothing.
+  A target the arkship counted before its category was completed is open again, "pays unity
+  again": completing a category clears its systems' visits, so the next arkship there pays six
+  months of unity income a second time. The layer's count says how many of each.
+
+- Contracts: Deep Scan and Stellar Ignition, the only contracts that need a certain arkship,
+  carry a mark — green when one of your arkships can take them (named on hover), amber when none
+  can. Nearest ship now names only an arkship that can.
+
+- Shroud: a history of what changed from one save to the next, and a chart of each patron's
+  standing over time; the patrons laid out as the game's circle, and the compass can draw our
+  path through the Shroud. Each calling and deed says what the game counts for it. Two new
+  switches in ⚙: a spoiler for whom a pact calling would still count with (only a first pact with
+  an empire counts), with who of them would sign now as the pacts tab judges it, and a cheat for
+  every patron. The tab moved from Society Management (F3) to Contacts (F10) in the menu.
+
 ### Changed
 
 - This release opens the history a newer one (0.2.x) wrote, instead of refusing it, as long as
   nothing in between rules that out. This holds for releases from this one on.
 
 ### Fixed
+
+- Wanderlust: the arkship's visits were never found in a save (the game writes the flag with the
+  empire's id glued on), and once a category was complete its systems' visits showed as not yet
+  made. The map now keeps each visit from the campaign's earlier saves, at its date, and a
+  planner visit to a category that has its count is done. Saves still on disk are read again.
+
+- Special projects you finished could stay open on the frontier tab and the map for the rest of
+  the game (the Ancient Cybrex Base, Pure, Dry Landscaping). They now count as done.
+
+- Pacts: the advice no longer offers a research agreement with a subject — the game wants the
+  recipient independent.
+
+- Trust Growth now reads +50 %, not +0.5.
+
+- Frontier: a list ticked open with "also no longer in the save" no longer runs into the panels
+  to its right.
 
 - Switching between this release and one for the current game (0.2.x, sharing your history after
   you roll the game back or forward) no longer mixes up which saves need reading again, and this
