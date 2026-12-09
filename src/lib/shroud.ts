@@ -28,6 +28,7 @@ export type PatronCard = {
 		completed: boolean;
 		requirement: string | null; // what this tier asks: "Establish a Research Agreement."
 		options: PactOptions | null; // a pact calling's: whom a new pact would count with
+		pactCalling: boolean; // counts a first pact (`PACT_OF_CALLING`), whether hints show or not
 	} | null;
 	positive: DeedRow[]; // its deeds: towards it
 	negative: DeedRow[]; // the opposite patron's deeds: away from it
@@ -198,6 +199,7 @@ export function patronCards(
 							start: p.calling.start,
 							completed: p.calling.completed,
 							requirement: calling?.requirements?.[p.calling.tier] ?? null,
+							pactCalling: p.calling.key in PACT_OF_CALLING,
 							options:
 								shown.hints && p.calling.key in PACT_OF_CALLING
 									? pactOptions(PACT_OF_CALLING[p.calling.key], s, snap)
