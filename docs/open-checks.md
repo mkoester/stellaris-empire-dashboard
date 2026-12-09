@@ -446,6 +446,22 @@ seen on a real save.
   game refuses to excavate it now; the frontier row's "→ offer one" lands on that empire's row.
   After an agreement is signed, the site turns "yes" on the frontier tab and the badge goes.
 
+### 49. Federation research sharing — tech tab (from 2026-12-09)
+
+Built from the files and the 4.6.2 patch notes alone (`agreementLines()`): a member of a Research
+Cooperative counts as a research partner, and on a tech another member has, the speed line is the
+federation's sharing (its perks' `federation_research_sharing_mult`: 25 % plus 5 % per
+`research_share_*` level) instead of the agreement's 25 %, the higher of the two since 4.6.2.
+Unchecked: whether the two add up instead, and whether the country modifier
+`research_sharing_mult` ("Research Sharing from Agreements": ambassador traits, a waystation
+module) raises the agreement's 25 %; the dashboard leaves it out.
+
+- **Do:** on 4.6.2, in the Roaming Cybergang campaign (we preside over a research federation),
+  pick a tech another member has, and one only an outside research partner has, if there is one.
+- **Send:** a screenshot of each tech's research speed tooltip (hovered in the research view) and
+  the save of that day. Check: the tech tab lists one line per tech with the same value as the
+  tooltip.
+
 ## B. Throwaway-game sessions (console cheats; separate `DASHBOARD_DB`)
 
 Setup as in `docs/testing.md` → "Testing in a throwaway game".
