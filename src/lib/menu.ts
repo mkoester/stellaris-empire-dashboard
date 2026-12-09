@@ -63,7 +63,7 @@ export const GAME_GROUPS: readonly MenuGroup[] = [
 		id: 'society',
 		name: 'Society Management',
 		key: 'F3',
-		entries: [p('traditions'), p('traditions', 'Ascension perks'), p('shroud')]
+		entries: [p('traditions'), p('traditions', 'Ascension perks')]
 	},
 	{
 		id: 'technology',
@@ -145,6 +145,8 @@ export const GAME_GROUPS: readonly MenuGroup[] = [
 			p('galcom'),
 			p('federation'),
 			p('contracts'),
+			// the game shows the Shroud in Contacts (the user, 2026-12-09)
+			p('shroud'),
 			p('history')
 		]
 	},
