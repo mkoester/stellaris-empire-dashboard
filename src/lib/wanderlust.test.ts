@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countsFor, outlook, withPastVisits } from './wanderlust.ts';
+import { countsFor, outlook, paysAgain, withPastVisits } from './wanderlust.ts';
 import type { Wanderlust } from './types.ts';
 
 const cat = (key: string, seen: number, count: number, done = false) => ({
@@ -82,10 +82,29 @@ describe('withPastVisits', () => {
 			w(26, visit(2, '2279.03.01'))
 		]);
 		expect(out?.categories[0]?.seen).toBe(26);
-		expect(out?.visits.map((v) => [v.systemId, v.date])).toEqual([
-			[78, '2271.07.23'],
-			[2, '2270.01.01']
+		// Saraklis' flag is gone from the newest save, 2's is back
+		expect(out?.visits.map((v) => [v.systemId, v.date, v.cleared ?? false])).toEqual([
+			[78, '2271.07.23', true],
+			[2, '2270.01.01', false]
 		]);
 		expect(withPastVisits([null, undefined])).toBeNull();
+	});
+});
+
+describe('paysAgain', () => {
+	const w = (complete: boolean): Wanderlust => ({
+		categories: [cat('galactic_landmark', 26, 20, true)],
+		visits: [
+			{ systemId: 78, system: 'Saraklis', date: '2271.07.23', categories: [], cleared: true },
+			{ systemId: 2, system: 'S2', date: '2279.03.01', categories: [] }
+		],
+		complete
+	});
+
+	it('is a counted system whose flag is cleared, until every category is done', () => {
+		expect(paysAgain(w(false), 78)).toBe(true);
+		expect(paysAgain(w(false), 2)).toBe(false); // flag still set
+		expect(paysAgain(w(false), 5)).toBe(false); // never counted
+		expect(paysAgain(w(true), 78)).toBe(false); // nomad_exploration_complete ends the event
 	});
 });

@@ -108,6 +108,32 @@ describe('mapMarkers', () => {
 		]);
 	});
 
+	it('marks a counted Wanderlust target whose flag is cleared as paying unity again', () => {
+		const progress = {
+			categories: [{ key: 'galactic_landmark', seen: 26, count: 20, done: true }],
+			visits: [
+				{ systemId: 1, system: 'S1', date: '2271.07.23', categories: [], cleared: true },
+				{ systemId: 2, system: 'S2', date: '2279.03.01', categories: [] }
+			],
+			complete: false
+		};
+		const galaxy = [
+			sys(1, { wanderlust: ['galactic_landmark'] }),
+			sys(2, { wanderlust: ['galactic_landmark'] })
+		];
+		expect(
+			mapMarkers({ ...none, galaxy, wanderlust: { progress, all: false } }).map((m) => [
+				m.systemId,
+				m.done,
+				m.again ?? false,
+				m.progress
+			])
+		).toEqual([
+			[1, false, true, 'counted 2271.07.23; its flag cleared since: entering again pays unity'],
+			[2, true, false, 'counted 2279.03.01']
+		]);
+	});
+
 	it('leaves out what lies outside the systems shown', () => {
 		const anomalies = [{ planetId: 1, planet: 'P', systemId: 9, category: 'x' }];
 		expect(mapMarkers({ ...none, galaxy: [sys(1)], anomalies })).toEqual([]);

@@ -74,7 +74,11 @@ all eight end it (`complete_nomad_exploration_effect`). A completed category cle
 visit flags (`docs/save-format.md`), so the map takes the visits from every save of the branch
 (`withPastVisits()`, first count kept), and a target not counted in a category that has its count
 (`filled()`) is drawn dimmer as "not needed"; an arkship-visit goal for one is done (the user's
-ask 2026-12-09: skip what Galactic Landmarks 29 / 20 no longer needs).
+ask 2026-12-09: skip what Galactic Landmarks 29 / 20 no longer needs). Entering one still pays
+unity. A counted target whose flag is gone from the newest save (`cleared`, `paysAgain()`) is open
+again, drawn dimmer as "pays unity again": nomads.4720 tests only the flag, so the next arkship
+there counts it a second time and pays six months of unity income again (the user's ask
+2026-12-09; roamingcybergang: 11 systems counted twice by 2283.07, Fijjon 2268 and 2283).
 **Popups** (`explanations()`): the game data's for techs, traditions, perks, buildings and
 civics; a Wanderlust category its reward, the static modifier `<category>_modifier` (4.5.3
 `missions/01_missions_nomads.txt`); focus cards built here (`focuscard:`: requirement, progress

@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Map, Wanderlust: a target the arkship counted before its category was completed is open again,
+  in a dimmer green, "pays unity again". Completing a category clears its systems' visits, so
+  the next arkship there counts the system again and pays six months of unity income a second
+  time. The layer's count says how many. A target marked "not needed" also says that entering
+  it still pays unity.
 - Shroud, laid out as the game's circle: the four major patrons first, two a row, clockwise from
   the north, then the minor ones; the compass and the standing chart beside the history. The
   compass can draw our path through the Shroud, save by save (a checkbox, off by default). With

@@ -15,7 +15,7 @@ import type {
 } from './types.ts';
 import { entryTitles, type SystemEntry } from './systemEvents.ts';
 import { contractLine, type ContractRow } from './contracts.ts';
-import { counted, countsFor, filled, wanderlustName } from './wanderlust.ts';
+import { counted, countsFor, filled, paysAgain, wanderlustName } from './wanderlust.ts';
 
 // What the map tab draws on top of the galaxy — what the empire has discovered — each layer a
 // filter the viewer can switch off. The profile stores the hidden ones, so a layer added later
@@ -192,6 +192,9 @@ export type MapMarker = {
 	done: boolean;
 	// still open, but doing it gains nothing: a Wanderlust target whose category has its count
 	needless?: boolean;
+	// counted, yet open again: a Wanderlust target whose flag a completed category cleared, so an
+	// arkship entering pays unity again (#lib/wanderlust.ts `paysAgain`)
+	again?: boolean;
 	doneAt?: string | null; // the first save showing it done, where the history tells
 	tip?: string | null; // what it leads to, as tooltip text (anomalies, projects, dig sites; spoilers)
 };
@@ -449,18 +452,22 @@ export function mapMarkers(p: {
 				const when = counted(w.progress, s.id);
 				const key = countsFor(s.wanderlust);
 				const needless = !when && key !== null && filled(w.progress, key);
+				const again = Boolean(when) && paysAgain(w.progress, s.id);
 				out.push({
 					layer: 'wanderlust',
 					systemId: s.id,
 					label: s.wanderlust.map(wanderlustName).join(', '),
 					detail: 'Wanderlust: explore with an arkship',
-					progress: when
-						? `counted ${when}`
-						: needless
-							? `not needed: ${wanderlustName(key)} has its count`
-							: 'not yet by an arkship',
-					done: Boolean(when),
+					progress: again
+						? `counted ${when}; its flag cleared since: entering again pays unity`
+						: when
+							? `counted ${when}`
+							: needless
+								? `not needed: ${wanderlustName(key)} has its count (entering still pays unity)`
+								: 'not yet by an arkship',
+					done: Boolean(when) && !again,
 					...(needless && { needless }),
+					...(again && { again }),
 					doneAt: when || null
 				});
 			}

@@ -170,7 +170,9 @@ happiness }`. **`happiness` is left out at 100 %**: every group of ours at 2201.
   (`common/missions/missions/01_missions_nomads.txt`, `on_success`), and the counter keeps going
   past the count on a re-visit (its ratio stops at 1): roamingcybergang, Galactic Landmarks done
   between 2278.06 and 2280.08, 46 flags → 26, Saraklis' gone, `galactic_landmark_system_seen` 19 →
-  29 / 20 by 2282.05. Past visits come from the history (`withPastVisits`).
+  29 / 20 by 2282.05. Past visits come from the history (`withPastVisits`); one whose flag the
+  newest save lacks is `cleared`. A cleared system is counted, and pays unity, again on the next
+  arkship visit: 11 systems twice by 2283.07.01, Fijjon 2268.04.20 and 2283.03.11.
 - Chain variables (READER 91, `conditionVariablesOf()`): an event chain keeps its counters in
   `country.<id>.variables`, often on one empire for a whole federation. The Dismembered Cloud's
   coordinator holds `discloud_team` (members taking part), `discloud_progress` (projects done),
