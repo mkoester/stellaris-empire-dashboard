@@ -201,7 +201,7 @@ export const PAGES: readonly PageDef[] = [
 		]
 	},
 	{ name: 'archive', path: '/archive', panels: ['What the archive gives', 'Storage'] },
-	{ name: 'shroud', path: '/shroud', panels: ['Attunement'] },
+	{ name: 'shroud', path: '/shroud', panels: ['Attunement', 'History'] },
 	{ name: 'focus', path: '/focus', panels: ['Rewards'] },
 	{
 		name: 'traditions',
