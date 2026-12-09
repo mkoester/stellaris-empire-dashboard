@@ -75,6 +75,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Frontier: a list ticked open with "also no longer in the save" no longer runs into the panels
+  to its right; it scrolls sideways within its column.
 - Wanderlust: once a category was complete, its systems' arkship visits showed as not yet made
   on the map, and a planner goal to visit one stayed open — completing a category clears the
   game's own marks of them. The map now keeps each visit from the campaign's earlier saves, at

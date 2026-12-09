@@ -403,6 +403,7 @@
 	>
 		<input type="checkbox" bind:checked={showGone[k]} /> also no longer in the save ({n})
 	</label>{/snippet}
+<!-- the gone tables add columns and outgrow their column: each scrolls inside it (its popups are top-layer popovers, never clipped) -->
 {#snippet goneNote(inferring: boolean)}<p class="mt-1 mb-1 text-xs text-gray-500">
 		Finished or lost: the save cannot tell{inferring
 			? '; ≈ finished where the save has an effect only that one gives'
@@ -844,7 +845,7 @@
 					{@render goneToggle('situations', data.gone.situations.length)}
 					{#if showGone.situations}
 						{@render goneNote(false)}
-						<div class="opacity-60 transition-opacity hover:opacity-100">
+						<div class="overflow-x-auto opacity-60 transition-opacity hover:opacity-100">
 							<SortTable
 								rows={data.gone.situations}
 								columns={[...situationColumns, lastSeen()]}
@@ -1026,7 +1027,7 @@
 					{@render goneToggle('anomalies', data.gone.anomalies.length)}
 					{#if showGone.anomalies}
 						{@render goneNote(true)}
-						<div class="opacity-60 transition-opacity hover:opacity-100">
+						<div class="overflow-x-auto opacity-60 transition-opacity hover:opacity-100">
 							<SortTable
 								rows={data.gone.anomalies}
 								columns={[...anomalyColumns, inferred(), lastSeen()]}
@@ -1074,7 +1075,7 @@
 					{@render goneToggle('digSites', data.gone.digSites.length)}
 					{#if showGone.digSites}
 						{@render goneNote(true)}
-						<div class="opacity-60 transition-opacity hover:opacity-100">
+						<div class="overflow-x-auto opacity-60 transition-opacity hover:opacity-100">
 							<SortTable
 								rows={data.gone.digSites}
 								columns={[...digColumns, inferred(), lastSeen()]}
@@ -1107,7 +1108,7 @@
 					{@render goneToggle('projects', data.gone.projects.length)}
 					{#if showGone.projects}
 						{@render goneNote(true)}
-						<div class="opacity-60 transition-opacity hover:opacity-100">
+						<div class="overflow-x-auto opacity-60 transition-opacity hover:opacity-100">
 							<SortTable
 								rows={data.gone.projects}
 								columns={[...projectColumns, inferred(), lastSeen()]}
