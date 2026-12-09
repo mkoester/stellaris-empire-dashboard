@@ -19,6 +19,7 @@ export type PatronCard = {
 	color: string | null;
 	standing: number; // the game's "65 / 1000"
 	contacted: boolean; // false: shown by the cheat only
+	major: boolean; // one of the four on the axes (`major_patron`): the game's big quadrants
 	calling: {
 		name: string;
 		tier: number;
@@ -112,6 +113,13 @@ export function accordTitle(a: PatronAccord): string {
 export const standing = (monthStart: { x: number; y: number }, p: { x: number; y: number }) =>
 	Math.round(1000 * (monthStart.x * p.x + monthStart.y * p.y));
 
+/**
+ * Where a patron sits on the compass, clockwise from north (y up, as the game's screen draws it):
+ * 0 north, 90 east, 180 south, 270 west; the centre's great patrons last (the user, 2026-12-09).
+ */
+export const clockwise = (p: { x: number; y: number }) =>
+	p.x === 0 && p.y === 0 ? 360 : ((Math.atan2(p.x, p.y) * 180) / Math.PI + 360) % 360;
+
 /** The patron across the circle: its deeds count against this one. */
 export const opposite = (all: PatronRelation[], p: PatronRelation) =>
 	all.find((o) => o !== p && o.x === -p.x && o.y === -p.y && (p.x !== 0 || p.y !== 0)) ?? null;
@@ -170,6 +178,7 @@ export function patronCards(
 ): PatronCard[] {
 	return s.patrons
 		.filter((p) => shown.all || p.contact === 'completed')
+		.toSorted((a, b) => clockwise(a) - clockwise(b))
 		.map((p) => {
 			const info = data.patrons[p.patron];
 			const calling = p.calling && data.callings[p.calling.key];
@@ -180,6 +189,7 @@ export function patronCards(
 				color: info?.color ?? null,
 				standing: standing(s.monthStart, p),
 				contacted: p.contact === 'completed',
+				major: info?.category === 'major_patron',
 				calling: p.calling
 					? {
 							name: calling?.name ?? p.calling.key,
@@ -312,4 +322,15 @@ export function standingSeries(snaps: Snapshot[], data: GameData['shroud']): Ser
 			])
 		)
 	};
+}
+
+/**
+ * Our attunement's way through the Shroud: its place at each of the branch's saves, oldest first,
+ * a point repeated by the next save dropped (the compass's optional path, the user's gimmick,
+ * 2026-12-09). Pure.
+ */
+export function attunementPath(snaps: Snapshot[]): { x: number; y: number }[] {
+	return snaps
+		.flatMap((s) => (s.kind === 'save' && s.shroud ? [s.shroud.attunement] : []))
+		.filter((p, i, all) => i === 0 || p.x !== all[i - 1].x || p.y !== all[i - 1].y);
 }

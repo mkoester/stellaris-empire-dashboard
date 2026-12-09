@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
 	accordTitle,
+	attunementPath,
+	clockwise,
 	deedTitle,
 	opposite,
 	pactOptions,
@@ -237,9 +239,9 @@ describe('the Shroud switches and deed tooltips', () => {
 		expect(patronCards(shroud, data).map((c) => c.key)).toEqual(['the_composer_of_strands']);
 		const all = patronCards(shroud, data, undefined, { hints: false, all: true });
 		expect(all.map((c) => [c.key, c.contacted])).toEqual([
-			['the_composer_of_strands', true],
 			['the_instrument_of_desire', false],
-			['the_hollow_point', false]
+			['the_hollow_point', false],
+			['the_composer_of_strands', true]
 		]);
 	});
 
@@ -256,5 +258,40 @@ describe('the Shroud switches and deed tooltips', () => {
 		expect(deedTitle(d, 'Cradle of Souls', 'Eater of Worlds')).toMatch(
 			/moves our attunement 0.5 towards Eater of Worlds, away from Cradle of Souls/
 		);
+	});
+});
+
+describe('the patrons’ order', () => {
+	it('clockwise from north as the compass draws them, the centre last', () => {
+		const at = (x: number, y: number) => clockwise({ x, y });
+		// Instrument (0, 1), the NE minor, Cradle (1, 0), Composer (0, −1), Eater (−1, 0), NW minor
+		expect([at(0, 1), at(0.7, 0.7), at(1, 0), at(0, -1), at(-1, 0), at(-0.7, 0.7)]).toEqual([
+			0, 45, 90, 180, 270, 315
+		]);
+		expect(at(0, 0)).toBe(360);
+		const all = patronCards(shroud, data, undefined, { hints: false, all: true });
+		expect(all.map((c) => c.key)).toEqual([
+			'the_instrument_of_desire',
+			'the_hollow_point',
+			'the_composer_of_strands'
+		]);
+	});
+});
+
+describe('the path through the Shroud', () => {
+	it('our attunement at each save, oldest first, a repeat dropped, months from the feed skipped', () => {
+		const snap = (kind: string, x: number, y: number) =>
+			({ kind, shroud: { ...shroud, attunement: { x, y } } }) as Snapshot;
+		expect(
+			attunementPath([
+				snap('save', 0, 0),
+				snap('log', 9, 9),
+				snap('save', 0, 0),
+				snap('save', 0.1, -0.2)
+			])
+		).toEqual([
+			{ x: 0, y: 0 },
+			{ x: 0.1, y: -0.2 }
+		]);
 	});
 });

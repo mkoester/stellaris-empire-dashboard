@@ -1913,6 +1913,7 @@ export type Modifier = {
 	value: number;
 	label: string | null;
 	positiveIsGood: boolean;
+	percent?: boolean | null; // the game's own `percentage` flag; null: the key's pattern decides
 	when?: Trigger | null; // a leader trait's triggered one: its condition (THIS the leader)
 };
 

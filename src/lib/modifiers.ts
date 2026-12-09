@@ -5,9 +5,12 @@ import type { Modifier } from './types.ts';
 // (isPercentModifier, formatModifierValue, modifierLabel, modifierColor) — keep the two in step.
 // Only the colours differ: this page has a light background.
 
+// `trust_growth`: the game prints `country_trust_growth = 0.05` as "5% Trust Growth"
+// (`envoy_unity_1_effect`). The game's own flag wins where it has one (`Modifier.percent`, from
+// common/scripted_modifiers' `percentage`): 29 of its 155 declarations disagree with the pattern.
 function isPercentModifier(key: string): boolean {
 	if (key.includes('_mult') || key.endsWith('_perc')) return true;
-	return /habitability|_happiness$|_attraction$|_tolerance$|_exp_gain$|research_speed$|survey_speed|_chance_add$|army_health$|weapon_damage$|orbital_bombardment_damage$|_cooldown$|_fee$|storm_repulsion/.test(
+	return /habitability|_happiness$|_attraction$|_tolerance$|_exp_gain$|research_speed$|survey_speed|_chance_add$|army_health$|weapon_damage$|orbital_bombardment_damage$|_cooldown$|_fee$|storm_repulsion|trust_growth$/.test(
 		key
 	);
 }
@@ -15,7 +18,7 @@ function isPercentModifier(key: string): boolean {
 /** Percentage families show `value × 100`%, everything else the raw number. */
 export function formatModifierValue(mod: Modifier): string {
 	const sign = mod.value > 0 ? '+' : '';
-	if (isPercentModifier(mod.key)) {
+	if (mod.percent ?? isPercentModifier(mod.key)) {
 		const pct = mod.value * 100;
 		const n = Number.isInteger(pct) ? pct : parseFloat(pct.toFixed(2));
 		return `${sign}${n}%`;
