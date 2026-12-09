@@ -6,7 +6,7 @@ import type { GalaxySystem, Wanderlust } from './types.ts';
 // country variables `<key>_system_seen` / `<key>_system_count` (80 % of the flagged systems,
 // rounded: `calculate_nomads_exploration_targets`), a category done the country flag
 // `<key>_completed`. An arkship entering a flagged system counts it once and marks it
-// `visited_by_nomad@<country>` (events/nomads_events_1.txt, nomads.4720) — any other ship does not.
+// `visited_by_nomad@<country>`, saved as `visited_by_nomad<id>` (events/nomads_events_1.txt, nomads.4720) — any other ship does not.
 // Names: the missions' (`NOMAD_EXPLORATION_<KEY>`, localisation/english). Pure.
 
 export const WANDERLUST = [
@@ -52,7 +52,7 @@ export type WanderlustOutlook = {
 /**
  * Per category: what we found and whether it can be finished by visiting what we found. Every
  * system an arkship counted is one we entered, so the still open ones are `found − seen` — this
- * needs no `visited_by_nomad` flag (whose spelling is still assumed). Pure.
+ * needs no `visited_by_nomad` flag. Pure.
  */
 export function outlook(
 	w: Wanderlust,

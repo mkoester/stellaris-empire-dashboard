@@ -2689,14 +2689,17 @@ describe('wanderlust', () => {
 			systems: {
 				'1': {
 					name: { key: 'Sol' },
-					// 2205.02.11: 5 years and 40 days after 2200.01.01, 24 hours a day
+					// 2205.02.11: 5 years and 40 days after 2200.01.01, 24 hours a day. The spelling is
+					// roamingcybergang 2271.11.01's (4.6.2 beta): `flag@<country>` saved as `flag<id>`
 					flags: {
 						galactic_landmark_system: 62808000,
-						'visited_by_nomad@0': 62808000 + 1840 * 24,
-						'visited_by_nomad@3': 62808000 // another nomad's visit
+						visited_by_nomad0: 62808000 + 1840 * 24,
+						visited_by_nomad3: 62808000 // another nomad's visit
 					}
 				},
-				'2': { name: { key: 'Elsewhere' }, flags: { 'visited_by_nomad@3': 62808000 } }
+				'2': { name: { key: 'Elsewhere' }, flags: { visited_by_nomad3: 62808000 } },
+				// country 10's visit: its flag starts with ours, and is not ours
+				'3': { name: { key: 'Farther' }, flags: { visited_by_nomad10: 62808000 } }
 			}
 		} as unknown as RawSave);
 		expect(w).toEqual({
