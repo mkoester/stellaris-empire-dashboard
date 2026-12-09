@@ -48,6 +48,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Contracts: Deep Scan and Stellar Ignition, the only contracts that need a certain arkship,
+  carry a mark — green when one of your arkships can take them (named on hover), amber when none
+  can (a science arkship of tier 2+ or one with a Sensor Array or System Scanner; one with the
+  Stellar Igniter). Nearest ship now names only an arkship that can, and the modules are checked
+  per arkship instead of named as "not checked".
 - Pages open several times faster in a long campaign: each page read the campaign's whole history
   from the database again, several times, and late-game saves are large (in a 4.6 campaign at
   2264, 940 saves, 2 MB each: about 7 s per page). The history is now kept in memory: most pages
