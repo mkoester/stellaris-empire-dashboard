@@ -421,10 +421,15 @@ a spoiler, "not offered to you: needs …" in its State cell, and does not undim
 (`unoffered()`, `whyOf()`'s `offerable`, `emptyTabs()`'s contract types). A data DB without the
 column changes nothing. `potential_operator`'s other conditions (not at war with the issuer; Build
 Waystation's `benefits_from_waystation_network`) and Raid Planet's bombardment policy and pacts are
-not checked. To accept (`possible_operator`): the techs as before, and `acceptNeeds()` — Deep Scan
-wants a science arkship of tier 2+ or a Sensor Array or System Scanner, Stellar Ignition an arkship
-with the Stellar Igniter. The igniter and the scanner are spinal modules, which no save has shown
-yet (Roaming Cybergang 2227.09.01: no player arkship had one): named, never judged met.
+not checked. To accept (`possible_operator`): the techs as before, and `arkshipNeed()` — the only contracts
+that ask for a certain arkship (4.6.2 files, 2026-12-09): Deep Scan a science arkship of tier 2+
+or one with a Sensor Array or System Scanner, Stellar Ignition one with the Stellar Igniter; the
+same arkship does the work (both are arkship actions). The user's ask 2026-12-09: mark them. A
+chip on the name (green: ours that can, in its title; amber: none), a line in the details, and
+Nearest ship counts only those arkships ("no Stellar Igniter" when none). A module is read per
+arkship from its station (`Station.modules` by `stationShip`). The spinal ones (igniter, scanner)
+are taken to be stored there like the utility and weapon modules, all starbase modules; no save
+has shown one yet (Roaming Cybergang 2282.06.01: none built).
 Names and categories from the data DB's `contract` (`GameData.contractTypes`, `{}` without the
 table: the key shows); kinds (military, science, resource, diplomacy, other) from the category's
 name, symbols ours (`KIND_INFO`). The map tab has a `contracts` layer (`contractMarkers()`); the

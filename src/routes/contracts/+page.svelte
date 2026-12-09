@@ -38,6 +38,12 @@
 	let sort = $state({ column: '', desc: false }); // ours first, then by days left
 
 	const word = (k: string) => k.replaceAll('_', ' ');
+	// our arkships that can take a contract that only some can (`arkshipNeed`), nearest first
+	const canTake = (r: Row) =>
+		r.detail.arkships
+			.filter((a) => a.fits)
+			.map((a) => a.name)
+			.join(', ');
 	const work = (r: Row) => {
 		const days = [...new Set(r.detail.projects.map((p) => p.days).filter((d) => d !== null))];
 		return days.length === 1 && r.detail.steps ? r.detail.steps * (days[0] as number) : null;
@@ -143,7 +149,16 @@
 
 {#snippet nameCell(r: Row)}{r.name}{#if r.internal}<span class="text-gray-500">
 			· internal
-		</span>{/if}{#if r.special}<span class="text-gray-500"> · special</span>{/if}{/snippet}
+		</span>{/if}{#if r.special}<span class="text-gray-500">
+			· special
+		</span>{/if}{#if r.detail.arkshipNeed}{@const n = r.detail.arkshipNeed}<span
+			class="ml-1 rounded px-1 text-[11px] font-semibold whitespace-nowrap {n.able.length
+				? 'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-200'
+				: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200'}"
+			title="only {n.need} can take it: {canTake(r) || 'none of yours'}"
+		>
+			{n.label}
+		</span>{/if}{/snippet}
 {#snippet kindCell(r: Row)}<span style:color={KIND_INFO[r.kind].color}>
 		{KIND_INFO[r.kind].symbol}
 	</span>{` ${r.kind}`}{/snippet}
@@ -207,7 +222,11 @@
 		</span>{n.jumps === null ? ' · no known route' : ` · ${n.jumps} jumps`}{:else}<span
 			class="text-gray-500"
 		>
-			{r.detail.ships.length ? `no ${r.detail.ships.join(' or ')}` : 'none'}
+			{r.detail.arkshipNeed && !r.detail.arkshipNeed.able.length
+				? `no ${r.detail.arkshipNeed.label}`
+				: r.detail.ships.length
+					? `no ${r.detail.ships.join(' or ')}`
+					: 'none'}
 		</span>{/if}{/snippet}
 {#snippet details(r: Row)}
 	{@const d = r.detail}
@@ -240,7 +259,9 @@
 					{#if d.missingTechs.length}<div class="text-amber-600">
 							needs {d.missingTechs.join(', ')}, not researched
 						</div>{/if}
-					{#each d.acceptNeeds as n (n)}<div class="text-amber-600">needs {n}</div>{/each}
+					{#if d.arkshipNeed}<div class={d.arkshipNeed.able.length ? '' : 'text-amber-600'}>
+							Only {d.arkshipNeed.need} can take it: {canTake(r) || 'none of yours'}.
+						</div>{/if}
 				</dd>
 				<dt class="text-gray-500">Reward</dt>
 				<dd>

@@ -64,9 +64,9 @@ export function contractsAt(snaps: Snapshot[], shown: Display): ContractsAt {
 	const detailCtx = {
 		completed: save.contractsCompleted,
 		researched,
-		// an arkship's modules (its station's; spinal ones not seen in a save yet)
-		arkshipModules: new Set(
-			(save.stations ?? []).filter((x) => x.arkship).flatMap((x) => x.modules)
+		// each arkship's modules: its station's, linked by its ship (READER 89)
+		arkshipStations: (save.stations ?? []).flatMap((x) =>
+			x.arkship && x.stationShip !== undefined ? [{ ship: x.stationShip, modules: x.modules }] : []
 		),
 		arkships: save.arkships ?? [],
 		// civilian classes as the save names them (`shipclass_` dropped): science_ship, constructor
