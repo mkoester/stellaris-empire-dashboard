@@ -19,6 +19,7 @@ import {
 	setSetting,
 	headCampaign,
 	headId,
+	history,
 	latestSave,
 	loadedNode,
 	nodeById,
@@ -29,7 +30,7 @@ import {
 	type Db,
 	type Recorded
 } from './db.ts';
-import { campaignModSet, trackedMods, type CampaignMods } from '#lib/addons.ts';
+import { campaignModSet, modChanges, trackedMods, type CampaignMods } from '#lib/addons.ts';
 import type { GameData, ModInfo, Tick } from '#lib/types.ts';
 import { tailLog, toLogSnapshot, type FeedFormat } from './feed.ts';
 import { loadDataMods, loadDataVersion, loadGameData } from './gamedata.ts';
@@ -352,21 +353,25 @@ function modsMayHaveChanged(campaign: string) {
 	if (before) follow(campaign, before, `${campaign}'s latest save`);
 }
 
-/** The campaign's mods resolved again: on a change its data follows, its saves read again. */
-function follow(campaign: string, before: CampaignData, why: string) {
+/**
+ * The campaign's mods resolved again: on a change its data follows, its saves read again. True
+ * when they changed.
+ */
+function follow(campaign: string, before: CampaignData, why: string): boolean {
 	const after = campaignData(campaign);
-	if (JSON.stringify(after.mods) === JSON.stringify(before.mods)) return;
+	if (JSON.stringify(after.mods) === JSON.stringify(before.mods)) return false;
 	console.log(`${why}: ${campaign}'s game data follows (${after.mods.length} mods)`);
 	if (state.data?.get(after.mods))
 		reread(campaign)
 			.then(() => updates.emit('update', 'refreshed'))
 			.catch((e) => console.error(`reading ${campaign}'s saves again:`, e));
 	else extractFor(campaign);
+	return true;
 }
 
 /**
- * Reads the campaign's saves again with its game data. Other campaigns are read beside the head
- * campaign's from the start on, before the watcher is up: their re-reads wait for it.
+ * Reads the campaign's saves again with its game data. Asked for while the start still reads (a
+ * campaign's first save names its mods), it waits for the watcher.
  */
 function reread(campaign: string): Promise<number> {
 	if (state.watcher) return state.watcher.reread(campaign);
@@ -390,19 +395,29 @@ const launcherStamp = (userDir: string) =>
 		.join(':');
 
 /**
- * A playset edited or a game started in the launcher: every campaign's mods are resolved again
- * (the order may come from another playset now), mod updates noticed, open pages reloaded.
+ * The launcher wrote its files — it does at every start and playset edit, and when Steam updated a
+ * mod: every campaign's mods are resolved again (the order may come from another playset now).
+ * Only what changed is acted on: a mod updated, added or removed (its texts read again, open pages
+ * reloaded), a campaign whose mods or order changed (its data extracted, its saves read again).
+ * Otherwise nothing happens: before 0.2.5 each write re-read every mod's texts and reloaded every
+ * page.
  */
 function watchLauncher() {
 	if (!state.userDir || !state.saveDir) return;
 	const stamp = launcherStamp(state.userDir);
 	if (stamp === state.launcherStamp) return;
 	state.launcherStamp = stamp;
-	state.mods = loadModDescriptors(state.userDir);
+	const mods = loadModDescriptors(state.userDir);
+	const changes = modChanges(state.mods ?? [], mods);
+	state.mods = mods;
+	if (changes.length) console.log(`launcher: mods changed: ${changes.join(', ')}`);
 	const before = new Map(state.campaignData);
 	state.campaignData = new Map();
-	for (const [campaign, c] of before) if (campaign !== '') follow(campaign, c, 'launcher changed');
-	updates.emit('update', 'refreshed');
+	const why = changes.length ? 'mods changed' : 'launcher playset changed';
+	let followed = false;
+	for (const [campaign, c] of before)
+		if (campaign !== '' && follow(campaign, c, why)) followed = true;
+	if (changes.length || followed) updates.emit('update', 'refreshed');
 }
 
 function takeLoaded(): number | null {
@@ -436,29 +451,21 @@ export function lastDataDate(headDate: string | null): string | null {
 	return t && t.at > (state.recordedAt ?? 0) ? t.date : headDate;
 }
 
-function caughtUp(campaign: string, n: number) {
-	if (!n) return;
-	console.log(`read ${n} saves of ${campaign} in the background`);
-	updates.emit('update', 'refreshed');
-}
-
-/**
- * Reads the campaign's saves still in the backlog (new since the last run, or left to an older
- * reader) in the background, once; open pages reload when it is done.
- */
-export function refreshCampaign(campaign: string) {
-	state.watcher
-		?.refreshCampaign(campaign)
-		.then((n) => caughtUp(campaign, n))
-		.catch((e) => console.error(`reading ${campaign}'s saves:`, e));
-}
-
 /** The campaigns with saves on disk; empty before the start. */
 export const campaignsOnDisk = (): Set<string> => state.watcher?.onDisk() ?? new Set();
 
 const appDir = () => appDataDir(process.platform, process.env, homedir());
 
 export const status = () => state.status;
+
+/**
+ * Whether the packaged launcher opens the browser once it serves (`release/launcher.mjs`): always
+ * while the dashboard is not running — the folders are not set, or the start failed: the player
+ * has to see /setup —, else when the launcher was not started with `--no-browser` (`asked`) and
+ * `config.json`'s `openBrowser` (/setup) is not false.
+ */
+export const opensBrowser = (asked = true) =>
+	state.status !== 'running' || (asked && readConfig(appDir()).openBrowser !== false);
 
 /** What /setup shows: the stored folders and why the last start failed. */
 export function setupState() {
@@ -579,14 +586,16 @@ async function run() {
 			};
 		},
 		reader: (campaign) => readerOf(campaign),
-		onReading: ({ workers, campaigns }) => {
+		onReading: ({ workers }) => {
 			const cores = physicalCores();
 			console.log(
-				`save reading: ${workers ? `${workers} parse workers` : 'on the main thread'}, ${campaigns} other campaign${campaigns === 1 ? '' : 's'} at once (${cores ? `${cores} cores, ` : ''}${cpus().length} threads, ${availableParallelism()} available to Node)`
+				`reading saves at start: ${workers ? `${workers} parse workers` : 'on the main thread'} (${cores ? `${cores} cores, ` : ''}${cpus().length} threads, ${availableParallelism()} available to Node)`
 			);
 			console.log(`  ${parallelismHint(appDir())}`);
-		}
+		},
+		onProgress: (read, total) => console.log(`read ${read}/${total} saves`)
 	});
+	console.log('every campaign is up to date');
 	for (const later of state.rereadLater?.splice(0) ?? []) later();
 	// after the backfill, so the note carries the latest game date
 	noteModVersions(
@@ -595,12 +604,11 @@ async function run() {
 		new Date().toISOString(),
 		nodeById(store, headId(store))?.date ?? null
 	);
+	// the head's history parsed before the first page asks (`history()` keeps it)
+	const head = headId(store);
+	if (head !== null) history(store, head);
 	state.status = 'running';
 	scheduleUpdateChecks(updateHours());
-	state.watcher
-		.catchUp(caughtUp)
-		.then(() => console.log('every campaign is up to date'))
-		.catch((e) => console.error('catching up:', e));
 
 	if (gameLog) {
 		state.stopTail = await tailLog(gameLog, {

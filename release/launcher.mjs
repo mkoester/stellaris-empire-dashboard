@@ -1,8 +1,10 @@
 // Starts the packaged dashboard (scripts/package.mjs builds the folder around this file): names
 // the bundled extractor and its Python, serves the app on a free local port and opens the
 // browser. start.bat / start.command / start.sh run it with the bundled Node. `--lan` also serves other devices
-// on the local network (a tablet as the second screen). Started while one already runs, it only
-// opens the browser on that one: a menu entry (package managers) has no window to find it by.
+// on the local network (a tablet as the second screen). `--no-browser`, or `openBrowser: false` in
+// config.json (/setup), starts it without opening the browser — but not while /setup has to be
+// seen. Started while one already runs, it only opens the browser on that one: a menu entry
+// (package managers) has no window to find it by.
 //
 // It runs its own HTTP server around adapter-node's handler rather than the adapter's
 // `index.js`: without ORIGIN the adapter takes every request for https, and SvelteKit then
@@ -25,6 +27,7 @@ if (process.argv.includes('--version')) {
 const win = process.platform === 'win32';
 const mac = process.platform === 'darwin';
 const lan = process.argv.includes('--lan');
+const noBrowser = process.argv.includes('--no-browser');
 const PROTO = 'x-dashboard-proto';
 /** answered by the launcher itself, so a second start can tell a running dashboard */
 const MARK = '/.well-known/stellaris-empire-dashboard';
@@ -108,7 +111,13 @@ async function serve(handler) {
 	console.log(
 		`${win || mac ? 'Close this window' : 'Press Ctrl+C'} or use Stop in its Settings to stop it.`
 	);
-	openBrowser(url);
+	// the app decides (`opensBrowser()`, hooks.server.ts): /setup to be seen, else the setting
+	const opens = globalThis[Symbol.for('stellaris-dashboard.opensBrowser')]?.(!noBrowser);
+	if (opens ?? !noBrowser) openBrowser(url);
+	else
+		console.log(
+			'Not opening the browser (turned off on /setup, or --no-browser): open the address above.'
+		);
 }
 
 /** The URL of a dashboard already serving on one of the ports this one would take, else null. */

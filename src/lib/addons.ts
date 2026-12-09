@@ -278,6 +278,25 @@ export function withLauncher(descriptors: ModInfo[], launcher: LauncherMod[]): M
 }
 
 /**
+ * What changed between two readings of the installed mods (`loadModDescriptors()`), by mod name:
+ * `+name` added, `-name` removed, `name` updated (descriptor or the launcher's update time). Empty:
+ * nothing the dashboard reads changed — the launcher rewrites its DB on every start and edit.
+ */
+export function modChanges(before: ModInfo[], after: ModInfo[]): string[] {
+	const key = (m: ModInfo) => `${m.file ?? ''}\u0000${m.path ?? ''}`;
+	const old = new Map(before.map((m) => [key(m), m]));
+	const now = new Map(after.map((m) => [key(m), m]));
+	return [
+		...after.flatMap((m) => {
+			const o = old.get(key(m));
+			if (!o) return [`+${m.name}`];
+			return JSON.stringify(o) === JSON.stringify(m) ? [] : [m.name];
+		}),
+		...before.filter((m) => !now.has(key(m))).map((m) => `-${m.name}`)
+	];
+}
+
+/**
  * The mods whose versions are noted: a local copy of a mod that also has a workshop descriptor is
  * left out, or the two would take turns as the mod's "latest" version at every start.
  */

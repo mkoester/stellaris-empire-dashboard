@@ -6,7 +6,6 @@ import {
 	getDb,
 	lastDataDate,
 	pendingLoad,
-	refreshCampaign,
 	status,
 	unsupportedFeed
 } from '#lib/server/app.ts';
@@ -15,7 +14,6 @@ import { askGone } from '#lib/server/campaigns.ts';
 import {
 	campaignDifficulty,
 	campaignName,
-	headCampaign,
 	headId,
 	latestSaveDate,
 	nodeById,
@@ -98,8 +96,6 @@ export function load({ url }) {
 		name: campaignName(db, c.campaign) || c.campaign
 	}));
 	const campaign = campaignAt(db, shown);
-	// another campaign's saves are read again by a newer reader once it is viewed
-	if (campaign !== null && campaign !== headCampaign(db)) refreshCampaign(campaign);
 	// a save just loaded in game: shown at once if the player wants, else with the next save or month
 	const load = pendingLoad();
 	const loadedNode = nodeById(db, load);

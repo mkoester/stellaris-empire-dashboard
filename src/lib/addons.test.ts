@@ -7,6 +7,7 @@ import {
 	dataModMismatch,
 	dlcRows,
 	loadOrder,
+	modChanges,
 	modRows,
 	parseModDescriptor,
 	supports,
@@ -164,6 +165,28 @@ describe('withLauncher', () => {
 		);
 		expect(out.version).toBe('2.1');
 		expect(out.updated).toBe(new Date(1791390559 * 1000).toISOString());
+	});
+});
+
+describe('modChanges', () => {
+	const mod = (name: string, updated: string | null = null): ModInfo => ({
+		name,
+		version: '1.0',
+		supportedVersion: 'v4.6.*',
+		tags: [],
+		steamId: null,
+		updated,
+		file: `${name}.mod`,
+		local: true,
+		path: `mod/${name}`
+	});
+	it('is empty when only the launcher wrote (a start, a playset edit)', () => {
+		expect(modChanges([mod('a'), mod('b')], [mod('a'), mod('b')])).toEqual([]);
+	});
+	it('names an update, an added and a removed mod', () => {
+		const before = [mod('a', '2026-12-01T00:00:00.000Z'), mod('b')];
+		const after = [mod('a', '2026-12-06T00:00:00.000Z'), mod('c')];
+		expect(modChanges(before, after)).toEqual(['a', '+c', '-b']);
 	});
 });
 

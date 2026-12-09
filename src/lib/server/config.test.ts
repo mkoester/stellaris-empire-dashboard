@@ -12,29 +12,22 @@ import {
 } from './config.ts';
 
 describe('configuredParallelism', () => {
-	it('defaults old configs to two workers and two campaigns, and rejects invalid values', () => {
-		expect(configuredParallelism({})).toEqual({ parallelWorkers: 2, parallelCampaigns: 2 });
-		expect(configuredParallelism({ parallelWorkers: 0, parallelCampaigns: 99 })).toEqual({
-			parallelWorkers: 2,
-			parallelCampaigns: 2
-		});
-		expect(configuredParallelism({ parallelWorkers: 4, parallelCampaigns: 3 })).toEqual({
-			parallelWorkers: 4,
-			parallelCampaigns: 3
-		});
+	it('defaults old configs to two workers, and rejects invalid values', () => {
+		expect(configuredParallelism({})).toEqual({ parallelWorkers: 2 });
+		expect(configuredParallelism({ parallelWorkers: 0 })).toEqual({ parallelWorkers: 2 });
+		expect(configuredParallelism({ parallelWorkers: 4 })).toEqual({ parallelWorkers: 4 });
 	});
 });
 
 describe('parallelismProblems', () => {
 	it('names each hand-edited value it ignores, and the value used instead', () => {
 		expect(parallelismProblems({})).toEqual([]);
-		expect(parallelismProblems({ parallelWorkers: 4, parallelCampaigns: 8 })).toEqual([]);
-		expect(
-			parallelismProblems({ parallelWorkers: 12, parallelCampaigns: '3' as unknown as number })
-		).toEqual([
-			'config.json: "parallelWorkers": 12 is not a whole number from 1 to 8, using 2',
-			'config.json: "parallelCampaigns": "3" is not a whole number from 1 to 8, using 2'
+		expect(parallelismProblems({ parallelWorkers: 4 })).toEqual([]);
+		expect(parallelismProblems({ parallelWorkers: 12 })).toEqual([
+			'config.json: "parallelWorkers": 12 is not a whole number from 1 to 8, using 2'
 		]);
+		// an older release's "parallelCampaigns" is no setting any more: not named
+		expect(parallelismProblems({ parallelCampaigns: 3 } as never)).toEqual([]);
 	});
 });
 
