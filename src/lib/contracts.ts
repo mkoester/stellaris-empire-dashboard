@@ -360,24 +360,53 @@ export function shipsOf(key: string, projects: ContractProject[]): string[] {
 }
 
 /**
- * What `possible_operator` asks beyond techs, for the contracts that need a certain arkship (4.5.x
- * `02_contracts.txt`; Deep Scan's `has_deep_scan_capability`, `09_scripted_triggers_nomads.txt`):
- * unmet, or not checkable. Spinal modules (the Stellar Igniter, the System Scanner) were not seen
- * in a save yet (none of the player's arkships had one, Roaming Cybergang 2227.09.01): not
- * checked — named only. Re-check on game updates.
+ * The contracts only certain arkships can take: `possible_operator` beyond techs (4.6.x
+ * `02_contracts.txt`; Deep Scan's `has_deep_scan_capability`, `09_scripted_triggers_nomads.txt`).
+ * The same arkships do the work: Deep Scan and Stellar Ignition are arkship actions
+ * (`on_arkship_deep_scan`, `on_arkship_stellar_ignition`). A module is read from the arkship's
+ * station (`Station.modules`, linked by `stationShip`): utility and weapon modules are there, so
+ * the spinal ones (Stellar Igniter, System Scanner; also starbase modules, `sm_spinal_cat`) are
+ * taken to be too — not yet seen in a save. Re-check on game updates.
  */
-export function acceptNeeds(key: string, arkships: Arkship[], modules: Set<string>): string[] {
-	if (key === 'contract_stellar_ignition')
-		return ['an arkship with the Stellar Igniter (a spinal module: not checked)'];
-	if (key === 'contract_deep_scan')
-		return arkships.some((a) => arkshipKind(a.size) === 'science' && a.tier >= 2) ||
-			modules.has('arkship_sensor_array') ||
-			modules.has('arkship_system_scanner')
-			? []
-			: [
-					'a science arkship of tier 2 or 3, or an arkship with a Sensor Array or a System Scanner (a spinal module: not checked)'
-				];
-	return [];
+const ARKSHIP_NEEDS: Record<
+	string,
+	{ label: string; need: string; fits: (a: Arkship, modules: string[]) => boolean }
+> = {
+	contract_deep_scan: {
+		label: 'deep-scan arkship',
+		need: 'a science arkship of tier 2 or 3, or an arkship with a Sensor Array or a System Scanner',
+		fits: (a, m) =>
+			(arkshipKind(a.size) === 'science' && a.tier >= 2) ||
+			m.includes('arkship_sensor_array') ||
+			m.includes('arkship_system_scanner')
+	},
+	contract_stellar_ignition: {
+		label: 'Stellar Igniter',
+		need: 'an arkship with the Stellar Igniter',
+		fits: (_, m) => m.includes('arkship_stellar_igniter')
+	}
+};
+
+/** An arkship's station: its modules, and the arkship's ship (`Station.stationShip`). */
+export type ArkshipStation = { ship: number; modules: string[] };
+
+/** What a contract asks of the arkship, and which of ours can: by ship id. */
+export type ArkshipNeed = { label: string; need: string; able: number[] };
+
+/** The arkship a contract needs (`ARKSHIP_NEEDS`) and ours that fit; null when any will do. */
+export function arkshipNeed(
+	key: string,
+	arkships: Arkship[],
+	stations: ArkshipStation[]
+): ArkshipNeed | null {
+	const n = ARKSHIP_NEEDS[key];
+	if (!n) return null;
+	const modulesOf = (a: Arkship) => stations.find((x) => x.ship === a.shipId)?.modules ?? [];
+	return {
+		label: n.label,
+		need: n.need,
+		able: arkships.filter((a) => n.fits(a, modulesOf(a))).map((a) => a.shipId)
+	};
 }
 
 const NEEDS: Record<string, string> = {
@@ -414,6 +443,7 @@ export type ArkshipFit = {
 	name: string;
 	kind: ArkshipKind;
 	capital: boolean;
+	fits: boolean; // can take the contract (`arkshipNeed()`); true when any arkship will do
 	jumps: number | null; // along known lanes; null: no known route, or not placed
 };
 
@@ -432,7 +462,8 @@ export type ContractDetail = {
 	timeToComplete: number | null;
 	missingTechs: string[]; // to accept it (`possible_operator`)
 	unoffered: string[]; // to be offered it at all, each "A or B"; only for an offer
-	acceptNeeds: string[]; // `acceptNeeds()`: an arkship it needs, unmet or not checked
+	acceptNeeds: string[]; // the arkship it needs (`arkshipNeed()`), when none of ours fits
+	arkshipNeed: ArkshipNeed | null; // only certain arkships can take it
 	ships: string[]; // `shipsOf()`: what can do the work; [] for a remote one or when not known
 	needsArkship: boolean; // an arkship can do it, or nothing is known (travel by arkship)
 	nearest: ShipFit | null; // of our ships of a kind in `ships` (arkships when not known)
@@ -448,7 +479,7 @@ export type DetailContext = {
 	completed: number | null; // Snapshot.contractsCompleted
 	researched: Set<string>;
 	arkships: Arkship[];
-	arkshipModules: Set<string>; // our arkships' stations' modules
+	arkshipStations: ArkshipStation[];
 	ships: OurShip[]; // our science ships, construction ships and military fleets
 	lanes: Graph; // the known lanes, as the tab counts jumps
 	values: Resources; // valuesOf(): one unit in trade
@@ -501,11 +532,14 @@ export function contractDetail(
 		xs.sort(
 			(a, b) => (a.jumps ?? Infinity) - (b.jumps ?? Infinity) || a.name.localeCompare(b.name)
 		);
+	const need = arkshipNeed(r.key, ctx.arkships, ctx.arkshipStations);
+	const fit = (a: Arkship) => !need || need.able.includes(a.shipId);
 	const arkships = near(
 		ctx.arkships.map((a) => ({
 			name: a.name,
 			kind: arkshipKind(a.size),
 			capital: a.capital,
+			fits: fit(a),
 			jumps: from(a.systemId)
 		}))
 	);
@@ -513,7 +547,9 @@ export function contractDetail(
 	const nearest =
 		near([
 			...(able.includes('arkship')
-				? arkships.map((a) => ({ name: a.name, kind: 'arkship', jumps: a.jumps }))
+				? arkships
+						.filter((a) => a.fits)
+						.map((a) => ({ name: a.name, kind: 'arkship', jumps: a.jumps }))
 				: []),
 			...ctx.ships
 				.filter((x) => able.includes(x.kind))
@@ -542,7 +578,8 @@ export function contractDetail(
 			.map(ctx.techName),
 		unoffered:
 			r.state === 'offered' ? r.unoffered.map((g) => g.map(ctx.techName).join(' or ')) : [],
-		acceptNeeds: acceptNeeds(r.key, ctx.arkships, ctx.arkshipModules),
+		acceptNeeds: need && !need.able.length ? [need.need] : [],
+		arkshipNeed: need,
 		ships,
 		needsArkship,
 		nearest,
