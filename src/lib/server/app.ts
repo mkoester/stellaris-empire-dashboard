@@ -572,7 +572,11 @@ async function run() {
 		prepare: async (campaign) => {
 			const { gameData } = (await state.data!.ensure(campaignData(campaign).mods)).data;
 			// only what reading needs, as it is copied to a parse worker with every save
-			return { prescriptedNames: gameData.prescriptedNames, entryEvents: gameData.entryEvents };
+			return {
+				prescriptedNames: gameData.prescriptedNames,
+				entryEvents: gameData.entryEvents,
+				conditionVariables: gameData.conditionVariables
+			};
 		},
 		reader: (campaign) => readerOf(campaign),
 		onReading: ({ workers, campaigns }) => {

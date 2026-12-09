@@ -1,6 +1,6 @@
 import { colorOf } from './colors.ts';
 import { fmt, pretty } from './format.ts';
-import { describe, evaluate, type Facts, type Trigger } from './triggers.ts';
+import { describe, evaluate, testedVariables, type Facts, type Trigger } from './triggers.ts';
 import type { Resources } from './types.ts';
 
 // What anomalies, special projects and dig-site chapters lead to: the effect trees of the data
@@ -97,7 +97,15 @@ export type OutcomeNode =
 /** An `if` branch's condition, readable: `ours` when it asks something of our empire (`c`), else
  * it is the planet's, the ship's or the event's (`d`); `now` what it says for us today, where
  * the chain may still change it (a flag, a tech). */
-export type IfHead = { why: string; ours: boolean; now: boolean | null; parts?: CondPart[] };
+export type IfHead = {
+	why: string;
+	ours: boolean;
+	now: boolean | null;
+	parts?: CondPart[];
+	vars?: HeldVariable[]; // the variables it tests, where the save holds them
+};
+/** A variable a condition tests, as the save holds it now, and whose it is ("you", an empire). */
+export type HeldVariable = { name: string; value: number; owner: string };
 /** One part of a condition on our empire (an `and`'s), with what it says today. */
 export type CondPart = { text: string; now: boolean | null };
 
@@ -119,7 +127,9 @@ export function condHead(
 	const shown = d ?? c;
 	if (!shown) return null;
 	const why = describe(shown, names);
-	if (!c) return { why, ours: false, now: null };
+	const held = f ? heldVariables(shown, f) : [];
+	const vars = held.length ? { vars: held } : {};
+	if (!c) return { why, ours: false, now: null, ...vars };
 	const args = 'op' in c && c.op === 'and' ? c.args : [c];
 	const parts =
 		f && args.length > 1
@@ -128,11 +138,59 @@ export function condHead(
 					now: evaluate(a, f)
 				}))
 			: undefined;
-	return { why, ours: true, now: f ? evaluate(c, f) : null, ...(parts ? { parts } : {}) };
+	return { why, ours: true, now: f ? evaluate(c, f) : null, ...(parts ? { parts } : {}), ...vars };
+}
+
+/** The variables `t` tests that the save holds: ours (a missing one 0, as the game reads it) and
+ * those of our federation and its members (`Facts.heldVariables`). */
+function heldVariables(t: Trigger, f: Facts): HeldVariable[] {
+	const names = [...new Set(testedVariables(t))];
+	const others = (f.heldVariables ?? []).filter((v) => names.includes(v.name));
+	const ours = f.variables
+		? names.flatMap((n) =>
+				n in f.variables! || !others.some((v) => v.name === n)
+					? [{ name: n, value: f.variables![n] ?? 0, owner: 'you' }]
+					: []
+			)
+		: [];
+	return [...ours, ...others];
+}
+
+/** The variables of a condition as the save holds them: "in the save, Mishar Pact’s: discloud_fixed 2, …". */
+export function heldNote(vars: HeldVariable[] | undefined): string {
+	if (!vars?.length) return '';
+	const by = new Map<string, string[]>();
+	for (const v of vars) by.set(v.owner, [...(by.get(v.owner) ?? []), `${v.name} ${fmt(v.value)}`]);
+	return `in the save, ${[...by].map(([o, l]) => `${o === 'you' ? 'yours' : `${o}’s`}: ${l.join(', ')}`).join('; ')}`;
+}
+
+/** Every variable name an outcome tree's conditions test: what the save reader keeps. */
+export function conditionVariables(trees: OutcomeNode[][]): string[] {
+	const names = new Set<string>();
+	const cond = (t: Trigger | null | undefined) =>
+		t && testedVariables(t).forEach((n) => names.add(n));
+	const walk = (x: unknown): void => {
+		if (Array.isArray(x)) return x.forEach(walk);
+		if (!x || typeof x !== 'object') return;
+		for (const [k, v] of Object.entries(x))
+			if (k === 'c' || k === 'd')
+				(Array.isArray(v) ? (v as (Trigger | null)[]) : [v as Trigger]).forEach(cond);
+			else walk(v);
+	};
+	trees.forEach(walk);
+	return [...names].sort();
 }
 
 /** What a condition says for us now, after its text, and its parts on hover. */
 export function condNote(h: IfHead): { note: string; title: string } {
+	const held = heldNote(h.vars);
+	if (!held) return condNoteOf(h);
+	const n = condNoteOf(h);
+	const title = `${n.title}\nthe variables it tests, as the save holds them now: the chain may still change them`;
+	return { note: n.note ? `${n.note.slice(0, -1)}; ${held})` : ` (${held})`, title };
+}
+
+function condNoteOf(h: IfHead): { note: string; title: string } {
 	if (!h.ours) return { note: ' (not your empire’s)', title: FOREIGN };
 	const p = h.parts;
 	const list = p

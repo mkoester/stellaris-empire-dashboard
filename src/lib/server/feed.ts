@@ -360,6 +360,7 @@ export function toLogSnapshot(m: Month, campaign: string): Snapshot {
 		countryType: null,
 		policyFlags: null,
 		countryFlags: null,
+		conditionVariables: null,
 		council: null,
 		councilSlots: null,
 		edictTimes: null,

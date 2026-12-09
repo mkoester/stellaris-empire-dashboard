@@ -523,6 +523,9 @@ export type Snapshot = {
 	countryType: string | null; // country.type, "default" for a normal empire
 	policyFlags: string[] | null; // country.policy_flags, set by the selected policy options
 	countryFlags: string[] | null; // keys of country.flags
+	// the variables outcome conditions test (GameData.conditionVariables), ours and our federation's
+	// and its members' (`owner`: their name), a variable at 0 left out as the save does; READER 91
+	conditionVariables: ConditionVariable[] | null;
 	council: CouncilSeat[] | null; // in the game's seat order, the ruler's seat not among them
 	councilSlots: number | null; // country.government.unlocked_civic_council_slots
 	edictTimes: { key: string; start: string | null; end: string | null }[] | null; // end null: perpetual
@@ -1680,6 +1683,8 @@ export type GameData = {
 	// from a lost one (`#lib/inferDone.ts`); empty on a data DB before 2026-11-17
 	outcomeFlags: Record<'anomaly' | 'project' | 'dig_site', Record<string, OutcomeFlag[]>>;
 	digSiteTypes: Record<string, { name: string; stages: number }>; // archaeological site types
+	// every variable name the outcome trees' conditions test (`conditionVariables()`), for the reader
+	conditionVariables: string[];
 	depositCategories: Record<string, string>; // e.g. d_energy_5 → orbital_mining_deposits
 	prescriptedNames: Record<string, string>; // loc key → name, e.g. PRESCRIPTED_ruler_name_humans1
 	entryEvents: EntryEvent[]; // the popups a first entry into a system fires (system_entry_event)
@@ -1799,4 +1804,13 @@ export type Explanation = {
 	text: string | null; // effect or tooltip text the game shows besides the modifiers
 	after?: { label: string; modifiers: Modifier[] }; // e.g. an agenda's finish modifier
 	facts: string[]; // short lines: cost, tier, …
+};
+
+/** A variable an outcome condition tests, as the save holds it (`Snapshot.conditionVariables`):
+ * on our country (`us`), our federation, or another member of it (`owner`: its name). */
+export type ConditionVariable = {
+	name: string;
+	value: number;
+	scope: 'us' | 'federation' | 'member';
+	owner?: string;
 };

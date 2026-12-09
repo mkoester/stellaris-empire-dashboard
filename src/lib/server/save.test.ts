@@ -5,6 +5,7 @@ import { loadGameData } from './gamedata.ts';
 import { flagDate } from './save/values.ts';
 import {
 	arkships,
+	conditionVariablesOf,
 	capitalSystem,
 	ethics,
 	list,
@@ -2856,5 +2857,48 @@ describe('contracts', () => {
 		expect(contracts({ countryId: 1, missions, countryBlocks, contractIds: undefined })).toEqual(
 			[]
 		);
+	});
+});
+
+describe('conditionVariablesOf', () => {
+	// roamingcybergang 2259.08.11: federation 1's `members`, and the Mishar Pact (5), coordinator of
+	// the Dismembered Cloud, with its counters from `country.5.variables`
+	const raw = {
+		countryId: 0,
+		country: { variables: { cyber_individualist_society: 2, num_lcluster_clues: 5, other: 1 } },
+		countryBlocks: {
+			'5': {
+				name: { key: 'Mishar Pact' },
+				variables: {
+					contract_completed: 3,
+					discloud_failed: 0,
+					discloud_fixed: 2,
+					discloud_progress: 2,
+					discloud_team: 4
+				}
+			},
+			'7': { name: { key: 'Elsewhere' }, variables: { discloud_team: 9 } }
+		},
+		federations: { '1': { members: [0, 16777241, 5, 16777231] } }
+	} as unknown as RawSave;
+
+	it('keeps the tested variables of ours and of our federation members, by name', () => {
+		expect(
+			conditionVariablesOf(raw, [
+				'cyber_individualist_society',
+				'num_lcluster_clues',
+				'discloud_fixed',
+				'discloud_team'
+			])
+		).toEqual([
+			{ name: 'cyber_individualist_society', value: 2, scope: 'us' },
+			{ name: 'num_lcluster_clues', value: 5, scope: 'us' },
+			{ name: 'discloud_fixed', value: 2, scope: 'member', owner: 'Mishar Pact' },
+			{ name: 'discloud_team', value: 4, scope: 'member', owner: 'Mishar Pact' }
+		]);
+	});
+
+	it('reads no other empire outside a federation', () => {
+		expect(conditionVariablesOf({ ...raw, federations: {} }, ['discloud_team'])).toEqual([]);
 	});
 });

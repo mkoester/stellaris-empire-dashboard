@@ -47,6 +47,7 @@ const data: GameData = {
 	outcomeTrees: { anomaly: {}, project: {}, dig_site: {}, event: {} },
 	outcomeFlags: { anomaly: {}, project: {}, dig_site: {} },
 	digSiteTypes: {},
+	conditionVariables: [],
 	actionTimers: {},
 	councilPositions: {},
 	depositCategories: {},

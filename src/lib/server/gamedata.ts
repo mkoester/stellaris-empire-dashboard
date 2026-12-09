@@ -3,7 +3,7 @@ import { attractionSources } from '#lib/ethicSources.ts';
 import { VARIANT_SOURCES } from '#lib/costs.ts';
 import { parseTrigger } from '#lib/triggers.ts';
 import { federationData } from './federationData.ts';
-import type { OutcomeNode } from '#lib/outcomes.ts';
+import { conditionVariables, type OutcomeNode } from '#lib/outcomes.ts';
 import type {
 	ActionKind,
 	CapEffect,
@@ -563,6 +563,9 @@ export function loadGameData(file: string): GameData {
 							trees.event[r.key] = JSON.parse(r.tree_json) as OutcomeNode[];
 				return {
 					outcomeTrees: trees,
+					conditionVariables: conditionVariables(
+						Object.values(trees).flatMap((byKey) => Object.values(byKey))
+					),
 					outcomeFlags: flags,
 					digSiteTypes: has('dig_site')
 						? Object.fromEntries(

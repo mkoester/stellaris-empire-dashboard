@@ -122,6 +122,7 @@ const snap = (date: string, fingerprint: string, energy = 0): Snapshot => ({
 	countryType: null,
 	policyFlags: null,
 	countryFlags: null,
+	conditionVariables: null,
 	council: null,
 	councilSlots: null,
 	edictTimes: null,
