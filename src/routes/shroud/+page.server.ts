@@ -3,7 +3,7 @@ import { getGameData } from '#lib/server/app.ts';
 import { branch } from '#lib/server/branch.ts';
 import { display } from '#lib/server/settings.ts';
 import { xExtent } from '#lib/series.ts';
-import { patronCards, shroudHistory, standingSeries } from '#lib/shroud.ts';
+import { attunementPath, patronCards, shroudHistory, standingSeries } from '#lib/shroud.ts';
 
 // The Shroud as the game's screen shows it: our attunement, the patrons we have contact with.
 export function load({ url }) {
@@ -28,6 +28,7 @@ export function load({ url }) {
 			)
 		),
 		xExtent: xExtent(snaps),
+		path: attunementPath(snaps),
 		// the compass marks only patrons we know, at their place
 		known: shroud
 			? shroud.patrons
