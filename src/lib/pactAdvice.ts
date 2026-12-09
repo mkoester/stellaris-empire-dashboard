@@ -1,6 +1,6 @@
 import { COMMERCIAL_SHARE, RESEARCH_SPEED, tradeBase, type PactType } from './pacts.ts';
 import { digAccess, type DigContext } from './digAccess.ts';
-import type { AiIntel, DigSite, GameData, Relation } from './types.ts';
+import type { AiIntel, DigSite, GameData, Relation, Snapshot } from './types.ts';
 
 // Whom to offer a research agreement or a commercial pact (the user's ask 2026-11-18): every
 // empire we talk to that has none with us yet, ranked by what the pact would bring a month, in
@@ -110,6 +110,62 @@ export type Other = {
 	relation: Relation | null; // ours to them: embassy, our opinion, border distance, pacts
 	pacts: Record<PactKind, number>; // how many of each kind it has with others
 };
+
+/**
+ * Us and every empire we talk to, as the pacts' requirements and acceptance read them, from one
+ * snapshot (the pacts tab's advice, the Shroud's pact callings). Pure.
+ */
+export function pactParties(
+	latest: Pick<
+		Snapshot,
+		| 'diplomacy'
+		| 'countries'
+		| 'relations'
+		| 'government'
+		| 'budget'
+		| 'traditions'
+		| 'ascensionPerks'
+		| 'aiIntel'
+	>,
+	ourId: number
+): { us: Us; others: Other[] } {
+	const dip = new Map((latest.diplomacy ?? []).map((c) => [c.id, c]));
+	const country = new Map((latest.countries ?? []).map((c) => [c.id, c]));
+	const rel = new Map((latest.relations ?? []).map((r) => [r.countryId, r]));
+	const count = (id: number, flag: string) =>
+		(dip.get(id)?.relations ?? []).filter(
+			(r) => r.countryId !== ourId && r.agreements.includes(flag)
+		).length;
+	const government = latest.government ?? [];
+	const sources = latest.budget ?? [];
+	const us: Us = {
+		civics: government,
+		traditions: latest.traditions ?? [],
+		perks: latest.ascensionPerks ?? [],
+		megacorp: government.includes('auth_corporate'),
+		subject: (dip.get(ourId)?.overlord ?? null) !== null,
+		tradeBase: sources
+			.filter((s) => s.source !== 'commercial_pacts')
+			.reduce((n, s) => n + (s.income.trade ?? 0), 0)
+	};
+	const others: Other[] = (latest.aiIntel ?? []).map((a) => {
+		const c = country.get(a.countryId);
+		return {
+			countryId: a.countryId,
+			name: rel.get(a.countryId)?.name ?? c?.name ?? 'unknown empire',
+			type: c?.type ?? '',
+			civics: c?.civics ?? [],
+			subject: (dip.get(a.countryId)?.overlord ?? null) !== null,
+			ai: a,
+			relation: rel.get(a.countryId) ?? null,
+			pacts: {
+				research: count(a.countryId, 'research_agreement'),
+				commercial: count(a.countryId, 'commercial_pact')
+			}
+		};
+	});
+	return { us, others };
+}
 
 export type Term = { label: string; value: number | null }; // null: not known
 export type Acceptance = {
@@ -320,6 +376,31 @@ export type Advice = {
 	digSites: DigSitesOpened; // research agreements: the dig sites it would open (nomads)
 };
 
+/**
+ * One empire and the pact: never (the game forbids it, for us or with them), already held, or
+ * what stands in the way now — requirements, and an acceptance the AI would turn down (≈); `why`
+ * empty: it could be signed now, as far as the files tell.
+ */
+export function pactCheck(
+	kind: PactKind,
+	o: Other,
+	us: Us,
+	data: Pick<GameData, 'defines' | 'personalities' | 'attitudes'>
+): { never: boolean; held: boolean; why: string[]; acceptance: Acceptance } {
+	const a = acceptance(kind, o, us, data);
+	const why = requirements(kind, o, us, data.defines.OPINION_GOOD ?? null);
+	if (a.accepts === false)
+		why.push(
+			`would refuse: acceptance ≈ ${Math.round(a.terms.reduce((n, t) => n + (t.value ?? 0), 0))}`
+		);
+	return {
+		never: neverForUs(kind, us) || neverWith(kind, o),
+		held: hasPact(kind, o),
+		why,
+		acceptance: a
+	};
+}
+
 /** Every candidate for the pact, ranked by value, available or not. */
 export function advise(
 	kind: PactKind,
@@ -339,12 +420,7 @@ export function advise(
 			// an empire whose gain we cannot tell stays in for the dig sites it would open
 			const gain = gainOf(o) ?? (digSites.opened.length + digSites.calmed.length ? {} : null);
 			if (gain === null) return [];
-			const a = acceptance(kind, o, us, data);
-			const why = requirements(kind, o, us, data.defines.OPINION_GOOD ?? null);
-			if (a.accepts === false)
-				why.push(
-					`would refuse: acceptance ≈ ${Math.round(a.terms.reduce((n, t) => n + (t.value ?? 0), 0))}`
-				);
+			const { acceptance: a, why } = pactCheck(kind, o, us, data);
 			return [
 				{
 					countryId: o.countryId,

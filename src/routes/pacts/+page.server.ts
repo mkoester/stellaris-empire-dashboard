@@ -22,10 +22,9 @@ import {
 	advise,
 	commercialGain,
 	digSitesOpened,
+	pactParties,
 	pactUpkeep,
-	researchGain,
-	type Other,
-	type Us
+	researchGain
 } from '#lib/pactAdvice.ts';
 import { valuesOf } from '#lib/server/unitCosts.ts';
 import { valueOf } from '#lib/value.ts';
@@ -176,42 +175,7 @@ export function load({ url }) {
 	// whom to offer which pact: every empire we talk to without one yet
 	const advice = (() => {
 		if (!d.pactAdvice || latest.countryId === null) return null;
-		const ourId = latest.countryId;
-		const dip = new Map((latest.diplomacy ?? []).map((c) => [c.id, c]));
-		const country = new Map((latest.countries ?? []).map((c) => [c.id, c]));
-		const rel = new Map((latest.relations ?? []).map((r) => [r.countryId, r]));
-		const count = (id: number, flag: string) =>
-			(dip.get(id)?.relations ?? []).filter(
-				(r) => r.countryId !== ourId && r.agreements.includes(flag)
-			).length;
-		const government = latest.government ?? [];
-		const sources = latest.budget ?? [];
-		const us: Us = {
-			civics: government,
-			traditions: latest.traditions ?? [],
-			perks: latest.ascensionPerks ?? [],
-			megacorp: government.includes('auth_corporate'),
-			subject: (dip.get(ourId)?.overlord ?? null) !== null,
-			tradeBase: sources
-				.filter((s) => s.source !== 'commercial_pacts')
-				.reduce((n, s) => n + (s.income.trade ?? 0), 0)
-		};
-		const others: Other[] = (latest.aiIntel ?? []).map((a) => {
-			const c = country.get(a.countryId);
-			return {
-				countryId: a.countryId,
-				name: rel.get(a.countryId)?.name ?? c?.name ?? 'unknown empire',
-				type: c?.type ?? '',
-				civics: c?.civics ?? [],
-				subject: (dip.get(a.countryId)?.overlord ?? null) !== null,
-				ai: a,
-				relation: rel.get(a.countryId) ?? null,
-				pacts: {
-					research: count(a.countryId, 'research_agreement'),
-					commercial: count(a.countryId, 'commercial_pact')
-				}
-			};
-		});
+		const { us, others } = pactParties(latest, latest.countryId);
 		const values = valuesOf(snaps);
 		const worth = (r: Record<string, number>) => valueOf(r, values);
 		// the dig sites in each empire's space that an agreement would open (#lib/pactAdvice.ts):

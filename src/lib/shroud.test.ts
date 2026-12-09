@@ -177,7 +177,32 @@ describe('the Shroud history', () => {
 		};
 		const hints = { hints: true, all: false };
 		const card = patronCards(sh, data, snap, hints)[0];
-		expect(card.calling?.options).toEqual({ names: ['Pyrrag', 'Vran'], federation: 1 });
+		expect(card.calling?.options).toEqual({
+			candidates: [
+				{ name: 'Pyrrag', why: [] },
+				{ name: 'Vran', why: [] }
+			],
+			federation: 1,
+			never: 0
+		});
+		// the pacts tab's judgement: Pyrrag never (Inward Perfection), Vran short of trust
+		const judged = patronCards(
+			sh,
+			data,
+			snap,
+			hints,
+			() => (id) =>
+				id === 9
+					? { never: true, held: false, why: [] }
+					: id === 5
+						? { never: false, held: false, why: ['needs 20 trust (has 8)'] }
+						: null
+		)[0];
+		expect(judged.calling?.options).toEqual({
+			candidates: [{ name: 'Vran', why: ['needs 20 trust (has 8)'] }],
+			federation: 1,
+			never: 1
+		});
 		// a hint: off without the spoiler switch, which the card can still point to
 		expect(patronCards(sh, data, snap)[0].calling).toMatchObject({
 			options: null,
@@ -188,11 +213,16 @@ describe('the Shroud history', () => {
 		expect(
 			pactOptions('defensive', { ...sh, pactsOpen: { ...sh.pactsOpen!, defensive: [7] } }, snap)
 		).toEqual({
-			names: [],
-			federation: 1
+			candidates: [],
+			federation: 1,
+			never: 0
 		});
 		// read before READER 94: not known
-		expect(pactOptions('research', shroud, snap)).toEqual({ names: null, federation: 0 });
+		expect(pactOptions('research', shroud, snap)).toEqual({
+			candidates: null,
+			federation: 0,
+			never: 0
+		});
 		expect(patronCards(shroud, data)[0].calling?.options).toBeNull();
 	});
 
