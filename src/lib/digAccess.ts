@@ -14,6 +14,7 @@ import type { DigSite, Snapshot } from './types.ts';
 export type DigAccess = {
 	ok: boolean | null; // null: the rule and the game disagree, or the save cannot tell
 	reason: string | null; // why not, or what is uncertain
+	tip?: string; // what the reason means, on hover
 	// the owner a research agreement would open the site with: we are a nomad, it is in the space
 	// of an empire we talk to
 	agreementWith?: number;
@@ -31,6 +32,13 @@ export type DigContext = {
 };
 
 export const FRONTIER_ARCHAEOLOGY = 'tr_archivism_frontier_archaeology';
+// the tradition, for a tooltip on its name (common/traditions/00_archivism.txt, 4.6)
+export const FRONTIER_ARCHAEOLOGY_TIP =
+	'A tradition of the Archivism tree, after Xeno-Paleontology. Our science ships may excavate in unowned systems; a nomad’s, in any system, which upsets the owner. Also +35% science ship speed and −50% science ship upkeep.';
+// `visible_to` without us: most site types show to an empire with at least low intel on the
+// system, or inside its borders (`default_site_visible_trigger`)
+const NOT_SHOWN_TIP =
+	'The game has not revealed this site to us: it is not in our Findings list, and our ships cannot excavate it. Most sites show once we have at least low intel on their system, or once it lies inside our borders.';
 
 export function digAccess(
 	d: Pick<DigSite, 'systemId' | 'excavatorId' | 'visible'>,
@@ -38,7 +46,8 @@ export function digAccess(
 	c: DigContext
 ): DigAccess {
 	if (done) return { ok: false, reason: 'excavated' };
-	if (d.visible === false) return { ok: false, reason: 'not shown to us' };
+	if (d.visible === false)
+		return { ok: false, reason: 'not revealed to us yet', tip: NOT_SHOWN_TIP };
 	if (d.excavatorId === c.self) return { ok: true, reason: null };
 	if (d.excavatorId != null)
 		return { ok: false, reason: `being excavated by ${c.nameOf(d.excavatorId)}` };

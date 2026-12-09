@@ -5,6 +5,7 @@
 	import Painted from '#lib/Painted.svelte';
 	import { fromTable, techMarkFlags } from '#lib/outcomes.ts';
 	import { resolve } from '$app/paths';
+	import { FRONTIER_ARCHAEOLOGY_TIP } from '#lib/digAccess.ts';
 	import { contactStage, fmt, pretty } from '#lib/format.ts';
 	import { changeMark, difficultyText, difficultyTitle } from '#lib/contacts.ts';
 	import InfoPopup from '#lib/InfoPopup.svelte';
@@ -441,7 +442,12 @@
 {#snippet anomalyName(a: Anomaly)}<b><Painted text={a.name} /></b>{@render lgate(
 		a
 	)}{@render precursorBadge(a)}<AddGoal kind="anomaly" target={{ planet: a.planetId }} />{/snippet}
-{#snippet digName(d: Dig)}<b>{d.name}</b>{@render lgate(d)}{@render precursorBadge(d)}<AddGoal
+{#snippet digName(d: Dig)}<b>{d.name}</b>{#if d.warning}<span
+			class="ml-1 cursor-help text-red-600 dark:text-red-400"
+			title={d.warning}
+		>
+			⚠
+		</span>{/if}{@render lgate(d)}{@render precursorBadge(d)}<AddGoal
 		kind="digsite"
 		target={{ planet: d.planetId }}
 	/>{/snippet}
@@ -498,6 +504,14 @@
 		>
 			excavated
 		</span>{:else}{d.chapter ?? '–'}{d.stages ? ` / ${d.stages}` : ''}{/if}{/snippet}
+{#snippet digReason(
+	text: string
+)}{#each text.split(/(Frontier Archaeology)/) as part, i (i)}{#if part === 'Frontier Archaeology'}<abbr
+				class="cursor-help"
+				title={FRONTIER_ARCHAEOLOGY_TIP}
+			>
+				{part}
+			</abbr>{:else}{part}{/if}{/each}{/snippet}
 {#snippet digAccessCell(d: Dig)}{#if d.access.ok === true}<span
 			class="text-green-700 dark:text-green-400"
 			title={d.access.reason ?? 'we may excavate it'}
@@ -509,14 +523,24 @@
 		>
 			?
 		</span>{:else}<span class="text-red-600 dark:text-red-400">
-			{d.access.reason ?? 'no'}{#if d.access.agreementWith !== undefined}
-				<a
-					class="ml-1 text-xs whitespace-nowrap underline"
-					href="{resolve('/pacts')}#offer-research-{d.access.agreementWith}"
-					title="the research agreement offers on the pacts tab (spoiler switch)"
-				>
-					→ offer one
-				</a>{/if}
+			{#if d.access.tip}<abbr class="cursor-help" title={d.access.tip}>
+					{d.access.reason}
+				</abbr>{:else}{@render digReason(
+					d.access.reason ?? 'no'
+				)}{/if}{#if d.access.agreementWith !== undefined}
+				{#if data.opts.pactAdvice}<a
+						class="ml-1 text-xs whitespace-nowrap underline"
+						href="{resolve('/pacts')}#offer-research-{d.access.agreementWith}"
+						title="Opens the Pacts tab at this empire's research agreement offer: what an agreement would bring us, and whether they would accept now. Propose it in the game's diplomacy view."
+					>
+						→ their offer on Pacts
+					</a>{:else}<a
+						class="ml-1 text-xs whitespace-nowrap underline"
+						href={resolve('/pacts')}
+						title="Opens the Pacts tab. Whether this empire would accept a research agreement shows there only with “Pacts: whom to offer a research agreement…” switched on in ⚙ Settings: a spoiler, as the game tells only when you propose."
+					>
+						→ Pacts
+					</a>{/if}{/if}
 		</span>{/if}{/snippet}
 {#snippet digOutcome(d: Dig)}{#if d.tree}<OutcomeCell
 			tree={d.tree}

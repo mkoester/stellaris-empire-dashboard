@@ -23,6 +23,7 @@ import { gainRows, type GainRow, type GainSource } from '#lib/outcomeGains.ts';
 import { digDays, researchDays, type Time } from '#lib/frontierTime.ts';
 import { anomalyDays } from '#lib/ships.ts';
 import { digSiteDone } from '#lib/mapLayers.ts';
+import { digWarning } from '#lib/digWarnings.ts';
 import { digAccess, digContextOf } from '#lib/digAccess.ts';
 import { nomadic } from '#lib/planner/kinds.ts';
 import { lgateRelated, type LeadsTo } from '#lib/lgates.ts';
@@ -210,7 +211,8 @@ export function load({ url }) {
 						} satisfies Time),
 			tree,
 			lgate: lgateRelated(data.digSiteTypes[d.type]?.name ?? d.type, tree),
-			precursors: precursors('dig_site', d.type)
+			precursors: precursors('dig_site', d.type),
+			warning: opts.digSiteSpoilers && !done ? digWarning(d.type) : null
 		};
 	};
 	// what the save has that only one anomaly, project or dig site gives: it got that far
