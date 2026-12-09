@@ -163,6 +163,10 @@ A build for testers before a release: no merge, no `CHANGELOG` heading, no versi
    the last regular release, `…/actions/runs?head_sha=<sha>` then `…/actions/runs/<id>/jobs`
    (release, flatpak, installer, publish). That the pinned extractor is bundled: unzip the
    `noarch` zip and `diff -rq` its `extractor/extractor` with `git archive <extractor tag> extractor`.
+5. A failed job leaves no release (`publish` waits for all three). Its log needs a token (the API
+   answers 403 without): the user runs `gh run view <run id> --log-failed | tail -60`. Rerun only
+   a flake (`gh run rerun <id> --failed`); after a fix on `develop`, tag the next rc, never move
+   the pushed tag (rc.5 failed in the Flatpak job and has no release; rc.6 followed, 2026-12-09).
 
 ## Beta build (a game's open beta)
 
