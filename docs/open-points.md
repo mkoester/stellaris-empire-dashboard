@@ -382,8 +382,14 @@ unlocked_passive_accords_count pre_communications_name … }` — eight patrons 
   `shroud()` in save.ts; data DB `patron`, `calling*`, `deed`): a compass of the contacted
   patrons with our attunement (now and month start), and per contacted patron its standing, the
   calling (tier, reward), its deeds and — negative — the opposite patron's (the save's five
-  each), accords and covenant. Uncontacted patrons stay hidden, as in the game. Still to see: a
-  completed calling, an accord unlocked, a favor.
+  each), accords and covenant. Uncontacted patrons stay hidden, as in the game. **History**
+  (2026-12-09, the user's ask: keep a history of the Shroud's changes): `shroudHistory()` diffs
+  the branch's consecutive saves — delve, contact, calling new / tier done / completed, deeds,
+  preferred patron, standings (behind a switch) — for contacted patrons only; nothing new is read
+  from the save. A tier step and a completion are untested on a real save: the first ones to see
+  (Roaming Cybergang's Calling of Secrets, still open 2282.07.01). Diplomacy callings count only a
+  first pact with an empire (`FIRST_PACT_ONLY`, workspace `docs/vanilla-behaviour.md` § The
+  Shroud). Still to see: a completed calling, an accord unlocked, a favor.
 - **Companion mod 0.5.0's storage: confirmed** (throwaway game, 2200.05.01, the first autosave
   after loading 0.5.0; screenshots `~/Pictures/Screenshots/screenshot_2026-10-24_11-57-04`, `-22`):
   `sdash_m_<res>` for every resource with storage on us (unity, research and nanites give

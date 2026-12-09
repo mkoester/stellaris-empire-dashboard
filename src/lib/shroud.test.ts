@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { opposite, patronCards, standing } from './shroud.ts';
-import type { GameData, PatronRelation, Shroud } from './types.ts';
+import { opposite, patronCards, shroudChanges, shroudHistory, standing } from './shroud.ts';
+import type { GameData, PatronRelation, Shroud, Snapshot } from './types.ts';
 
 const rel = (
 	patron: string,
@@ -82,5 +82,81 @@ describe('the Shroud', () => {
 			['Trading', -10],
 			['Uplifting', -0.1]
 		]);
+	});
+});
+
+describe('the Shroud history', () => {
+	const next = (o: Partial<Shroud>, c: Partial<PatronRelation> = {}): Shroud => ({
+		...shroud,
+		...o,
+		patrons: [{ ...composer, ...c }, instrument, rel('the_hollow_point', 0.7, 0.7)]
+	});
+
+	it('names a calling tier done, a new deed and the standing moved', () => {
+		const after = next(
+			{ monthStart: { x: -0.1475, y: -0.165 } },
+			{
+				calling: { ...composer.calling!, tier: 2 },
+				deeds: ['deed_host_new_species', 'deed_uplift_species']
+			}
+		);
+		expect(shroudChanges(shroud, after, '2206.05.01', data).map((e) => e.text)).toEqual([
+			'Composer of Strands: Calling of Flight tier 1 done (base reward 100), now tier 2',
+			"Composer of Strands's deeds: + Uplifting, − Divining",
+			'standing: Composer of Strands 165 (+100)'
+		]);
+	});
+
+	it('a completed calling, a new contact and a delve', () => {
+		const before = next({ lastDelve: null }, { contact: 'none' });
+		const after = next(
+			{ lastDelve: '2206.01.01' },
+			{ calling: { ...composer.calling!, completed: true } }
+		);
+		expect(shroudChanges(before, after, '2206.02.01', data).map((e) => e.kind)).toEqual([
+			'delve',
+			'contact',
+			'calling'
+		]);
+		expect(shroudChanges(shroud, after, 'd', data).find((e) => e.kind === 'calling')?.text).toBe(
+			'Composer of Strands: Calling of Flight completed (base reward 100)'
+		);
+	});
+
+	it('says nothing of patrons we do not know, nor of what came before the first save', () => {
+		const after = next({}, {});
+		after.patrons[1] = { ...instrument, deeds: ['deed_uplift_species'] };
+		expect(shroudChanges(shroud, after, 'd', data)).toEqual([]);
+		const snap = (date: string, sh: Shroud | null, kind = 'save') =>
+			({ date, kind, shroud: sh }) as Snapshot;
+		expect(
+			shroudHistory(
+				[
+					snap('2206.01.01', shroud),
+					snap('2206.01.15', null, 'log'),
+					snap('2206.02.01', next({ lastDelve: '2206.01.20' }))
+				],
+				data
+			)
+		).toEqual([{ date: '2206.02.01', kind: 'delve', text: 'delve into the Shroud (2206.01.20)' }]);
+	});
+
+	it('marks the callings whose pact counts only the first time', () => {
+		const card = patronCards(
+			next(
+				{},
+				{
+					calling: {
+						key: 'calling_establish_research_agreement',
+						tier: 1,
+						start: null,
+						completed: false
+					}
+				}
+			),
+			data
+		)[0];
+		expect(card.calling?.firstPactOnly).toBe(true);
+		expect(patronCards(shroud, data)[0].calling?.firstPactOnly).toBe(false);
 	});
 });
