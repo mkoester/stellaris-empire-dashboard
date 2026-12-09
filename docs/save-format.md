@@ -166,7 +166,11 @@ happiness }`. **`happiness` is left out at 100 %**: every group of ours at 2201.
   and plain `enclave`) on every system from galaxy generation; a counted system
   `visited_by_nomad<country id>` (the script's `@root.owner` is saved without the `@`: roamingcybergang
   2271.11.01, 4.6.2 beta, 14 flags = the `_seen` counters' sum). Flag values are game
-  hours (2200.01.01 = 62808000).
+  hours (2200.01.01 = 62808000). **Completing a category removes its systems' flags**
+  (`common/missions/missions/01_missions_nomads.txt`, `on_success`), and the counter keeps going
+  past the count on a re-visit (its ratio stops at 1): roamingcybergang, Galactic Landmarks done
+  between 2278.06 and 2280.08, 46 flags → 26, Saraklis' gone, `galactic_landmark_system_seen` 19 →
+  29 / 20 by 2282.05. Past visits come from the history (`withPastVisits`).
 - Chain variables (READER 91, `conditionVariablesOf()`): an event chain keeps its counters in
   `country.<id>.variables`, often on one empire for a whole federation. The Dismembered Cloud's
   coordinator holds `discloud_team` (members taking part), `discloud_progress` (projects done),
