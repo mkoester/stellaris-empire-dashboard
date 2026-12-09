@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.5] - 2026-12-09
 
 ### Added
 
@@ -70,6 +70,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Bundles the extractor 0.2.0, built for the public Stellaris 4.6.2.
 - Contracts: Deep Scan and Stellar Ignition, the only contracts that need a certain arkship,
   carry a mark — green when one of your arkships can take them (named on hover), amber when none
   can (a science arkship of tier 2+ or one with a Sensor Array or System Scanner; one with the
