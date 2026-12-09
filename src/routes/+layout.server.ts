@@ -34,7 +34,7 @@ import {
 } from '#lib/server/settings.ts';
 import { campaignTips } from '#lib/timeline.ts';
 import { planSummary } from '#lib/server/planner.ts';
-import { updateAvailable } from '#lib/server/updates.ts';
+import { updateAvailable, upgradeCommand } from '#lib/server/updates.ts';
 import { isRelease } from '#lib/updates.ts';
 import type { GameNote } from '#lib/gameNote.ts';
 import type { Release } from '#lib/updates.ts';
@@ -73,6 +73,7 @@ export function load({ url }) {
 			head: null,
 			gameVersion: null,
 			update: null as Release | null,
+			upgrade: null as string | null,
 			dates: null,
 			plan: {
 				keys: [] as string[],
@@ -154,6 +155,8 @@ export function load({ url }) {
 		gameVersion: dataVersion(),
 		// a newer release on GitHub (`server/updates.ts`; release builds only)
 		update: updateAvailable(),
+		// installed by a package manager: the notice leads to ⚙ Updates and its command
+		upgrade: upgradeCommand(),
 		// the viewed campaign's own game data (its mods) still being extracted: pages show older data
 		extracting: (() => {
 			const d = campaignDataState();

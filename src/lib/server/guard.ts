@@ -4,7 +4,7 @@
 //   dashboard's own origin: only names no public DNS can hold are served.
 // - SvelteKit's own cross-site check covers the built app only, not `vite dev`.
 // - With `--lan` every device on the network reaches it: the folders (/setup) and a campaign's
-//   history can only be changed from the computer the dashboard runs on.
+//   history can only be changed, and the dashboard stopped, from the computer it runs on.
 
 export type Asked = {
 	/** the `Host` the request named, port included (`url.host`) */
@@ -46,16 +46,17 @@ export const loopback = (client: string) =>
 const READING = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /** What only the computer the dashboard runs on may change. */
-const LOCAL_ONLY = ['/setup', '/api/campaigns'];
+const LOCAL_ONLY = ['/setup', '/api/campaigns', '/api/stop'];
 
 /**
  * Whether a request is sent to /setup because the dashboard is not running yet. The event stream
  * never is: a browser drops an `EventSource` for good when the answer is not `text/event-stream`,
  * and the open tabs reconnecting at a restart arrive while the dashboard is still starting — the
  * pages then stopped following the game until every tab was closed (2026-11-27).
+ * Stopping the dashboard works before it runs too (/setup has the button).
  */
 export const leadsToSetup = (running: boolean, path: string) =>
-	!running && !path.startsWith('/setup') && path !== '/api/events';
+	!running && !path.startsWith('/setup') && path !== '/api/events' && path !== '/api/stop';
 
 /** Why the request is refused, or null when it may pass. */
 export function refusal(a: Asked): string | null {

@@ -193,7 +193,13 @@
 			<span class="pb-1 text-[11px] text-gray-400" title="dashboard version">
 				v{__APP_VERSION__}
 			</span>
-			{#if data.update}<a
+			{#if data.update && data.upgrade}<a
+					class="pb-1 text-[11px] font-semibold text-green-700 underline dark:text-green-500"
+					href="{resolve('/settings')}#updates"
+					title="a newer dashboard is out: update it with your package manager (⚙ Updates has the command)"
+				>
+					{offerLabel(data.update, data.gameVersion)}
+				</a>{:else if data.update}<a
 					class="pb-1 text-[11px] font-semibold text-green-700 underline dark:text-green-500"
 					href="https://{data.update.url.replace(/^https:\/\//, '')}"
 					target="_blank"

@@ -289,7 +289,8 @@ export const PAGES: readonly PageDef[] = [
 			'Planner: mean income',
 			'Games',
 			'Updates',
-			'Folders'
+			'Folders',
+			'Stop'
 		]
 	}
 ];

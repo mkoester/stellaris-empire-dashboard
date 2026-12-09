@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { gameNote, isBeta } from '#lib/gameNote.ts';
 	import GameNoteLine from '#lib/GameNoteLine.svelte';
+	import StopButton from '#lib/StopButton.svelte';
 
 	let { data, form } = $props();
 
@@ -228,4 +229,5 @@
 			{/if}
 		</div>
 	</form>
+	{#if data.stoppable}<section class="mt-6"><StopButton /></section>{/if}
 </div>
