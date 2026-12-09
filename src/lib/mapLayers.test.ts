@@ -79,6 +79,35 @@ describe('mapMarkers', () => {
 		expect(mapMarkers({ ...none, galaxy, wanderlust: null })).toEqual([]); // without the perk
 	});
 
+	it('marks a Wanderlust target as not needed once its category has its count', () => {
+		const progress = {
+			categories: [
+				{ key: 'enclave', seen: 29, count: 20, done: false },
+				{ key: 'marauder', seen: 1, count: 5, done: false }
+			],
+			visits: [{ systemId: 1, system: 'S1', date: '2205.02.11', categories: ['enclave'] }],
+			complete: false
+		};
+		const galaxy = [
+			sys(1, { wanderlust: ['enclave'] }), // counted: done, not needless
+			sys(2, { wanderlust: ['enclave'] }),
+			sys(3, { wanderlust: ['marauder'] }),
+			sys(4, { wanderlust: ['enclave', 'marauder'] }) // counts for the enclave only
+		];
+		expect(
+			mapMarkers({ ...none, galaxy, wanderlust: { progress, all: false } }).map((m) => [
+				m.systemId,
+				m.done,
+				m.needless ?? false
+			])
+		).toEqual([
+			[1, true, false],
+			[2, false, true],
+			[3, false, false],
+			[4, false, true]
+		]);
+	});
+
 	it('leaves out what lies outside the systems shown', () => {
 		const anomalies = [{ planetId: 1, planet: 'P', systemId: 9, category: 'x' }];
 		expect(mapMarkers({ ...none, galaxy: [sys(1)], anomalies })).toEqual([]);
