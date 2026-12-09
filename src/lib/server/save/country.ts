@@ -28,6 +28,7 @@ import type {
 	Faction,
 	Market,
 	MarketOrder,
+	PactKind,
 	PlanetState,
 	Progress,
 	QueuedTech,
@@ -45,6 +46,7 @@ import {
 	addResources,
 	displayName,
 	first,
+	isYes,
 	items,
 	list,
 	num,
@@ -519,9 +521,69 @@ export function progress(raw: Pick<RawSave, 'country' | 'galaxy'>): Progress {
 	};
 }
 
+/**
+ * Per pact: the flag the game sets on the accepting empire the first time a pair signs it
+ * (`establish_<x>_with_<the other's id>`, shroud.10360–10380, 4.6.2), and the key the pact has in
+ * a relation while it holds (`relations_manager.relation`).
+ */
+const PACTS: Record<PactKind, { flag: string; relation: string }> = {
+	research: { flag: 'establish_research_pact_with_', relation: 'research_agreement' },
+	commercial: { flag: 'establish_trade_agreement_with_', relation: 'commercial_pact' },
+	defensive: { flag: 'establish_defensive_pact_with_', relation: 'defensive_pact' },
+	migration: { flag: 'establish_migration_pact_with_', relation: 'migration_access' }
+};
+
+/**
+ * Empires that sign no such pact: the game's `is_homicidal` civics
+ * (`scripted_triggers/00_scripted_triggers.txt`, 4.6.2). The four pacts' `possible` refuses
+ * fanatic purifiers by name (`diplomatic_actions/00_actions.txt`); the others are left out on the
+ * user's word (2026-12-09: they can do hardly any diplomacy), not checked in the files.
+ */
+const HOMICIDAL = [
+	'civic_fanatic_purifiers',
+	'civic_machine_terminator',
+	'civic_hive_devouring_swarm',
+	'civic_scorched_earth',
+	'civic_hive_scorched_earth'
+];
+
+/** The regular empires we talk to that a new pact would count with (`Shroud.pactsOpen`). Pure. */
+export function pactsOpen(countries: Record<string, Raw>, us: number): Record<PactKind, number[]> {
+	const ours = countries[String(us)];
+	const ourFlags = ours?.flags && typeof ours.flags === 'object' ? ours.flags : {};
+	const relationTo = (c: Raw, id: number) =>
+		items(c?.relations_manager?.relation).find((r) => r?.country === id);
+	const talking = Object.entries(countries).filter(
+		([id, c]) =>
+			Number(id) !== us &&
+			c?.type === 'default' &&
+			!items(c.government?.civics).some((x) => HOMICIDAL.includes(String(x))) &&
+			isYes(relationTo(ours, Number(id))?.communications)
+	);
+	const open = (k: PactKind) =>
+		talking
+			.filter(([id, c]) => {
+				const { flag, relation } = PACTS[k];
+				const theirs = c?.flags && typeof c.flags === 'object' ? c.flags : {};
+				return (
+					!(`${flag}${id}` in ourFlags) &&
+					!(`${flag}${us}` in theirs) &&
+					!isYes(relationTo(ours, Number(id))?.[relation])
+				);
+			})
+			.map(([id]) => Number(id));
+	return {
+		research: open('research'),
+		commercial: open('commercial'),
+		defensive: open('defensive'),
+		migration: open('migration')
+	};
+}
+
 /** Our standing in the Shroud (see `Shroud`), or null before we can access it. */
 export function shroud(
-	raw: Pick<RawSave, 'country' | 'patronRelations' | 'countryId'>
+	raw: Pick<RawSave, 'country' | 'patronRelations' | 'countryId'> &
+		Partial<Pick<RawSave, 'countryBlocks'>>
 ): Shroud | null {
 	const m = raw.country?.modules?.standard_shroud_module;
 	if (!m || typeof m !== 'object') return null;
@@ -549,7 +611,8 @@ export function shroud(
 				deeds: items(p.deeds)
 					.map((d) => d?.patron_objective)
 					.filter((d) => typeof d === 'string')
-			}))
+			})),
+		...(raw.countryBlocks ? { pactsOpen: pactsOpen(raw.countryBlocks, raw.countryId) } : {})
 	};
 }
 

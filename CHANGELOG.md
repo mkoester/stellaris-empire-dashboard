@@ -9,10 +9,15 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - Shroud: a history of what changed from one save to the next — delves, new contacts, callings
-  started, tiers done and completed (with the base reward), deeds rotated, the preferred patron,
-  and on request the monthly standings. The tab also says where the game shows the Shroud
-  (Contacts, F10), and a calling for a research agreement, commercial pact, defensive pact or
-  migration treaty notes that only a pact with an empire you never had it with counts.
+  started, tiers done and completed (with the base reward), deeds rotated, the preferred patron —
+  and a chart of each patron's standing over time. Each calling and deed says what the game
+  counts for it ("Establish a Research Agreement.", "Claim a System."), and on hover how far a
+  deed moves you and towards whom; accords and the covenant say what they do, an active accord
+  also its Zro cost and cooldown. Two new switches in ⚙: a spoiler for whom a pact calling would
+  still count with (only a first pact with an empire counts; your federation's own pacts, and
+  empires that sign none, such as purifiers, are left out), and a cheat for every patron, not only
+  those you have contact with. The tab also says where the game shows the Shroud (Contacts, F10).
+  Needs the extractor of 2026-12-09 for the texts.
 - Map, Wanderlust: a target the arkship has not counted yet, in a category that already has its
   count, is drawn in a dimmer green and says "not needed": a visit past the count gains nothing.
   The layer's count says how many.
