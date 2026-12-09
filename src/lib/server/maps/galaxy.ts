@@ -21,7 +21,7 @@ import { mergeSightings } from '#lib/territories.ts';
 import { plannedSystems } from '#lib/server/planner.ts';
 import { contractsAt } from '#lib/server/contracts.ts';
 import { outcomeNow, outcomeTips } from '#lib/server/outcomes.ts';
-import { outlook } from '#lib/wanderlust.ts';
+import { outlook, withPastVisits } from '#lib/wanderlust.ts';
 
 // The galaxy as the empire has discovered it, in parts the map tab and the maps tab share: the
 // systems and borders, the country modes' intel, claims, storms, and what was found (markers).
@@ -36,8 +36,9 @@ export function galaxyContext(b: Branch) {
 	const s = snaps.findLast((x) => x.firstContacts !== null);
 	const g = s ? (campaignGalaxy(s.campaign)?.systems ?? []) : [];
 	const contactSites = (s?.firstContacts ?? []).map((c) => c.systemId);
-	// Wanderlust's targets once we have the perk; every one, revealed, with the spoiler
-	const wanderlust = snaps.findLast((x) => x.wanderlust)?.wanderlust ?? null;
+	// Wanderlust's targets once we have the perk; every one, revealed, with the spoiler; the
+	// visits of every save, as a completed category clears its own
+	const wanderlust = withPastVisits(snaps.map((x) => x.wanderlust));
 	const shown = display(); // once: it reads the profile and every node, `spoiled` runs per system
 	const allTargets = wanderlust !== null && shown.wanderlustAll;
 	return { b, snaps, data, s, g, contactSites, wanderlust, shown, allTargets };

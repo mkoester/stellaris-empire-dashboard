@@ -3,7 +3,7 @@ import type { FederationPlan } from '#lib/federationLaws.ts';
 import { contactStage } from '#lib/format.ts';
 import { colonyActiveBuildings } from '#lib/buildings.ts';
 import { MEGA_RULES, stagePrefix } from '#lib/megastructures.ts';
-import { counted, countsFor, outlook, wanderlustName } from '#lib/wanderlust.ts';
+import { counted, countsFor, filled, outlook, wanderlustName } from '#lib/wanderlust.ts';
 import type { GalaxySystem, GameData, QueueItem, Snapshot } from '#lib/types.ts';
 import type { Upcoming } from '#lib/events.ts';
 import type { AutoGoal, Target } from './replay.ts';
@@ -245,6 +245,9 @@ export const KINDS: Record<string, Kind> = {
 			const at = counted(c.latest.wanderlust, n(t, 'system'));
 			if (at) return { state: 'done', why: `counted ${at}` };
 			const key = countsFor(sys(c, n(t, 'system'))?.wanderlust ?? []);
+			// its category has its count: nothing left to gain (and completing it cleared the flags)
+			if (key && filled(c.latest.wanderlust, key))
+				return { state: 'done', why: `not needed: ${wanderlustName(key)} has its count` };
 			return { state: 'open', why: key ? wanderlustName(key) : undefined };
 		}
 	},

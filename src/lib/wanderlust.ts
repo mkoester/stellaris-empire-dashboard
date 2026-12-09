@@ -38,6 +38,30 @@ export function counted(w: Wanderlust | null, systemId: number): string | null {
 export const countsFor = (categories: string[]): string | null =>
 	WANDERLUST.find((c) => categories.includes(c.key))?.key ?? null;
 
+/**
+ * Whether a visit for this category gains nothing: it has its count (the modifier's ratio stops at
+ * 1, `<key>_system_ratio`), or every category is done. Its systems' visit flags are no proof of a
+ * visit then: completing a category removes them (`common/missions/missions/01_missions_nomads.txt`,
+ * `on_success`), and the arkship counts them again — past the count.
+ */
+export const filled = (w: Wanderlust, key: string): boolean =>
+	w.complete ||
+	w.categories.some((c) => c.key === key && (c.done || (c.count > 0 && c.seen >= c.count)));
+
+/**
+ * The newest reading, with every visit the earlier ones held: completing a category clears its
+ * systems' flags (`filled`), and the history still knows them. Each system at its first count.
+ * `readings` oldest first, along one branch. Pure.
+ */
+export function withPastVisits(readings: (Wanderlust | null | undefined)[]): Wanderlust | null {
+	const last = readings.findLast((w) => w) ?? null;
+	if (!last) return null;
+	const first = new Map<number, Wanderlust['visits'][number]>();
+	for (const w of readings)
+		for (const v of w?.visits ?? []) if (!first.has(v.systemId)) first.set(v.systemId, v);
+	return { ...last, visits: [...first.values()] };
+}
+
 export type WanderlustOutlook = {
 	key: string;
 	seen: number;
