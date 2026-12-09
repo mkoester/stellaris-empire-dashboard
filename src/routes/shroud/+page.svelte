@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Chart from '#lib/Chart.svelte';
 	import { followGame } from '#lib/live.ts';
 	import Panel from '#lib/panels/Panel.svelte';
 	import type { DeedRow } from '#lib/shroud.ts';
@@ -11,10 +12,15 @@
 	// of Strands at (0, −1) sits at the bottom)
 	const R = 110;
 	const at = (p: { x: number; y: number }) => ({ cx: R + 10 + p.x * R, cy: R + 10 - p.y * R });
-	let showStanding = $state(false);
 	const fmt = (v: number) => (Math.abs(v) < 1 ? v.toFixed(1) : String(Math.round(v)));
 </script>
 
+{#snippet deedName(d: DeedRow)}<span
+		class="cursor-help underline decoration-dotted underline-offset-2"
+		title={d.title}
+	>
+		{d.name}
+	</span>{/snippet}
 {#snippet weightUp(d: DeedRow)}<span class="text-green-600">
 		{d.weight > 0 ? '+' : ''}{fmt(d.weight)}
 	</span>{/snippet}
@@ -26,7 +32,7 @@
 		<SortTable
 			{rows}
 			columns={[
-				{ id: 'name', label: 'Deed', value: (d) => d.name },
+				{ id: 'name', label: 'Deed', value: (d) => d.name, cell: deedName },
 				{
 					id: 'weight',
 					label: 'Weight',
@@ -81,6 +87,12 @@
 						standing <b style:color={c.color}>{c.standing}</b> / 1000
 					</span>
 					{#if c.preferred}<span class="text-gray-500">preferred patron</span>{/if}
+					{#if !c.contacted}<span
+							class="text-red-600"
+							title="shown by the cheat in ⚙: the game hides a patron until contact"
+						>
+							no contact yet
+						</span>{/if}
 				</div>
 				{#if c.calling}
 					<div class="mb-2 text-sm">
@@ -90,12 +102,25 @@
 							? ' · completed'
 							: ''}
 					</div>
-					{#if c.calling.firstPactOnly && !c.calling.completed}<p
-							class="mb-2 max-w-md text-xs text-amber-600"
-						>
-							Counts only a pact with an empire you never had this pact with: a renewed one counts
-							nothing.
-						</p>{/if}
+					{#if c.calling.requirement}<div class="mb-1 text-sm">
+							To do: {c.calling.requirement}
+						</div>{/if}
+					{#if c.calling.options && !c.calling.completed}{@const o = c.calling.options}
+						<div class="mb-2 max-w-md text-sm">
+							{#if o.names === null}<span class="text-gray-500">
+									Which empires it would count with shows after the next save.
+								</span>{:else if o.names.length}<span
+									title="Only a first pact with an empire counts: those you never had it with and do not hold it now.{o.federation
+										? ` ${o.federation} federation member(s) already have it through the federation.`
+										: ''}"
+								>
+									Counts with: {o.names.join(', ')}
+								</span>{:else}<span class="text-amber-600">
+									No empire you talk to is left that a first pact would count with{o.federation
+										? `; ${o.federation} federation member(s) have it through the federation`
+										: ''}.
+								</span>{/if}
+						</div>{/if}
 				{/if}
 				<div class="mb-2 flex gap-8">
 					<div>
@@ -108,37 +133,57 @@
 					</div>
 				</div>
 				<div class="text-sm text-gray-500">
-					accords: {c.accords.map((a) => `${a.name} (${a.kind})`).join(', ') || '–'}{c.covenant
-						? ` · ${c.covenant}`
-						: ''}
+					accords: {#each c.accords as a, i (a.name)}{i ? ', ' : ''}<span
+							class="cursor-help underline decoration-dotted underline-offset-2"
+							title={a.title}
+						>
+							{a.name}
+						</span>{` (${a.kind})`}{:else}–{/each}{#if c.covenant}<span
+							class="cursor-help underline decoration-dotted underline-offset-2"
+							title={c.covenantDesc ?? undefined}
+						>
+							{` · ${c.covenant}`}
+						</span>{/if}
 				</div>
 			</Panel>
 		{/each}
 	</div>
 {/if}
 
+{#if Object.keys(data.standings.lines).length}
+	<div class="mt-6">
+		<Panel
+			title="Standing"
+			note="Each contacted patron's standing at the start of each month, as its panel in the game shows it (−1000 to 1000)."
+		>
+			<Chart
+				title="standing per patron"
+				series={data.standings}
+				extent={data.xExtent}
+				colors={data.standingColors}
+				yMin={-1000}
+				yMax={1000}
+			/>
+		</Panel>
+	</div>
+{/if}
+
 {#if data.history.length}
-	{@const rows = data.history.filter((e) => showStanding || e.kind !== 'standing')}
 	<div class="mt-6">
 		<Panel
 			title="History"
-			note="What changed from one save to the next on this timeline, newest first. Rewards are the calling's base, before bonuses (an agenda's +40 %)."
+			note="What changed from one save to the next on this timeline, newest first: contacts, delves, callings and their rewards (the base, before bonuses such as an agenda's +40 %), deeds. The standings are in the chart above."
 		>
-			<label class="mb-2 flex items-center gap-1 text-sm">
-				<input type="checkbox" bind:checked={showStanding} /> also the monthly standings
-			</label>
-			{#if rows.length}
-				<table class="text-sm">
-					<tbody>
-						{#each rows as e, i (i)}<tr>
-								<td class="pr-4 align-top whitespace-nowrap text-gray-500 tabular-nums">
-									{e.date}
-								</td>
-								<td class={e.kind === 'standing' ? 'text-gray-500' : ''}>{e.text}</td>
-							</tr>{/each}
-					</tbody>
-				</table>
-			{:else}<p class="text-sm text-gray-500">Only standings changed so far.</p>{/if}
+			<table class="text-sm">
+				<tbody>
+					{#each data.history as e, i (i)}<tr>
+							<td class="pr-4 align-top whitespace-nowrap text-gray-500 tabular-nums">
+								{e.date}
+							</td>
+							<td>{e.text}</td>
+						</tr>{/each}
+				</tbody>
+			</table>
 		</Panel>
 	</div>
 {/if}

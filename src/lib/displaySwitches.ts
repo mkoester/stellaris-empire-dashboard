@@ -35,6 +35,7 @@ export const SWITCH_GROUPS = [
 	'Government and ethics',
 	'Frontier',
 	'Events',
+	'The Shroud',
 	'Diplomacy and trade',
 	'What-ifs'
 ] as const;
@@ -276,6 +277,21 @@ export const SWITCHES: Switch[] = [
 			'Subjects: each subject’s military, economy and tech power, fleet, size and pops as numbers',
 		note: 'the game compares them only as Inferior, Equivalent or Superior',
 		tags: 'subject vassal overlord power'
+	},
+	{
+		key: 'shroudHints',
+		group: 'The Shroud',
+		kind: 'spoiler',
+		label:
+			'Shroud: hints for a calling — whom a pact would still count with (only a first one with an empire does)',
+		tags: 'patron calling attunement research agreement commercial defensive migration'
+	},
+	{
+		key: 'shroudAll',
+		group: 'The Shroud',
+		kind: 'cheat',
+		label: 'Shroud: every patron, not only those you have contact with',
+		tags: 'patron calling attunement covenant accord'
 	},
 	{
 		key: 'pactAll',

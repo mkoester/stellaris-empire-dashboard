@@ -1022,7 +1022,28 @@ export type Shroud = {
 	lastDelve: string | null;
 	preferred: string | null; // is_preferred_patron
 	patrons: PatronRelation[];
+	// per pact, the regular empires we talk to that a new one would count with for a calling: never
+	// had that pact with us (neither side's `establish_<pact>_with_<id>` flag) and not holding it
+	// now (`pactsOpen()`); a federation's own pacts are left to the page. READER 94
+	pactsOpen?: Record<PactKind, number[]>;
 };
+
+/**
+ * A patron's accord (data DB `patron_accord`): a passive one's modifiers, an active one's effect
+ * text, Zro cost and cooldowns (unknown from a data DB before 2026-12-09).
+ */
+export type PatronAccord = {
+	kind: string; // passive, active
+	name: string;
+	description?: string | null;
+	cost?: Record<string, number>;
+	cooldown?: number | null; // days
+	firstCooldown?: number | null;
+	modifiers?: Modifier[];
+};
+
+/** The pacts whose first signing with an empire counts for a patron's calling. */
+export type PactKind = 'research' | 'commercial' | 'defensive' | 'migration';
 
 /**
  * Our pops' ethics: `country.<id>.ethics_distribution | pops_ethics_attraction | pops_ethics_change
@@ -1579,11 +1600,27 @@ export type GameData = {
 				category: string | null;
 				color: string | null;
 				covenant: string | null;
-				accords: { kind: string; name: string }[];
+				covenantDesc?: string | null;
+				accords: PatronAccord[];
 			}
 		>;
-		callings: Record<string, { name: string; tiers: Record<number, number | null> }>;
-		deeds: Record<string, { name: string; attunement: number }>;
+		callings: Record<
+			string,
+			{
+				name: string;
+				tiers: Record<number, number | null>;
+				requirements?: Record<number, string | null>; // what a tier asks: "Build Armies: (10)"
+			}
+		>;
+		deeds: Record<
+			string,
+			{
+				name: string;
+				description?: string | null; // a note: "Multiplied by the ship size."
+				requirement?: string | null; // what counts: "Claim a System." (extractor 2026-12-09)
+				attunement: number;
+			}
+		>;
 	};
 	habitatEffects: Record<string, Record<string, number>>; // deposit → what a habitat gets from it
 	// what habitability is made of (#lib/habitability.ts): the species traits' `pc_<class>_habitability`,

@@ -94,6 +94,8 @@ export type Display = {
 	pactAll: boolean; // pacts tab: partners' techs and trade whatever our intel, tech hints (cheat)
 	contractSpoilers: boolean; // contracts: offers from issuers we do not talk to (nomad), others' near our border (settled) (spoiler)
 	contractsAll: boolean; // contracts: every contract in the galaxy (cheat)
+	shroudHints: boolean; // Shroud: whom a pact calling counts with, and that only a first pact counts (spoiler)
+	shroudAll: boolean; // Shroud: every patron, not only those contacted (cheat)
 	whatIfs: boolean; // ≈ what an edict, policy, designation or planet decision would do now (spoiler)
 };
 export const DEFAULT_DISPLAY: Display = {
@@ -143,7 +145,9 @@ export const DEFAULT_DISPLAY: Display = {
 	subjectNumbers: false,
 	pactAll: false,
 	contractSpoilers: false,
-	contractsAll: false
+	contractsAll: false,
+	shroudHints: false,
+	shroudAll: false
 };
 
 export type ProfileSettings = {
@@ -254,7 +258,9 @@ export function parseDisplay(v: unknown): Display {
 		subjectNumbers: o.subjectNumbers === true,
 		pactAll: o.pactAll === true,
 		contractSpoilers: o.contractSpoilers === true,
-		contractsAll: o.contractsAll === true
+		contractsAll: o.contractsAll === true,
+		shroudHints: o.shroudHints === true,
+		shroudAll: o.shroudAll === true
 	};
 }
 

@@ -68,6 +68,8 @@ describe('profiles', () => {
 				pactAll: false,
 				contractSpoilers: false,
 				contractsAll: false,
+				shroudHints: false,
+				shroudAll: false,
 				whatIfs: false
 			}
 		});
@@ -139,6 +141,8 @@ describe('profiles', () => {
 				pactAll: false,
 				contractSpoilers: false,
 				contractsAll: false,
+				shroudHints: false,
+				shroudAll: false,
 				whatIfs: false
 			}
 		});
