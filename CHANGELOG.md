@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.1.36] - 2026-12-09
 
 ### Added
 
@@ -71,6 +71,9 @@ All notable changes to this project are documented here. The format follows
   nothing in between rules that out. This holds for releases from this one on.
 
 ### Fixed
+
+- The game data comes from extractor 0.1.30, run on 4.5.4: the factions gain 4.5's secret societies
+  (The Curtain, The Grand Dance, The Masquerade), and 247 faction demands that were missing.
 
 - Wanderlust: the arkship's visits were never found in a save (the game writes the flag with the
   empire's id glued on), and once a category was complete its systems' visits showed as not yet
