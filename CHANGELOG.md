@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Shroud, laid out as the game's circle: the four major patrons first, two a row, clockwise from
+  the north, then the minor ones; the compass and the standing chart beside the history. The
+  compass can draw our path through the Shroud, save by save (a checkbox, off by default). With
+  the hints switched on, a pact calling's task names on hover whom a first pact would count with.
+  The tab moved from Society Management (F3) to Contacts (F10) in the menu, where the game has it.
 - Shroud: a history of what changed from one save to the next — delves, new contacts, callings
   started, tiers done and completed (with the base reward), deeds rotated, the preferred patron —
   and a chart of each patron's standing over time. Each calling and deed says what the game
@@ -90,6 +95,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Modifier values show as a percentage exactly where the game does (its `percentage` flag for
+  the modifiers scripts define; the key pattern only for the engine's own): 29 were shown wrong,
+  and Trust Growth now reads +50 %, not +0.5. Needs the extractor of 2026-12-09.
 - Frontier: a list ticked open with "also no longer in the save" no longer runs into the panels
   to its right; it scrolls sideways within its column.
 - Wanderlust: once a category was complete, its systems' arkship visits showed as not yet made

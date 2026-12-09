@@ -1,6 +1,7 @@
 import { NO_FEDERATION_DATA, type FederationData, type PerkScope } from '#lib/federationData.ts';
 import { pretty } from '#lib/format.ts';
 import { parseTrigger } from '#lib/triggers.ts';
+import { percentFlags } from './modifierPercent.ts';
 
 type Rows = <T>(sql: string) => T[];
 
@@ -56,6 +57,7 @@ export function federationData(rows: Rows): FederationData {
 		'SELECT key, name, effect FROM federation_perk ORDER BY sort_order'
 	))
 		out.perks[r.key] = { name: r.name ?? r.key, effect: r.effect, modifiers: [] };
+	const pct = percentFlags(rows);
 	if (hasTable(rows, 'federation_perk_modifier'))
 		for (const r of rows<{
 			perk_key: string;
@@ -76,6 +78,7 @@ export function federationData(rows: Rows): FederationData {
 				value: r.modifier_value,
 				label: r.label,
 				positiveIsGood: (r.positive_is_good ?? 1) === 1,
+				percent: pct.get(r.modifier_key) ?? null,
 				scope: r.scope,
 				...(when && { when })
 			});
