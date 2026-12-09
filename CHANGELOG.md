@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Shroud: a history of what changed from one save to the next — delves, new contacts, callings
+  started, tiers done and completed (with the base reward), deeds rotated, the preferred patron,
+  and on request the monthly standings. The tab also says where the game shows the Shroud
+  (Contacts, F10), and a calling for a research agreement, commercial pact, defensive pact or
+  migration treaty notes that only a pact with an empire you never had it with counts.
 - Map, Wanderlust: a target the arkship has not counted yet, in a category that already has its
   count, is drawn in a dimmer green and says "not needed": a visit past the count gains nothing.
   The layer's count says how many.

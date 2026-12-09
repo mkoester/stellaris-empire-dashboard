@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { getGameData } from '#lib/server/app.ts';
 import { branch } from '#lib/server/branch.ts';
-import { patronCards } from '#lib/shroud.ts';
+import { patronCards, shroudHistory } from '#lib/shroud.ts';
 
 // The Shroud as the game's screen shows it: our attunement, the patrons we have contact with.
 export function load({ url }) {
@@ -15,6 +15,7 @@ export function load({ url }) {
 		seenAt: s?.date ?? null,
 		shroud,
 		cards: shroud ? patronCards(shroud, getGameData().shroud) : [],
+		history: shroudHistory(snaps, getGameData().shroud),
 		// the compass marks only patrons we know, at their place
 		known: shroud
 			? shroud.patrons

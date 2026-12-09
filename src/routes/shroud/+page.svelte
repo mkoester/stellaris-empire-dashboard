@@ -11,6 +11,7 @@
 	// of Strands at (0, −1) sits at the bottom)
 	const R = 110;
 	const at = (p: { x: number; y: number }) => ({ cx: R + 10 + p.x * R, cy: R + 10 - p.y * R });
+	let showStanding = $state(false);
 	const fmt = (v: number) => (Math.abs(v) < 1 ? v.toFixed(1) : String(Math.round(v)));
 </script>
 
@@ -44,6 +45,7 @@
 	<h1 class="flex-1 text-2xl font-bold">The Shroud</h1>
 	<span class="shrink-0 text-2xl font-bold tabular-nums">{data.latest.date}</span>
 </header>
+<p class="-mt-3 mb-4 text-sm text-gray-500">In game: Contacts (F10), the Shroud.</p>
 
 {#if !data.shroud}
 	<p class="text-sm text-gray-500">
@@ -88,6 +90,12 @@
 							? ' · completed'
 							: ''}
 					</div>
+					{#if c.calling.firstPactOnly && !c.calling.completed}<p
+							class="mb-2 max-w-md text-xs text-amber-600"
+						>
+							Counts only a pact with an empire you never had this pact with: a renewed one counts
+							nothing.
+						</p>{/if}
 				{/if}
 				<div class="mb-2 flex gap-8">
 					<div>
@@ -106,5 +114,31 @@
 				</div>
 			</Panel>
 		{/each}
+	</div>
+{/if}
+
+{#if data.history.length}
+	{@const rows = data.history.filter((e) => showStanding || e.kind !== 'standing')}
+	<div class="mt-6">
+		<Panel
+			title="History"
+			note="What changed from one save to the next on this timeline, newest first. Rewards are the calling's base, before bonuses (an agenda's +40 %)."
+		>
+			<label class="mb-2 flex items-center gap-1 text-sm">
+				<input type="checkbox" bind:checked={showStanding} /> also the monthly standings
+			</label>
+			{#if rows.length}
+				<table class="text-sm">
+					<tbody>
+						{#each rows as e, i (i)}<tr>
+								<td class="pr-4 align-top whitespace-nowrap text-gray-500 tabular-nums">
+									{e.date}
+								</td>
+								<td class={e.kind === 'standing' ? 'text-gray-500' : ''}>{e.text}</td>
+							</tr>{/each}
+					</tbody>
+				</table>
+			{:else}<p class="text-sm text-gray-500">Only standings changed so far.</p>{/if}
+		</Panel>
 	</div>
 {/if}
