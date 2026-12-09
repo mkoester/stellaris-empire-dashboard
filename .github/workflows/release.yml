@@ -179,6 +179,17 @@ jobs:
           zip=$(ls artifact/dist/*-noarch.zip)
           version=$(basename "$zip" | sed -E 's/^stellaris-empire-dashboard-(.+)-noarch\.zip$/\1/')
           echo "bundle=stellaris-empire-dashboard-$version-linux-x86_64.flatpak" >> "$GITHUB_OUTPUT"
+      # The image's preinstalled runtimes sit in a lower overlayfs layer, where renaming a folder
+      # fails with EXDEV: once Flathub has a newer SDK than the image, every update fails with
+      # "Invalid cross-device link" and flatpak-builder segfaults (rc.5, 2026-12-09; upstream
+      # flatpak/flatpak-github-actions#267). Copied, they live in the container's own layer.
+      - name: Flatpak installations into the container's layer
+        shell: bash
+        run: |
+          for d in /var/lib/flatpak "$HOME/.local/share/flatpak"; do
+            [ -d "$d" ] || continue
+            cp -a "$d" "$d.copy" && rm -rf "$d" && mv "$d.copy" "$d"
+          done
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
           manifest-path: artifact/dist/flatpak/io.github.mkoester.StellarisEmpireDashboard.json
