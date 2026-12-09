@@ -53,7 +53,19 @@ export const PACT_OF_CALLING: Record<string, PactKind> = {
 };
 
 /** Whom a pact calling would count with, by name; null names: the save was read before READER 94. */
-export type PactOptions = { names: string[] | null; federation: number };
+/**
+ * Whom a pact calling would count with: `candidates` null when the save was read before READER 94;
+ * each with what stands in the way now (`why` empty: could be signed now, ≈). `federation`: members
+ * holding the pact through it; `never`: empires the game never lets sign it with us.
+ */
+export type PactOptions = {
+	candidates: { name: string; why: string[] }[] | null;
+	federation: number;
+	never: number;
+};
+
+/** The pacts tab's judgement of one empire (`pactCheck()`); null: not one it knows. */
+export type PactJudge = (id: number) => { never: boolean; held: boolean; why: string[] } | null;
 
 /**
  * The empires a new pact would count with: the save's `pactsOpen` less our federation's members
@@ -65,7 +77,8 @@ export type PactOptions = { names: string[] | null; federation: number };
 export function pactOptions(
 	kind: PactKind,
 	s: Shroud,
-	snap: Pick<Snapshot, 'relations' | 'federation'>
+	snap: Pick<Snapshot, 'relations' | 'federation'>,
+	judge: PactJudge = () => null
 ): PactOptions {
 	const open = s.pactsOpen?.[kind];
 	const f = snap.federation;
@@ -77,15 +90,19 @@ export function pactOptions(
 			(kind === 'migration' && f.settings?.freeMigration))
 			? new Set(f.members)
 			: new Set<number>();
-	if (!open) return { names: null, federation: 0 };
+	if (!open) return { candidates: null, federation: 0, never: 0 };
 	const name = (id: number) =>
 		(snap.relations ?? []).find((r) => r.countryId === id)?.name ?? 'unknown empire';
+	const outside = open.filter((id) => !viaFederation.has(id));
+	const judged = outside.map((id) => ({ id, j: judge(id) }));
 	return {
-		names: open
-			.filter((id) => !viaFederation.has(id))
-			.map(name)
-			.sort(),
-		federation: open.filter((id) => viaFederation.has(id)).length
+		candidates: judged
+			.filter(({ j }) => !j?.never && !j?.held)
+			.map(({ id, j }) => ({ name: name(id), why: j?.why ?? [] }))
+			// the ones open now first, then by name
+			.sort((a, b) => a.why.length - b.why.length || a.name.localeCompare(b.name)),
+		federation: open.length - outside.length,
+		never: judged.filter(({ j }) => j?.never).length
 	};
 }
 
@@ -175,7 +192,8 @@ export function patronCards(
 	s: Shroud,
 	data: GameData['shroud'],
 	snap: Pick<Snapshot, 'relations' | 'federation'> = { relations: [], federation: null },
-	shown: ShroudShown = { hints: false, all: false }
+	shown: ShroudShown = { hints: false, all: false },
+	judgeOf: (kind: PactKind) => PactJudge = () => () => null
 ): PatronCard[] {
 	return s.patrons
 		.filter((p) => shown.all || p.contact === 'completed')
@@ -202,7 +220,12 @@ export function patronCards(
 							pactCalling: p.calling.key in PACT_OF_CALLING,
 							options:
 								shown.hints && p.calling.key in PACT_OF_CALLING
-									? pactOptions(PACT_OF_CALLING[p.calling.key], s, snap)
+									? pactOptions(
+											PACT_OF_CALLING[p.calling.key],
+											s,
+											snap,
+											judgeOf(PACT_OF_CALLING[p.calling.key])
+										)
 									: null
 						}
 					: null,
