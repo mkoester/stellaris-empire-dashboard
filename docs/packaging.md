@@ -156,7 +156,10 @@ them, with the icon (`src/lib/assets/favicon.svg`), beside the `noarch` zip; the
 workflow's `flatpak` job builds `…-linux-x86_64.flatpak` in Flathub's builder image
 (`ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08`,
 `flatpak/flatpak-github-actions/flatpak-builder@v6`). Players install it with
-`flatpak install --user <file>`; the bundle names Flathub for the runtime.
+`flatpak install --user <file>`; the bundle names Flathub for the runtime. Before the build the
+job copies the image's flatpak installations into the container's own layer: once Flathub's SDK
+is newer than the image's, updating it in place fails with "Invalid cross-device link" and
+flatpak-builder segfaults (rc.5 failed so, 2026-12-09).
 
 - Runtime `org.freedesktop.Platform` 26.08 (Python 3.14, and `xdg-open` through the portal), Node
   from the SDK extension `node26`, copied into `/app/node` by its `install.sh`.
