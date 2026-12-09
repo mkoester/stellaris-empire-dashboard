@@ -113,8 +113,10 @@ export function empireSources(
  * throwaway Theian Preservers 2200.07: +51 % = 26 + 25, progress ×1.510). Once per tech, however
  * many partners have it (seen in game: two partners, still ×1.51). From `AiIntel.techsWeLack`: the game shows the bonus.
  *
- * A Research Cooperative counts its members as research partners (`settings.researchAgreement`,
- * no `research_agreement=yes` in either relation) and adds Federation Research Sharing on a tech a
+ * Federation members count as research partners only while the federation's `research_agreement`
+ * setting is on (`settings.researchAgreement`; no `research_agreement=yes` in either relation): a
+ * Research Cooperative's level-1 perk sets it, other types only through the law
+ * `research_pact_yes`. Only the Research Cooperative adds Federation Research Sharing on a tech a
  * member has: its perks' `federation_research_sharing_mult`, 25 % at level 1 plus 5 % for each
  * `research_share_*` level. Since 4.6.2 each tech takes the highest bonus on offer (patch notes:
  * "Research Agreements now apply the highest research speed bonus available for each

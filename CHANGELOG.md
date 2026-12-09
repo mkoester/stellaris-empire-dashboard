@@ -102,9 +102,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
-- Tech: a Research Cooperative's members count as research partners, and a tech another member
-  has shows the federation's research sharing (25 % plus 5 % per level perk) instead of the
-  agreement's 25 %: since 4.6.2 the game applies the highest bonus on offer for each tech. Before,
+- Tech: federation members count as research partners where the federation holds research
+  agreements for them (a Research Cooperative, or another type under its research pact law). In
+  a Research Cooperative, a tech another member has shows the federation's research sharing
+  (25 % plus 5 % per level perk) instead of the agreement's 25 %: since 4.6.2 the game applies
+  the highest bonus on offer for each tech. Before,
   only a signed research agreement showed, so a federation member's techs had no bonus at all.
 - Pacts: the advice no longer offers a research agreement with a subject — the game wants the
   recipient independent ("Recipient must be independent"), as for a commercial pact.

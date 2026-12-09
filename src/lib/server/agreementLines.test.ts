@@ -95,4 +95,25 @@ describe('agreementLines', () => {
 			lines.find((l) => l.scope.kind === 'tech' && l.scope.tech === 'tech_engineering_1')
 		).toEqual(expect.objectContaining({ name: 'Research agreement (Bloomwrought)', value: 0.25 }));
 	});
+
+	it('another federation type: members are partners only under its research pact law', () => {
+		const fed = (researchAgreement: boolean) =>
+			({
+				...coop,
+				federation: {
+					id: 4,
+					members: [1, 7],
+					perks: [],
+					settings: { researchAgreement, commercialPact: false, freeMigration: false }
+				}
+			}) as unknown as Snapshot;
+		const engineering = (x: Snapshot) =>
+			agreementLines(x, data).filter(
+				(l) => l.scope.kind === 'tech' && l.scope.tech === 'tech_engineering_1'
+			);
+		expect(engineering(fed(false))).toEqual([]);
+		expect(engineering(fed(true))).toEqual([
+			expect.objectContaining({ name: 'Research agreement (Bloomwrought)', value: 0.25 })
+		]);
+	});
 });
