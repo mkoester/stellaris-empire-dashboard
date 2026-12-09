@@ -75,6 +75,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Wanderlust: once a category was complete, its systems' arkship visits showed as not yet made
+  on the map, and a planner goal to visit one stayed open — completing a category clears the
+  game's own marks of them. The map now keeps each visit from the campaign's earlier saves, at
+  its date, and a planner visit to a category that has its count is done ("not needed").
 - Special projects you finished could stay open on the frontier tab and the map for the rest of
   the game: the save keeps some of them listed, marked completed (the Ancient Cybrex Base, Pure,
   Dry Landscaping). They now count as done. Saves still on disk are read again.
