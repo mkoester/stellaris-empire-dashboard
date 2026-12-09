@@ -97,6 +97,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Pacts: the advice no longer offers a research agreement with a subject — the game wants the
+  recipient independent ("Recipient must be independent"), as for a commercial pact.
 - Modifier values show as a percentage exactly where the game does (its `percentage` flag for
   the modifiers scripts define; the key pattern only for the engine's own): 29 were shown wrong,
   and Trust Growth now reads +50 %, not +0.5. Needs the extractor of 2026-12-09.
