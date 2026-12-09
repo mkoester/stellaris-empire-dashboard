@@ -15,7 +15,7 @@ import type {
 } from './types.ts';
 import { entryTitles, type SystemEntry } from './systemEvents.ts';
 import { contractLine, type ContractRow } from './contracts.ts';
-import { counted, countsFor, wanderlustName } from './wanderlust.ts';
+import { counted, countsFor, filled, wanderlustName } from './wanderlust.ts';
 
 // What the map tab draws on top of the galaxy — what the empire has discovered — each layer a
 // filter the viewer can switch off. The profile stores the hidden ones, so a layer added later
@@ -440,20 +440,14 @@ export function mapMarkers(p: {
 			});
 	}
 	// a Wanderlust target where we have been (we saw what it holds), or any with the spoiler
-	// A visit counts for one category only (`countsFor`), and one past its count gains nothing:
-	// the modifier's ratio stops at 1 (`<key>_system_ratio`, max = 1)
+	// a visit counts for one category only (`countsFor`), and one past its count gains nothing
 	const w = p.wanderlust;
-	const full = new Set(
-		w?.progress.categories
-			.filter((c) => c.done || (c.count > 0 && c.seen >= c.count))
-			.map((c) => c.key)
-	);
 	if (w)
 		for (const s of p.galaxy)
 			if (s.wanderlust?.length && (w.all || s.visited || s.owned)) {
 				const when = counted(w.progress, s.id);
 				const key = countsFor(s.wanderlust);
-				const needless = !when && key !== null && full.has(key);
+				const needless = !when && key !== null && filled(w.progress, key);
 				out.push({
 					layer: 'wanderlust',
 					systemId: s.id,
