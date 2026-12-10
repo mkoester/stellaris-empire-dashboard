@@ -207,7 +207,13 @@ export const PAGES: readonly PageDef[] = [
 			'First contact map'
 		]
 	},
+	{ name: 'relics', path: '/relics', panels: ['Relics held'] },
 	{ name: 'archive', path: '/archive', panels: ['What the archive gives', 'Storage'] },
+	{
+		name: 'astral',
+		path: '/astral',
+		panels: ['Astral actions', 'Astral rifts we explore', 'Astral rift types']
+	},
 	{ name: 'shroud', path: '/shroud', panels: ['Attunement', 'Standing', 'History'] },
 	{ name: 'focus', path: '/focus', panels: ['Rewards'] },
 	{

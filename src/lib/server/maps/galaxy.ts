@@ -7,6 +7,9 @@ import {
 	contractMarkers,
 	tracked
 } from '#lib/mapLayers.ts';
+import { riftMarkers } from '#lib/astral.ts';
+import type { GameData, Snapshot } from '#lib/types.ts';
+import { nomadic } from '#lib/planner/kinds.ts';
 import { diplomacyView } from '#lib/diplomacy.ts';
 import { modName } from '#lib/modContent.ts';
 import { modeData } from '#lib/mapModes.ts';
@@ -107,10 +110,33 @@ export const wanderlustOf = (c: GalaxyContext) => ({
 	wanderlustOutlook: c.wanderlust && outlook(c.wanderlust, c.g)
 });
 
+/** Astral rifts (#lib/astral.ts `riftMarkers`), with who may enter them as the newest save tells. */
+function rifts(saves: Snapshot[], data: Pick<GameData, 'astralRifts'>) {
+	const s = saves.at(-1);
+	if (!s) return [];
+	const relations = s.relations ?? [];
+	const talking = new Map(
+		relations.filter((x) => x.communications).map((x) => [x.countryId, x.name])
+	);
+	return riftMarkers(
+		saves,
+		{
+			id: s.countryId ?? -1,
+			nomadic: nomadic(s),
+			origin: s.origin,
+			researchPartners: new Set(
+				relations.filter((x) => x.agreements.includes('research_agreement')).map((x) => x.countryId)
+			)
+		},
+		data.astralRifts,
+		(id) => talking.get(id ?? -1) ?? 'unknown empire'
+	);
+}
+
 /**
  * What the empire found, as markers by layer (#lib/mapLayers.ts): first contacts, stations seen,
  * anomalies, dig sites, special projects, wormholes, gateways, megastructures and their ruins,
- * Wanderlust targets, entry popups, contracts and the planner's goals.
+ * Wanderlust targets, entry popups, contracts, astral rifts and the planner's goals.
  */
 export function foundMarkers(c: GalaxyContext) {
 	const { b, snaps, data, g, contactSites, wanderlust, shown, allTargets } = c;
@@ -184,6 +210,7 @@ export function foundMarkers(c: GalaxyContext) {
 		tips: outcomeTips(data, shown, outcomeNow(saves.at(-1), data))
 	})
 		.concat(contractMarkers(contractsAt(snaps, shown).rows))
+		.concat(rifts(saves, data))
 		.concat(
 			// the planner's goals at this node, one marker per system
 			Object.entries(plannedSystems(snaps, b.tip)).map(([id, goals]) => ({

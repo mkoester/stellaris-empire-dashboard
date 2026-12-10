@@ -118,6 +118,7 @@ const raw: RawSave = {
 	popFactions: {},
 	patronRelations: {},
 	exhibits: {},
+	astralRifts: {},
 	ideologies: {},
 	playerEvents: [],
 	lastEventId: null,

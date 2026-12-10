@@ -557,6 +557,10 @@ export type Snapshot = {
 	precursorIntel: PrecursorIntel | null; // everything on precursors, galaxy-wide (a cheat); READER 72
 	// every empire's Grand Archive specimens, galaxy-wide (pageLatest keeps ours); READER 73
 	archives: ArchiveHolding[] | null;
+	// our astral rifts and astral actions (server/save/astral.ts); null: read before READER 95
+	astral: AstralReading | null;
+	// the relics we hold (server/save/relics.ts); READER 95
+	relics: RelicsHeld | null;
 	// every ideology and every empire's stand, galaxy-wide (pageLatest keeps ours and the known); READER 79
 	ideologies: IdeologyReading | null;
 	// every empire's ambition (crisis path), galaxy-wide (pageLatest keeps ours); READER 79
@@ -957,6 +961,93 @@ export type Exhibit = {
 	active: boolean; // activated = yes: its bonuses apply
 	added: string | null; // date_added
 	exhibited: string | null; // exhibition_date
+};
+
+/** One roll of an astral rift's exploration (`astral_rifts.rifts.<id>.log`). */
+export type AstralRiftRoll = {
+	date: string;
+	clues: number; // clues after the roll
+	roll: number;
+	bonus: number;
+	difficulty: number;
+};
+
+/** An astral rift we explore or explored, or one waiting for an explorer that we know of
+ * (top-level `astral_rifts.rifts`). */
+export type AstralRift = {
+	id: number;
+	type: string; // the data DB's astral_rift key, e.g. "tropical_habitat"
+	status: string; // "in_progress", "waiting_for_explorer", "finished"
+	owner: number | null; // the empire whose space holds it; null: nobody's
+	systemId: number | null; // coordinate.origin
+	difficulty: number | null;
+	clues: number | null;
+	daysLeft: number | null; // until the next roll
+	fleet: number | null; // explorer_fleet
+	leader: number | null;
+	event: string | null; // the event window open on it, e.g. "astral_rift.3120"
+	log: AstralRiftRoll[];
+};
+
+/** An astral action's state (`country.astral_actions_usage_states_array.<key>`). */
+export type AstralActionUse = {
+	key: string;
+	unlocked: boolean | null;
+	usages: number | null; // uses left; -1: unlimited
+	nextUsable: string | null; // the engine's cooldown end
+};
+
+/** Our astral rifts and actions (server/save/astral.ts). */
+export type AstralReading = {
+	completed: number; // country.astral_rifts: completed astral rifts, what unlocks actions
+	actions: AstralActionUse[];
+	rifts: AstralRift[];
+	explored: string[]; // astral_rifts.astral_rifts_explored.<us>: rift types explored
+};
+
+/** The relics we hold (`country.relics`). */
+export type RelicsHeld = {
+	held: string[];
+	lastActivated: string | null;
+	lastReceived: string | null;
+};
+
+/** An astral action from the data DB (`astral_action`, extractor 0.2.3). */
+export type AstralActionDef = {
+	key: string;
+	name: string;
+	description: string | null;
+	unlockThreshold: number; // completed astral rifts it needs
+	cooldownDays: number | null;
+	usages: number | null;
+	upgrade: string | null;
+	costs: AstralCost[];
+	potential: Trigger | null;
+	allow: Trigger | null;
+};
+
+/** One `cost` block of an astral action; every one whose `when` holds is paid. */
+export type AstralCost = {
+	resources: Record<string, number>;
+	// resources × min(max, base + increase × the country variable)
+	scaled: {
+		value: string;
+		base: number;
+		increase: number;
+		variable: string | null;
+		max: number | null;
+		base_days?: number; // lateral_artifacting_cost: also × triumph days left / base_days, rounded up
+	} | null;
+	when: { variable: string; op: string; value: number } | Trigger | null;
+};
+
+/** An astral rift type from the data DB (`astral_rift`). */
+export type AstralRiftDef = {
+	key: string;
+	name: string;
+	randomized: boolean;
+	settledOnly: boolean;
+	relic: string | null;
 };
 
 /** An empire's Grand Archive collection (server/save/archive.ts). */
@@ -1659,6 +1750,9 @@ export type GameData = {
 	diploNames: Record<string, string>;
 	specialists: Specialists; // subject specialisations (extractor 0.1.16; empty before)
 	specimens: Record<string, Specimen>; // Grand Archive specimens by key (empty from an older data DB)
+	// astral actions in the game window's order, astral rift types by key (extractor 0.2.3; empty before)
+	astralActions: AstralActionDef[];
+	astralRifts: Record<string, AstralRiftDef>;
 	// ideologies (4.6, extractor 0.1.26): types by key, tenets by key; empty from an older data DB
 	ideologyTypes: Record<string, IdeologyType>;
 	tenets: Record<string, Tenet>;

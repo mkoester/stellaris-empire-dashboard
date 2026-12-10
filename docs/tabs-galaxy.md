@@ -329,7 +329,8 @@ holds a pact.
   stays listed when it opens sites. The sites are the frontier tab's (visited systems, shown to us,
   owners from the campaign's galaxy, `digContextOf()`); each row has the anchor
   `#offer-research-<id>`, which the frontier tab's "→ offer one" links to. Astral Rifts follow the
-  same rule (`can_explore_rifts_outside_borders`) but the save reader does not read them yet.
+  same rule (`can_explore_rifts_outside_borders`): the astral tab says per rift whether we may enter
+  it (`docs/tabs-empire.md`, "Astral tab").
 
 The route sends a partner's data only as far as the switches allow. `levelOf()` covers the economy
 and technology categories too (`INTEL_LEVELS`, 00_intel_levels.txt: both move together).

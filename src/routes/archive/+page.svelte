@@ -10,6 +10,7 @@
 		modifierTint
 	} from '#lib/modifiers.ts';
 	import Panel from '#lib/panels/Panel.svelte';
+	import RelicsNav from '#lib/RelicsNav.svelte';
 	import ResourceChips from '#lib/ResourceChips.svelte';
 	import SpecimenFilter from '#lib/SpecimenFilter.svelte';
 	import SpecimenGives from '#lib/SpecimenGives.svelte';
@@ -87,6 +88,7 @@
 	</div>
 	<span class="shrink-0 text-2xl font-bold tabular-nums">{data.latest.date}</span>
 </header>
+<RelicsNav />
 
 {#if data.noData}
 	<p class="text-sm text-gray-500">

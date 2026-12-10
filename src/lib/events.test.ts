@@ -75,6 +75,8 @@ const data: GameData = {
 	diploNames: {},
 	specialists: { types: {}, perks: {} },
 	specimens: {},
+	astralActions: [],
+	astralRifts: {},
 	ideologyTypes: {},
 	tenets: {},
 	ambitionPaths: {},

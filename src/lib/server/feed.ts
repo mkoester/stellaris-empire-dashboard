@@ -383,6 +383,8 @@ export function toLogSnapshot(m: Month, campaign: string): Snapshot {
 		eventPicks: null,
 		precursorIntel: null,
 		archives: null,
+		astral: null,
+		relics: null,
 		ideologies: null,
 		ambitions: null,
 		stationsSeen: null,

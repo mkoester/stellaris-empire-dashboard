@@ -178,6 +178,14 @@ export const SWITCHES: Switch[] = [
 		label: 'Show what a dig site’s chapters give'
 	},
 	{
+		key: 'astralRiftTypes',
+		group: 'Frontier',
+		kind: 'spoiler',
+		label:
+			'Astral tab: every astral rift type, also those never entered, and the relic it can give',
+		tags: 'astral rift rifts relic'
+	},
+	{
 		key: 'eventSpoilers',
 		group: 'Events',
 		kind: 'spoiler',

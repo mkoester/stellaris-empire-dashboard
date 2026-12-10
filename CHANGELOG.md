@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Astral tab: the game's Astral Actions window — each action's cost now (scaled by its uses, Lateral
+  Artifacting by the relic triumph cooldown left), the completed astral rifts it needs, and whether
+  it is ready, cooling down (until when) or not affordable; the astral rifts we explore and those
+  waiting that we know of, with clues, rolls and whether we may enter them (a nomad: unclaimed space
+  or a research partner's); the rift types entered (every type behind a spoiler switch).
+- Relics tab: the relics held, with their passives and triumph on hover, and whether a triumph can
+  be activated now.
+- Relics, Collection (archive) and Astral Actions link to each other, as the game's Relics window.
+- Maps: astral rifts in the found list and on the map (layer "astral rifts").
+
 ## [0.2.5] - 2026-12-09
 
 ### Added

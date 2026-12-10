@@ -1,0 +1,425 @@
+# Copied from roamingcybergang autosave_2289.06.01 (4.6.2) gamestate: astral_rifts (lines 1059486-1063636; rifts 0 and 3 only: 0 ours, explorer=0; 3 waiting in country 40's space, known to us; astral_rift_event_pool left out), country 0's relics (1167176-1167183) and astral actions.
+astral_rifts=
+{
+	rifts=
+	{
+		0=
+		{
+			name=
+			{
+				key="Astral Rift"
+			}
+			coordinate=
+			{
+				x=-247.16505
+				y=-116.61909
+				origin=872
+				randomized=no
+			}
+			owner=16777233
+			explorer_fleet=2800
+			leader=16777548
+			explorer=0
+			clues=3
+			last_roll=4
+			log=
+			{
+				
+				{
+					clues=1
+					total=0
+					roll=1
+					bonus=11
+					difficulty=5
+					date=					"2289.01.05"
+				}
+
+				{
+					clues=2
+					total=1
+					roll=4
+					bonus=11
+					difficulty=5
+					date=					"2289.04.05"
+				}
+			}
+			days_left=34
+			difficulty=5
+			event=
+			{
+				event_id="astral_rift.3120"
+				scope=
+				{
+					type=astral_rift
+					id=0
+					opener_id=4294967295
+					random={ 0 3437927725 }
+					random_allowed=yes
+					from=
+					{
+						type=fleet
+						id=2800
+						opener_id=4294967295
+						random={ 0 3751306971 }
+						random_allowed=yes
+					}
+				}
+				effect="Exotic Gases Gained: exotic_gases Y431.0!
+Astral Threads Found:
+Resources: Yastral_threads|1 40.00!"
+				picture="GFX_evt_astral_rift_tropical_habitat_2"
+				index=3
+				player_event=3778
+			}
+			event_choice="astral_rift.3125"
+			on_roll_failed=""
+			fail_probability=0
+			cumulated_fail_probability=0
+			status=in_progress
+			type="tropical_habitat"
+			events=
+			{
+				
+				{
+					event_id="astral_rift.3100"
+					scope=
+					{
+						type=astral_rift
+						id=0
+						opener_id=4294967295
+						random={ 0 1706130562 }
+						random_allowed=yes
+						from=
+						{
+							type=fleet
+							id=2800
+							opener_id=4294967295
+							random={ 0 3950697316 }
+							random_allowed=yes
+						}
+					}
+					effect="Astral Threads Found:
+Resources: Yastral_threads|1 50.00!"
+					picture="GFX_evt_astral_rift_tropical_habitat"
+					index=0
+					player_event=3760
+				}
+ 
+				{
+					event_id="astral_rift.3105"
+					scope=
+					{
+						type=astral_rift
+						id=0
+						opener_id=4294967295
+						random={ 0 4277117786 }
+						random_allowed=yes
+						from=
+						{
+							type=fleet
+							id=2800
+							opener_id=4294967295
+							random={ 0 722503002 }
+							random_allowed=yes
+						}
+					}
+					effect="Astral Threads Found:
+Resources: Yastral_threads|1 40.00!"
+					picture="GFX_evt_astral_rift_tropical_habitat"
+					index=1
+					player_event=3765
+				}
+ 
+				{
+					event_id="astral_rift.3115"
+					scope=
+					{
+						type=astral_rift
+						id=0
+						opener_id=4294967295
+						random={ 0 3226304416 }
+						random_allowed=yes
+						from=
+						{
+							type=fleet
+							id=2800
+							opener_id=4294967295
+							random={ 0 392691777 }
+							random_allowed=yes
+						}
+					}
+					effect="Exotic Gases Gained: exotic_gases Y817.0!
+Astral Threads Found:
+Resources: Yastral_threads|1 40.00!"
+					picture="GFX_evt_astral_rift_tropical_habitat"
+					index=2
+					player_event=3773
+				}
+ 
+				{
+					event_id="astral_rift.3120"
+					scope=
+					{
+						type=astral_rift
+						id=0
+						opener_id=4294967295
+						random={ 0 3437927725 }
+						random_allowed=yes
+						from=
+						{
+							type=fleet
+							id=2800
+							opener_id=4294967295
+							random={ 0 3751306971 }
+							random_allowed=yes
+						}
+					}
+					effect="Exotic Gases Gained: exotic_gases Y431.0!
+Astral Threads Found:
+Resources: Yastral_threads|1 40.00!"
+					picture="GFX_evt_astral_rift_tropical_habitat_2"
+					index=3
+					player_event=3778
+				}
+ 
+			}
+			flags=
+			{
+				split_opened_rift=63113304
+				description_xenophile=63567504
+				description_materialist=63567504
+				description_has_exotic_gases=63567504
+				description_psionic=63567504
+				description_organic=63567504
+			}
+			completed=
+			{
+				
+				{
+					date=					"2288.03.06"
+					event_id="astral_rift.3100"
+				}
+
+				{
+					date=					"2288.06.15"
+					event_id="astral_rift.3105"
+				}
+
+				{
+					date=					"2288.10.01"
+					event_id="astral_rift.3115"
+				}
+			}
+			pick_or_validate_type=no
+			interactable_by=
+			{
+				0 1 16777219 436207620 5 369098760 16777226 16777229 16777230 16777231 16777233 16777235 16777238 16777239 16777240 16777241 16777245 218103876 74 385876049 16777325 112 
+			}
+			explorable_by=
+			{
+				0 5 
+			}
+			astral_rift_orbitals=
+			{
+			}
+			shipclass_orbital_station=33557939
+		}
+		3=
+		{
+			name=
+			{
+				key=""
+			}
+			coordinate=
+			{
+				x=-305.97385
+				y=238.76314
+				origin=117
+				randomized=no
+			}
+			owner=40
+			explorer_fleet=4294967295
+			leader=4294967295
+			explorer=4294967295
+			clues=0
+			last_roll=0
+			days_left=0
+			difficulty=0
+			event=
+			{
+				scope=
+				{
+					type=none
+					id=0
+					opener_id=4294967295
+					random={ 0 3991148998 }
+					random_allowed=no
+				}
+				effect=""
+				picture=""
+				index=-1
+				player_event=1978
+			}
+			event_choice=""
+			on_roll_failed=""
+			fail_probability=0
+			cumulated_fail_probability=0
+			status=waiting_for_explorer
+			flags=
+			{
+				split_opened_rift=63186048
+			}
+			pick_or_validate_type=yes
+			interactable_by=
+			{
+				0 1 436207620 5 369098760 16777228 16777229 16777230 16777231 16777233 16777239 16777240 16777241 16777242 16777246 40 218103876 74 385876049 112 
+			}
+			explorable_by=
+			{
+				0 5 
+			}
+			astral_rift_orbitals=
+			{
+			}
+			shipclass_orbital_station=3661
+		}
+	}
+	astral_rifts_explored=
+	{
+		0=
+		{
+			"interdimensional_circus"
+			"cleaning_drones"
+			"entangled_dark_matter"
+			"tropical_habitat"
+			"research_lab"
+			"tower"
+			"vortex"
+			"station"
+			"siege_on_paradise"
+			"psionic_stranger"
+		}
+		5=
+		{
+			"interdimensional_circus"
+			"entangled_dark_matter"
+		}
+		16777236=
+		{
+			"tropical_habitat"
+			"library"
+		}
+	}
+}
+country=
+{
+	0=
+	{
+		relics=
+		{
+			"r_the_defragmentor"
+			"r_entangled_relay"
+			"r_war_forge"
+		}
+		last_activated_relic="r_entangled_relay"
+		last_received_relic="r_war_forge"
+		astral_rifts=4
+		astral_actions_usage_states_array=
+		{
+			action_astral_boost=
+			{
+				unlockable=yes
+				unlocked=yes
+				usages=-1
+				next_usable_date=				"2284.10.29"
+			}
+			action_quantum_catapult_insight=
+			{
+				usages=1
+			}
+			action_quantum_catapult_insight_2=
+			{
+				usages=1
+			}
+			action_exodus_jump_insight=
+			{
+				usages=1
+			}
+			action_exodus_jump_insight_2=
+			{
+				unlockable=yes
+				unlocked=yes
+				usages=1
+				next_usable_date=				"2288.12.16"
+			}
+			action_summon_dimensional_fleet=
+			{
+				usages=-1
+			}
+			action_astral_splitting=
+			{
+				unlockable=yes
+				unlocked=yes
+				usages=3
+				next_usable_date=				"2291.01.02"
+			}
+			action_gain_physics_insight=
+			{
+				unlockable=yes
+				unlocked=yes
+				usages=-1
+				next_usable_date=				"2293.10.05"
+			}
+			action_hyper_relay_insight=
+			{
+				usages=-1
+			}
+			action_flash_forge_hyper_relay=
+			{
+				unlockable=yes
+				unlocked=yes
+				usages=-1
+				next_usable_date=				"2288.12.16"
+			}
+			action_lateral_artifacting=
+			{
+				unlockable=yes
+				unlocked=yes
+				usages=-1
+				next_usable_date=				"2289.05.02"
+			}
+			action_dimensional_lock=
+			{
+				unlockable=yes
+				unlocked=yes
+				usages=-1
+				next_usable_date=				"2289.03.14"
+			}
+			action_folding_hyperspace=
+			{
+				unlockable=yes
+				unlocked=yes
+				usages=1
+				next_usable_date=				"2289.03.14"
+			}
+			action_dimensional_shifting=
+			{
+				unlockable=yes
+				unlocked=yes
+				usages=1
+				next_usable_date=				"2289.05.02"
+			}
+			action_astral_siphon=
+			{
+				unlockable=yes
+				unlocked=yes
+				usages=2
+				next_usable_date=				"2297.12.06"
+			}
+			action_planar_mastery=
+			{
+				usages=1
+			}
+		}
+	}
+}

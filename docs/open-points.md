@@ -44,6 +44,13 @@ What is open, assumed, or confirmed in game, with dates and screenshots. Read be
 
 ## Open (needs a running game on Linux)
 
+- **Vivarium (2026-12-10, the Relics window's third tab)**: no save so far holds a critter
+  (`vivarium_critters = { 0=none }`), so the vivarium tab is not built. In a throwaway game with
+  the Grand Archive built (`tech_galactic_archivism`; its `country_vivarium_max_capacity_add`) and
+  Gravity Wells (`tech_gravity_wells`, unlocks gravity snares), snare a space fauna fleet with a
+  science ship, save, and read `vivarium_critters` and the country's vivarium fields
+  (`docs/save-format.md`, "Astral rifts, astral actions and relics"). Then a reader, a `/vivarium`
+  page and its link in `#lib/RelicsNav.svelte`.
 - **Event choices (2026-11-29, Roaming Cybergang, the all tab's "Events resolved")**: (1) answer
   Genetic Entertainment (bio.3220, window 1726), save, and check the panel names the option picked:
   `pickedOption()` assumes the history's `option` is the index among the event's `option` blocks

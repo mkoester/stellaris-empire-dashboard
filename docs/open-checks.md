@@ -30,8 +30,10 @@ cooldowns stay"): minor artifact actions, the relic triumph, Satisfying Insults,
 on two colonies, species rights, moving the capital, the reform date, insults per empire, and a
 run-out cooldown dismissed on a reloaded branch. Still open:
 
-1. **Astral actions**: `resource astral_threads 5000`, use one — which field records the use and
-   its engine `cooldown` (data DB `astral_action_cooldown`); `usages` in the country block.
+1. ~~**Astral actions**: which field records the use and its engine `cooldown`~~ — answered from
+   a save (roamingcybergang, 2026-12-10): `country.astral_actions_usage_states_array.<action>`
+   holds `unlockable`, `unlocked`, `usages` and `next_usable_date` (`docs/save-format.md`, "Astral
+   rifts, astral actions and relics"). Still open: Upcoming does not list `next_usable_date` yet.
 2. **Dimensional Lock** on a wormhole: the lock's save fields while built (180 days) and while it
    holds (3600), and their end against the game's tooltip.
 3. **Shroud / psionic**: a delve (`last_delve_date`, `shroud_cooldown*`), a Shroud power or covenant

@@ -272,6 +272,44 @@ talk to (`REVEALING`: "Crisis Aspirant", "Thermarchy", and "Utopian Missionaries
 Will's level 2; seen in game 2026-11-24), without a level; `ambitionsAll` (cheat, intel) shows every
 one with its level, from the day of the perk. Dimmed until we take one (`ambitionsWhy`).
 
+**Relics, Archive and Astral tabs** (the user's asks 2026-12-10): the game's Relics window has four
+tabs — Relics, Collection, Vivarium, Astral Actions — and three of them are pages here, linked by
+`#lib/RelicsNav.svelte` in that order. The vivarium is not read yet: its save field
+(`vivarium_critters`) was `{ 0=none }` in every save so far; a throwaway game with captured fauna
+gives its shape (open, see `docs/open-points.md`).
+
+**Relics tab** (`/relics`, reading `relics()` in `server/save/astral.ts`, READER 95): the relics
+held (`country.relics`), each with the `relic:<key>` popup (passives by condition, the triumph),
+the last triumphed and the newest, and whether a triumph is possible now: every relic shares the
+timed modifier `relic_activation_cooldown`. Dimmed while none is held.
+
+**Astral tab** (`/astral`, `#lib/astral.ts` pure, reading `astral()` in `server/save/astral.ts`,
+data DB `astral_action` / `astral_rift`, extractor 0.2.3): the game's Astral Actions window. Each
+action this empire's `potential` allows (an insight used up gives way to its `upgrade`), with
+
+- its cost now (`costNow()`): every `cost` block whose condition holds, summed — Flash Forge pays
+  influence and threads; a scaled cost is × min(max, base + increase × its counter), the counters
+  read as `conditionVariables` (`astralVariables()` adds them to the reading data); Lateral
+  Artifacting also × the triumph cooldown's days left / 3600, rounded up (0 without it);
+- its state (`actionState()`): locked below its completed-rift count (`country.astral_rifts`),
+  used up, cooling down until the engine's `next_usable_date` (the game shows those days with a
+  clock in place of the cost), or ready, and whether the stockpile covers it.
+
+Checked against the game window on roamingcybergang 2289.06.12 (the user's screenshot 2026-12-10):
+the 12 actions shown, 500, 50 + 500, 1000 ×3, 314, 1750, 1500 ×2, the cooldowns 1553, 560 and 3054
+days, "Completed Astral Rifts: 5" — all equal. Then the rifts we explore and those waiting for an
+explorer that we know of (`interactable_by`), with clues, difficulty, the next roll, the roll log
+and whether we may enter it (`riftAccess()`, below); then the rift types entered
+(`astral_rifts_explored`: entered, not only finished — 10 there while 4 were finished). Every other
+type is the spoiler **`astralRiftTypes`**. The tab is dimmed while the reading has no action state
+and no rift. **Who may enter a rift** (`common/game_rules/00_rules.txt`, verified on the user's
+question 2026-12-10, "friendly but not hostile territory"): inside our borders always; outside only
+a nomad or a Riftworld origin (`can_explore_rifts_outside_borders`), in a system nobody owns, or —
+a nomad only — one whose owner has a research agreement with us. It is the agreement, not the
+relation: every rift roamingcybergang explored in another empire's space was a research partner's.
+The maps tab's found list has them as the layer **astral rifts** (`riftMarkers()`), dated from the
+history, done once finished.
+
 **Archive tab** (`/archive`, `#lib/archive.ts` pure, the reading in `server/save/archive.ts`; the
 user's ask 2026-11-21): the Grand Archive as the game's Collection view — three exhibitions
 (`CATEGORIES`, 9 exhibits each), storage (60), and what the **active** exhibits give: each

@@ -81,7 +81,9 @@ there counts it a second time and pays six months of unity income again (the use
 2026-12-09; roamingcybergang: 11 systems counted twice by 2283.07, Fijjon 2268 and 2283). That is
 a game bug, reported 2026-12-09 (`../docs/forum-bug-report-wanderlust.md`): after each game update,
 check nomads.4720's trigger and the missions' `on_success`; once fixed, `paysAgain()` and the
-"pays unity again" state go.
+"pays unity again" state go. Once all eight categories are done the whole event stops
+(`nomad_exploration_complete`, seen in game 2026-12-10): no visit counts or pays, so `paysAgain()`
+is false for every system (`w.complete`).
 **Popups** (`explanations()`): the game data's for techs, traditions, perks, buildings and
 civics; a Wanderlust category its reward, the static modifier `<category>_modifier` (4.5.3
 `missions/01_missions_nomads.txt`); focus cards built here (`focuscard:`: requirement, progress

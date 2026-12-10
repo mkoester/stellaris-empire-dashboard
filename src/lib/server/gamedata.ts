@@ -6,6 +6,7 @@ import { federationData } from './federationData.ts';
 import { conditionVariables, type OutcomeNode } from '#lib/outcomes.ts';
 import type {
 	ActionKind,
+	AstralCost,
 	CapEffect,
 	ContractProject,
 	ContractReward,
@@ -337,6 +338,7 @@ export function loadGameData(file: string): GameData {
 			),
 			specialists: specialists(rows),
 			specimens: specimens(rows),
+			...astralData(rows),
 			...ideologyData(rows),
 			federations: federationData(rows),
 			ambitionPaths: ambitionPaths(rows),
@@ -1869,6 +1871,69 @@ function starbaseParts(rows: <T>(sql: string) => T[]): Record<string, StarbasePa
 			]
 		)
 	);
+}
+
+/**
+ * Astral actions in the game window's order and astral rift types (extractor 0.2.3's
+ * `astral_action`, `astral_rift`): none from an older data DB.
+ */
+function astralData(
+	rows: <T>(sql: string) => T[]
+): Pick<GameData, 'astralActions' | 'astralRifts'> {
+	const has = (t: string) =>
+		rows(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = '${t}'`).length > 0;
+	const json = <T>(s: string | null): T | null => (s ? (JSON.parse(s) as T) : null);
+	return {
+		astralActions: has('astral_action')
+			? rows<{
+					key: string;
+					name: string | null;
+					description: string | null;
+					unlock_threshold: number;
+					cooldown_days: number | null;
+					usages: number | null;
+					upgrade: string | null;
+					costs_json: string;
+					potential_json: string | null;
+					allow_json: string | null;
+				}>(
+					'SELECT key, name, description, unlock_threshold, cooldown_days, usages, upgrade, costs_json, potential_json, allow_json FROM astral_action ORDER BY sort_order'
+				).map((r) => ({
+					key: r.key,
+					name: r.name ?? titleOf(r.key.replace(/^action_/, '')),
+					description: r.description,
+					unlockThreshold: r.unlock_threshold,
+					cooldownDays: r.cooldown_days,
+					usages: r.usages,
+					upgrade: r.upgrade,
+					costs: json<AstralCost[]>(r.costs_json) ?? [],
+					potential: parseTrigger(r.potential_json),
+					allow: parseTrigger(r.allow_json)
+				}))
+			: [],
+		astralRifts: has('astral_rift')
+			? Object.fromEntries(
+					rows<{
+						key: string;
+						name: string | null;
+						randomized: number;
+						settled_only: number;
+						relic: string | null;
+					}>(
+						'SELECT key, name, randomized, settled_only, relic FROM astral_rift ORDER BY sort_order'
+					).map((r) => [
+						r.key,
+						{
+							key: r.key,
+							name: r.name ?? titleOf(r.key),
+							randomized: r.randomized === 1,
+							settledOnly: r.settled_only === 1,
+							relic: r.relic
+						}
+					])
+				)
+			: {}
+	};
 }
 
 /** Grand Archive specimens: none from a data DB before the specimen tables. */

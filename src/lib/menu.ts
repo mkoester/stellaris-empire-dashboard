@@ -41,7 +41,9 @@ export const GAME_GROUPS: readonly MenuGroup[] = [
 			p('frontier', 'Special projects'),
 			p('frontier', 'Dig sites'),
 			p('frontier', 'Anomalies'),
-			p('archive')
+			p('relics'),
+			p('archive'),
+			p('astral')
 		]
 	},
 	{
@@ -155,7 +157,13 @@ export const GAME_GROUPS: readonly MenuGroup[] = [
 	{
 		id: 'discoveries',
 		name: 'Discoveries',
-		entries: [p('frontier', 'Still to gain'), p('frontier', 'Precursors'), p('archive')]
+		entries: [
+			p('frontier', 'Still to gain'),
+			p('frontier', 'Precursors'),
+			p('relics'),
+			p('archive'),
+			p('astral')
+		]
 	},
 	{ id: 'claims', name: 'Claims', entries: [p('contacts', 'Claims'), p('systems')] },
 	{

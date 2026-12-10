@@ -172,7 +172,10 @@ happiness }`. **`happiness` is left out at 100 %**: every group of ours at 2201.
   between 2278.06 and 2280.08, 46 flags → 26, Saraklis' gone, `galactic_landmark_system_seen` 19 →
   29 / 20 by 2282.05. Past visits come from the history (`withPastVisits`); one whose flag the
   newest save lacks is `cleared`. A cleared system is counted, and pays unity, again on the next
-  arkship visit: 11 systems twice by 2283.07.01, Fijjon 2268.04.20 and 2283.03.11.
+  arkship visit: 11 systems twice by 2283.07.01, Fijjon 2268.04.20 and 2283.03.11. **Completing
+  all eight** sets `country.flags.nomad_exploration_complete` and clears every `<category>_system_*`
+  variable (`complete_nomad_exploration_effect`): from then on `nomads.4720` never fires, so
+  `wanderlust()` reads `complete` with no categories, and nothing pays again.
 - Chain variables (READER 91, `conditionVariablesOf()`): an event chain keeps its counters in
   `country.<id>.variables`, often on one empire for a whole federation. The Dismembered Cloud's
   coordinator holds `discloud_team` (members taking part), `discloud_progress` (projects done),
@@ -787,3 +790,30 @@ Become the Crisis for the one AI we talk to, Galactic Hyperthermia for one we do
   Will from its level 2 only). Defender's `galactic_defense_force` belongs to the GDF country
   type, not to the perk. Behemoths and Cosmogenesis have no personality: see
   `docs/open-points.md` for their other signals. Only shown to an empire we talk to.
+
+## Astral rifts, astral actions and relics (4.6.2, roamingcybergang 2289.06.01 and 2289.06.12, 2026-12-10)
+
+Read by `server/save/astral.ts` (READER 95); a fixture copied from the save is
+`src/lib/server/save/fixtures/astral-2289.06.01.txt`.
+
+- `country.<id>.astral_rifts=<n>`: completed astral rifts, what unlocks astral actions (the game
+  window's "Completed Astral Rifts"; 4 on 2289.06.01, 5 on 2289.06.12).
+- `country.<id>.astral_actions_usage_states_array.<action>`, a block of `unlockable=yes`,
+  `unlocked=yes`, `usages=<n>` and `next_usable_date="<date>"`: every action of the data DB, those never unlocked with
+  `usages` only. `usages` -1: unlimited; a one-use insight 1, 0 once used. `next_usable_date`: the
+  engine's cooldown end — kept after it passed.
+- The counters scaled costs read are country variables (`astral_boost_usage_count`,
+  `physics_insight_usage_count`, `num_rifts_splitted`, `astral_siphon_unlocked`, …), left out at 0.
+- Top-level `astral_rifts = { rifts astral_rift_event_pool astral_rifts_explored }`. `rifts.<id>`:
+  `owner` (the empire whose space holds it; 4294967295 nobody), `explorer` (the exploring
+  country; 4294967295 none), `explorer_fleet`, `leader`, `coordinate.origin` (its system), `type`
+  (empty until entered), `status` (`waiting_for_explorer`, `in_progress`, `finished`), `clues`,
+  `difficulty`, `days_left` (to the next roll), `log` (a list of blocks with `clues`, `total`,
+  `roll`, `bonus`, `difficulty`, `date`), `event.event_id` (the window open on it), `interactable_by` (the countries that know of
+  it), `explorable_by` (every country with the Rift Sphere, wherever the rift is — not who may
+  enter it). `astral_rifts_explored.<country> = { "<type>" … }`: types entered, finished or not.
+  `astral_rift_event_pool.<country>`: the types it may still roll — a spoiler, not read.
+- `country.<id>.relics = { "r_…" }`, `last_activated_relic`, `last_received_relic`; the triumph's
+  cooldown is the timed modifier `relic_activation_cooldown` (one for every relic).
+- `vivarium_critters` (top level): `{ 0=none }` in every roamingcybergang save — no fauna caught
+  yet; its shape with critters is unknown.

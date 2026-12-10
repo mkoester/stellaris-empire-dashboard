@@ -393,7 +393,7 @@ defines the `dark:` variant on it. Canvases (uPlot) pick axis colours per draw a
 the tabs show what the game's own panels show — agendas, edicts, policies, council seats as the
 game lists them, maps only discovered space, factions only once formed. Everything beyond is a
 profile switch in ⚙ (`Display`), labelled as spoilers or cheating where it is: `showLocked`,
-`factionTypes` / `allFactionTypes`, `anomalySpoilers`, `projectSpoilers`, `digSiteSpoilers`, `contactStations`,
+`factionTypes` / `allFactionTypes`, `anomalySpoilers`, `projectSpoilers`, `digSiteSpoilers`, `astralRiftTypes`, `contactStations`,
 `unknownStars`, `wholeGalaxy`, `wormholePairs`, `lgates`, `surveyAll`, `tradeIntel`, `tradeStockpiles`, `diplomacyAll`, `historyMet`, `historyAll`, `whatIfs`, `pactIntel`, `pactAll`, `contractSpoilers`, `contractsAll`, `specimenTrade`, `specimenTradeAll`, `archiveOthers`, `ideologiesAll`, `ambitionsRevealed`, `ambitionsAll`, `highwayFriends`, `highwayAll`, `shroudHints`, `shroudAll`. A new view of hidden information follows the same pattern
 (and in multiplayer and Ironman: "No cheats in multiplayer or Ironman").
 **⚙ is organised like a browser's settings** (the user's ask 2026-11-01; `#lib/displaySwitches.ts`

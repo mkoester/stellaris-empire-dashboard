@@ -32,6 +32,8 @@ type Fields = Pick<
 	| 'countryId'
 	| 'progress'
 	| 'archives'
+	| 'astral'
+	| 'relics'
 	| 'ideologies'
 	| 'ambitions'
 >;
@@ -136,6 +138,18 @@ const CHECKS: {
 		known: (s) => s.progress !== null && s.progress !== undefined,
 		// the tech that lets the empire build the Grand Archive (common/megastructures/20_grand_archive.txt)
 		has: (s) => (s.progress?.researched ?? []).includes(ARCHIVE_TECH)
+	},
+	{
+		tab: 'relics',
+		why: 'no relic held yet',
+		known: (s) => s.relics !== null && s.relics !== undefined,
+		has: (s) => (s.relics?.held ?? []).length > 0
+	},
+	{
+		tab: 'astral',
+		why: 'no astral rift explored and no astral action yet',
+		known: (s) => s.astral !== null && s.astral !== undefined,
+		has: (s) => s.astral !== null && (s.astral.actions.length > 0 || s.astral.rifts.length > 0)
 	},
 	// what each tab lists without a spoiler or cheat (#lib/ideologies.ts, #lib/ambitions.ts)
 	{

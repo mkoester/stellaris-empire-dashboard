@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { astralVariables } from '#lib/astral.ts';
 import { EventEmitter } from 'node:events';
 import { existsSync, mkdirSync, statSync } from 'node:fs';
 import { availableParallelism, cpus, freemem, homedir, totalmem } from 'node:os';
@@ -660,7 +661,11 @@ async function run() {
 			return {
 				prescriptedNames: { ...modContentOf(mods).text, ...gameData.prescriptedNames },
 				entryEvents: gameData.entryEvents,
-				conditionVariables: gameData.conditionVariables
+				// with the counters astral action costs scale by (#lib/astral.ts)
+				conditionVariables: [
+					...gameData.conditionVariables,
+					...astralVariables(gameData.astralActions)
+				]
 			};
 		},
 		reader: (campaign) => readerOf(campaign),
