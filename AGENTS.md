@@ -181,6 +181,12 @@ new mtime is a new observation (`record()`, logged `seen node`) and stores nothi
 kept it is a re-read (`refresh()`, `re-read node`) that replaces the stored reading. New save shapes come from
 throwaway games with console cheats, never the real campaign, against a separate `DASHBOARD_DB`.
 
+**Cut a fixture's block from a save by its line range, not by a key pattern**: `\t\t0=` matched
+rift 0 and, further down, the `astral_rift_event_pool` entry of country 0 too, and the awk ran on to
+the end (2026-12-10). Parse the fixture with jomini and check its top-level keys before writing the
+test. A reading that can be empty returns an empty value, never null: null means "read before
+this READER", and the tab bar dims only on known emptiness (`#lib/tabData.ts`).
+
 **A reader test's fixture that names a save is copied from that save** (`grep -n -a` the key in
 its gamestate, then `sed -n` the block), never written from what the code expects: the event-chain
 fixtures put `event_chain` on the country while the save has it in `country.events`, so the tests
