@@ -19,9 +19,16 @@
 		type View
 	} from './mapView.ts';
 	import type { Territory } from './territories.ts';
-	import { DEFAULT_MAP_OWN, MAP_OWN_INFO, type MapOwn, type OwnOnMap } from './mapLayers.ts';
+	import {
+		DEFAULT_MAP_OWN,
+		MAP_FLEET_GROUPS,
+		MAP_OWN_INFO,
+		type MapFleetGroup,
+		type MapOwn,
+		type OwnOnMap
+	} from './mapLayers.ts';
 	import { putSettings } from './settings.ts';
-	import type { Arkship } from './types.ts';
+	import type { Arkship, MapFleetMark } from './types.ts';
 	import { specialStar, starTitle, STAR_LEGEND, type StarEffect } from './stars.ts';
 
 	// A galaxy map in screen pixels: hyperlanes and systems (own ones tinted, or filled by `fill`),
@@ -32,8 +39,8 @@
 	// picked one keeps a ring of its own. `territories` are drawn as empire borders (#lib/borders.ts).
 	// Our own comes with the layout's data (`ownMap`, every map alike; `own`/`arkships` override
 	// it): a nomad's "my waystations" in place of "my empire", the fit "my stations and ships", and
-	// drawn per system our colonies and arkships, military fleets and civilian ships — each a
-	// switch in the toolbar, the profile's (`mapOwn`), the same on every map.
+	// drawn per system our colonies and arkships plus fleet ownership groups. Fleet groups, their
+	// paths and potential battles are shared profile switches; foreign positions require map intel.
 	// Stars that change the fight in their system (#lib/stars.ts: pulsars, neutron stars, black
 	// holes, …) get an icon left of the system, their effects as its hover, one legend entry below;
 	// the toolbar's "special stars" hides them (per browser, every map; ⚙'s default until then).
@@ -106,8 +113,12 @@
 	const arkships: Arkship[] = $derived(arkshipsProp ?? page.data.ownMap?.arkships ?? []);
 	// which of our own to draw: the profile's, changed here at once (every map, so stored)
 	let ownOn: MapOwn = $derived(page.data.mapOwn ?? DEFAULT_MAP_OWN);
-	const setOwn = (k: keyof MapOwn, on: boolean) => {
+	const setOwn = (k: Exclude<keyof MapOwn, 'paths'>, on: boolean) => {
 		ownOn = { ...ownOn, [k]: on };
+		putSettings({ mapOwn: ownOn }).catch((e) => console.error(e));
+	};
+	const setPath = (k: MapFleetGroup, on: boolean) => {
+		ownOn = { ...ownOn, paths: { ...ownOn.paths, [k]: on } };
 		putSettings({ mapOwn: ownOn }).catch((e) => console.error(e));
 	};
 	const byId = $derived(new Map(systems.map((s) => [s.id, s])));
@@ -355,14 +366,51 @@
 	const stationsAndShips = $derived(
 		own ? points([...own.stations, ...own.ships.map((x) => x.systemId)]) : []
 	);
-	// our ships per system, as the viewer picked
-	const shipsAt = $derived.by(() => {
-		const at = new Map<number, string[]>();
-		for (const x of own?.ships ?? [])
-			if (x.kind === 'fleet' ? ownOn.fleets : ownOn.civilian)
-				at.set(x.systemId, [...(at.get(x.systemId) ?? []), x.name]);
+	const fleetMarks = $derived((page.data.ownMap?.fleets ?? []) as MapFleetMark[]);
+	const visibleFleets = $derived(fleetMarks.filter((f) => ownOn[f.group]));
+	const fleetsAt = $derived.by(() => {
+		const at = new Map<number, typeof visibleFleets>();
+		for (const f of visibleFleets)
+			if (f.systemId !== null) at.set(f.systemId, [...(at.get(f.systemId) ?? []), f]);
 		return at;
 	});
+	const battleSystems = $derived.by(() => {
+		if (!ownOn.battles) return new Set<number>();
+		const side = (group: MapFleetGroup) =>
+			group === 'military' ||
+			group === 'construction' ||
+			group === 'science' ||
+			group === 'otherOwned' ||
+			group === 'vassals' ||
+			group === 'federation';
+		const at = new Map<number, Set<boolean>>();
+		for (const f of fleetMarks) {
+			if (!f.kind.startsWith('military')) continue;
+			for (const id of [f.systemId, ...f.path]) {
+				if (id === null) continue;
+				const sides = at.get(id) ?? new Set<boolean>();
+				sides.add(side(f.group));
+				at.set(id, sides);
+			}
+		}
+		return new Set([...at].filter(([, sides]) => sides.size > 1).map(([id]) => id));
+	});
+	const fleetColor: Record<MapFleetGroup, string> = {
+		military: '#059669',
+		construction: '#0d9488',
+		science: '#2563eb',
+		otherOwned: '#7c3aed',
+		enemy: '#dc2626',
+		vassals: '#0891b2',
+		federation: '#4f46e5',
+		neutral: '#d97706',
+		other: '#6b7280'
+	};
+	const fleetPath = (f: (typeof fleetMarks)[number]) => {
+		const ids = [...new Set([...(f.systemId === null ? [] : [f.systemId]), ...f.path])];
+		const locations = ids.flatMap((id) => (byId.has(id) ? [at(byId.get(id)!)] : []));
+		return locations.map((p, i) => `${i ? 'L' : 'M'}${p.x},${p.y}`).join(' ');
+	};
 	// our colonies and arkships per system, unless the viewer hid them
 	const coloniesAt = $derived(ownOn.colonies ? (own?.colonies ?? []) : []);
 	const arksAt = $derived.by(() => {
@@ -372,13 +420,7 @@
 		return at;
 	});
 	// what there is to switch: arkships count as colonies
-	const ownKinds = $derived(
-		(Object.keys(MAP_OWN_INFO) as (keyof MapOwn)[]).filter((k) =>
-			k === 'colonies'
-				? (own?.colonies.length ?? 0) > 0 || arkships.length > 0
-				: (own?.ships ?? []).some((x) => (x.kind === 'fleet') === (k === 'fleets'))
-		)
-	);
+	const ownKinds = $derived(MAP_FLEET_GROUPS.filter((k) => fleetMarks.some((f) => f.group === k)));
 	const arkPoints = $derived(points([...arksAt.keys()]));
 	const hexagon = (x: number, y: number, r: number) =>
 		Array.from({ length: 6 }, (_, i) => {
@@ -622,19 +664,57 @@
 		<span class="ml-2 text-gray-500">zoom</span>
 		<button class={button} onclick={() => zoomBy(1.5)} aria-label="zoom in">+</button>
 		<button class={button} onclick={() => zoomBy(1 / 1.5)} aria-label="zoom out">−</button>
+		{#if (own?.colonies.length ?? 0) > 0 || arkships.length > 0}
+			<label
+				class="ml-2 flex items-center gap-1"
+				title="my colonies and arkships — on every map of this profile"
+			>
+				<input
+					type="checkbox"
+					checked={ownOn.colonies}
+					onchange={(e) => setOwn('colonies', e.currentTarget.checked)}
+				/> my colonies & arkships
+			</label>
+		{/if}
 		{#each ownKinds as k (k)}
 			<label
 				class="ml-2 flex items-center gap-1"
-				title="my {MAP_OWN_INFO[k]} — on every map of this profile"
+				title="{k === 'military' || k === 'construction' || k === 'science' || k === 'otherOwned'
+					? 'my '
+					: ''}{MAP_OWN_INFO[k]} fleets — on every map of this profile"
 			>
 				<input
 					type="checkbox"
 					checked={ownOn[k]}
 					onchange={(e) => setOwn(k, e.currentTarget.checked)}
 				/>
-				{`my ${MAP_OWN_INFO[k]}`}
+				{`${k === 'military' || k === 'construction' || k === 'science' || k === 'otherOwned' ? 'my ' : ''}${MAP_OWN_INFO[k]} fleets`}
 			</label>
+			{#if ownOn[k] && fleetMarks.some((f) => f.group === k && (f.path.length > 0 || f.systemId !== null))}
+				<label
+					class="flex items-center gap-1 text-gray-500"
+					title="plot {MAP_OWN_INFO[k]} fleet paths"
+				>
+					<input
+						type="checkbox"
+						checked={ownOn.paths[k]}
+						onchange={(e) => setPath(k, e.currentTarget.checked)}
+					/> path
+				</label>
+			{/if}
 		{/each}
+		{#if fleetMarks.some( (f) => f.kind.startsWith('military') ) && ownKinds.some((k) => k === 'enemy' || k === 'vassals' || k === 'federation' || k === 'neutral' || k === 'other')}
+			<label
+				class="ml-2 flex items-center gap-1"
+				title="mark systems where opposing military routes meet"
+			>
+				<input
+					type="checkbox"
+					checked={ownOn.battles}
+					onchange={(e) => setOwn('battles', e.currentTarget.checked)}
+				/> potential battles
+			</label>
+		{/if}
 		{#if anySpecial}
 			<label
 				class="ml-2 flex items-center gap-1"
@@ -828,6 +908,19 @@
 								<title>{via} {a.name} – {b.name}</title>
 							</path>
 						{/each}
+						{#each visibleFleets.filter((f) => ownOn.paths[f.group]) as f (`${f.group}:${f.fleetId}`)}
+							<path
+								class="pointer-events-none"
+								d={fleetPath(f)}
+								fill="none"
+								stroke={fleetColor[f.group]}
+								stroke-width="2"
+								stroke-dasharray="5 3"
+								stroke-opacity="0.85"
+							>
+								<title>{f.name} route</title>
+							</path>
+						{/each}
 						{#each systems as s (s.id)}
 							<!-- a wider invisible target, so a 3px system is easy to point at -->
 							<circle
@@ -875,6 +968,19 @@
 								/>
 							{/if}
 						{/each}
+						{#each [...battleSystems] as id (id)}
+							{@const s = byId.get(id)}
+							{#if s}
+								{@const p = at(s)}
+								<g class="pointer-events-none" stroke="#b91c1c" stroke-width="2">
+									<title>Potential fleet battle — opposing military routes meet at {s.name}</title>
+									<path
+										d="M{p.x - 5},{p.y - 5}L{p.x + 5},{p.y + 5}M{p.x + 5},{p.y - 5}L{p.x - 5},{p.y +
+											5}"
+									/>
+								</g>
+							{/if}
+						{/each}
 						{#each specials as { s, star } (s.id)}
 							{@const p = at(s)}
 							<g transform="translate({p.x - 12},{p.y})">
@@ -906,21 +1012,24 @@
 								</g>
 							{/if}
 						{/each}
-						{#each [...shipsAt] as [id, names] (id)}
+						{#each [...fleetsAt] as [id, fleets] (id)}
 							{@const s = byId.get(id)}
 							{#if s}
 								{@const p = at(s)}
-								<g class="fill-emerald-600 dark:fill-emerald-400">
-									<title>{names.join('\n')}</title><path
+								<g>
+									<title>
+										{fleets.map((f) => `${f.name} (${MAP_OWN_INFO[f.group]})`).join('\n')}
+									</title><path
 										d="M{p.x - 4},{p.y + 9}l4,-7l4,7z"
+										fill={fleetColor[fleets[0].group]}
 										class="stroke-white dark:stroke-gray-900"
 										stroke-width="0.75"
-									/>{#if names.length > 1}<text
+									/>{#if fleets.length > 1}<text
 											class="text-[10px] font-semibold"
 											x={p.x + 5}
 											y={p.y + 10}
 										>
-											{names.length}
+											{fleets.length}
 										</text>{/if}
 								</g>
 							{/if}

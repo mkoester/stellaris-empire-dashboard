@@ -14,6 +14,7 @@ import { outcomeNow, outcomeTips } from './outcomes.ts';
 import { empireColors, empireTags, pageLatest } from '#lib/contacts.ts';
 import { milestones } from '#lib/milestones.ts';
 import { path } from '#lib/timeline.ts';
+import { fleetIntelSnapshots } from '#lib/mapLayers.ts';
 import type { Snapshot } from '#lib/types.ts';
 
 /** The node a page shows: `?node=` when it exists, else the head; null before the first save. */
@@ -116,7 +117,7 @@ export function branch(url: URL) {
 		empireTags: empireTags(snaps.findLast((s) => s.countries !== null)),
 		tip,
 		isHead: tip === headId(db),
-		snaps,
+		snaps: fleetIntelSnapshots(snaps, display().mapFleetIntel),
 		// sent to every page: only the countries it may know of (server code reads `snaps`)
 		latest: pageLatest(latestOf(snaps)),
 		guessedLinks: path(nodes(db), tip).filter((n) => n.ambiguous).length

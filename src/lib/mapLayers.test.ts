@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
 	contactDone,
+	DEFAULT_MAP_OWN,
 	digSiteDone,
 	firstSeen,
+	fleetIntelSnapshots,
+	mapFleetGroup,
 	mapMarkers,
 	colonySystems,
 	mapOwnFromShips,
@@ -416,32 +419,69 @@ describe('parseMapFilter', () => {
 	});
 });
 
+describe('fleetIntelSnapshots', () => {
+	it('strips saved foreign-fleet intel from every page payload unless enabled', () => {
+		const snapshot = { mapFleets: [{ fleetId: 1 }] } as unknown as Snapshot;
+		expect(fleetIntelSnapshots([snapshot], false)[0].mapFleets).toBeNull();
+		expect(fleetIntelSnapshots([snapshot], true)).toEqual([snapshot]);
+	});
+});
+
+describe('mapFleetGroup', () => {
+	const group = (ownerId: number | null, ownerType: string | null, kind = 'military') =>
+		mapFleetGroup({ ownerId, ownerType, kind }, 0, [1], [2]);
+	it('classifies owned ship classes and exclusive foreign ownership groups', () => {
+		expect(group(0, 'default', 'constructor')).toBe('construction');
+		expect(group(0, 'default', 'science_ship')).toBe('science');
+		expect(group(0, 'default')).toBe('military');
+		expect(group(0, 'default', 'military_special')).toBe('military');
+		expect(group(0, 'default', 'colony_ship')).toBe('otherOwned');
+		expect(group(1, 'default')).toBe('vassals');
+		expect(group(2, 'default')).toBe('federation');
+		expect(group(3, 'fallen_empire')).toBe('enemy');
+		expect(group(4, 'enclave')).toBe('neutral');
+		expect(group(5, null)).toBe('other');
+		expect(group(null, null)).toBe('neutral');
+	});
+});
+
 describe('parseMapOwn', () => {
-	it('keeps booleans, else the default (colonies on, ships off)', () => {
-		expect(parseMapOwn({ fleets: true, civilian: 'yes' })).toEqual({
+	it('keeps booleans, migrates the former fleet switches, and defaults new filters off', () => {
+		expect(parseMapOwn({ fleets: true, civilian: true })).toMatchObject({
 			colonies: true,
-			fleets: true,
-			civilian: false
+			military: true,
+			construction: true,
+			science: true,
+			otherOwned: true,
+			enemy: false,
+			battles: false
 		});
-		expect(parseMapOwn(null)).toEqual({ colonies: true, fleets: false, civilian: false });
+		expect(parseMapOwn(null)).toEqual(DEFAULT_MAP_OWN);
 	});
 });
 
 describe('mapOwnFromShips', () => {
 	it("takes the old ship picker's choice", () => {
-		expect(mapOwnFromShips('all')).toEqual({ colonies: true, fleets: true, civilian: true });
-		expect(mapOwnFromShips('fleets')).toEqual({ colonies: true, fleets: true, civilian: false });
-		expect(mapOwnFromShips('civilian')).toEqual({
+		expect(mapOwnFromShips('all')).toMatchObject({
 			colonies: true,
-			fleets: false,
-			civilian: true
+			military: true,
+			construction: true,
+			science: true,
+			otherOwned: true
 		});
-		expect(mapOwnFromShips('off')).toEqual({ colonies: true, fleets: false, civilian: false });
-		expect(mapOwnFromShips(undefined)).toEqual({
+		expect(mapOwnFromShips('fleets')).toMatchObject({
 			colonies: true,
-			fleets: false,
-			civilian: false
+			military: true,
+			construction: false
 		});
+		expect(mapOwnFromShips('civilian')).toMatchObject({
+			colonies: true,
+			military: false,
+			construction: true,
+			science: true
+		});
+		expect(mapOwnFromShips('off')).toEqual(DEFAULT_MAP_OWN);
+		expect(mapOwnFromShips(undefined)).toEqual(DEFAULT_MAP_OWN);
 	});
 });
 

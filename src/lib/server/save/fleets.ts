@@ -3,6 +3,7 @@ import type {
 	CivilianShip,
 	Fleet,
 	LogisticShip,
+	MapFleet,
 	MegaShipyard,
 	OrbitalStation,
 	Route,
@@ -455,6 +456,76 @@ export function militaryFleets(
 				count
 			}))
 		}));
+}
+
+/** Every mobile fleet and its ordered destinations, for the map's intel gated fleet layer. */
+export function mapFleets(
+	raw: Pick<RawSave, 'fleetOwner' | 'fleets' | 'planets' | 'systems' | 'countries'>
+): MapFleet[] {
+	const lanes = new Map<number, Set<number>>();
+	const connect = (a: number, b: number) => {
+		lanes.set(a, (lanes.get(a) ?? new Set()).add(b));
+		lanes.set(b, (lanes.get(b) ?? new Set()).add(a));
+	};
+	for (const [id, system] of Object.entries(raw.systems))
+		for (const link of items(system?.hyperlane)) connect(Number(id), Number(link?.to));
+	const routeBetween = (from: number | null, to: number) => {
+		if (from === null || from === to) return from === to ? [] : [to];
+		const previous = new Map<number, number | null>([[from, null]]);
+		const queue = [from];
+		for (let i = 0; i < queue.length && !previous.has(to); i++)
+			for (const next of lanes.get(queue[i]) ?? [])
+				if (!previous.has(next)) {
+					previous.set(next, queue[i]);
+					queue.push(next);
+				}
+		if (!previous.has(to)) return [to];
+		const path = [to];
+		for (let at = previous.get(to); at !== null && at !== undefined; at = previous.get(at))
+			path.push(at);
+		return path.reverse().slice(1);
+	};
+	return Object.entries(raw.fleets).flatMap(([id, f]) => {
+		const ownerId = raw.fleetOwner[id] ?? null;
+		if (!f || typeof f !== 'object') return [];
+		const kind = String(f.ship_class ?? '').replace(/^shipclass_/, '');
+		if (!kind || /starbase|station/.test(kind)) return [];
+		const here = f.movement_manager?.coordinate?.origin;
+		const systemOf = (o: Raw) => {
+			const planet =
+				o?.planet ??
+				o?.orbitable?.planet ??
+				(num(o?.deposit_holder?.type) === 0 ? o?.deposit_holder?.id : undefined);
+			const system = raw.planets[String(planet)]?.coordinate?.origin;
+			return typeof system === 'number' && raw.systems[String(system)] ? system : null;
+		};
+		const unwrap = (o: Raw) => (o?.sub_order ? Object.values(o.sub_order)[0] : o);
+		const orders = [
+			...Object.values(f.current_order ?? {}).map(unwrap),
+			...Object.values(f.order ?? {}).flatMap((v) => items(v))
+		];
+		const destinations = orders
+			.map(systemOf)
+			.filter((system): system is number => system !== null)
+			.filter((system, i, all) => i === 0 || system !== all[i - 1]);
+		let from = typeof here === 'number' ? Number(here) : null;
+		const path = destinations.flatMap((to) => {
+			const leg = routeBetween(from, to);
+			from = to;
+			return leg;
+		});
+		return [
+			{
+				fleetId: Number(id),
+				ownerId,
+				ownerType: ownerId === null ? null : (raw.countries[String(ownerId)]?.type ?? null),
+				name: displayName(f.name),
+				kind,
+				systemId: typeof here === 'number' && raw.systems[String(here)] ? Number(here) : null,
+				path
+			}
+		];
+	});
 }
 
 /** Our logistic ships: every ship with `logistic_drop_off_fill` (see `LogisticShip`). */

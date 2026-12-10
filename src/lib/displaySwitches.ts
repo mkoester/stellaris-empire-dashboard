@@ -118,6 +118,14 @@ export const SWITCHES: Switch[] = [
 		label: 'Every system with its name and hyperlanes (maps and megastructure sites)'
 	},
 	{
+		key: 'mapFleetIntel',
+		group: 'Maps',
+		kind: 'spoiler',
+		intel: true,
+		label: 'Show other empires’ fleet locations and destinations on every map',
+		note: 'uses the fleets present in the save; hidden in multiplayer and Ironman'
+	},
+	{
 		key: 'contactStations',
 		group: 'Maps',
 		kind: 'spoiler',

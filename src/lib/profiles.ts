@@ -64,6 +64,7 @@ export type Display = {
 	upcomingEvents: boolean; // all tab: the events the save has scheduled for us, and what they do (cheat)
 	contactStations: boolean; // first contact map: whose station each visited system has
 	wholeGalaxy: boolean; // maps and megastructure sites: every system, not only the discovered
+	mapFleetIntel: boolean; // maps: positions/routes of other empires' fleets (intel spoiler)
 	unknownStars: boolean; // maps: the undiscovered systems too, without their hyperlanes
 	wormholeLinks: boolean; // maps: where explored wormholes lead (on by default)
 	wormholePairs: boolean; // maps: every wormhole pair, explored or not (spoiler)
@@ -121,6 +122,7 @@ export const DEFAULT_DISPLAY: Display = {
 	upcomingEvents: false,
 	contactStations: false,
 	wholeGalaxy: false,
+	mapFleetIntel: false,
 	unknownStars: false,
 	wormholeLinks: true,
 	wormholePairs: false,
@@ -239,6 +241,7 @@ export function parseDisplay(v: unknown): Display {
 		upcomingEvents: o.upcomingEvents === true,
 		contactStations: o.contactStations === true,
 		wholeGalaxy: o.wholeGalaxy === true,
+		mapFleetIntel: o.mapFleetIntel === true,
 		unknownStars: o.unknownStars === true,
 		wormholeLinks: o.wormholeLinks !== false,
 		wormholePairs: o.wormholePairs === true,

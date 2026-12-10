@@ -11,6 +11,8 @@ import type {
 	GalaxySystem,
 	ProjectInfo,
 	Snapshot,
+	MapFleetGroup,
+	MapFleet,
 	Wanderlust
 } from './types.ts';
 import { entryTitles, type SystemEntry } from './systemEvents.ts';
@@ -68,31 +70,132 @@ export type MapFilter = { hidden: MapLayer[]; mode: MapMode };
 export const DEFAULT_MAP_FILTER: MapFilter = { hidden: [], mode: 'empire' };
 
 /**
- * What of our own every map draws, one switch each and the same on every map (the profile's):
- * our colonies and a nomad's arkships, our military fleets, our civilian ships. Until 2026-11-22
- * the map and systems tabs alone had a ship picker (`mapFilter.ships`), read here once as the
- * start for profiles that had one.
+ * What every map draws from the profile's shared switches: our colonies and arkships, fleet groups,
+ * their paths, and potential battles. Older profiles' ship choices are migrated below.
  */
-export type MapOwn = { colonies: boolean; fleets: boolean; civilian: boolean };
-export const DEFAULT_MAP_OWN: MapOwn = { colonies: true, fleets: false, civilian: false };
-export const MAP_OWN_INFO: Record<keyof MapOwn, string> = {
-	colonies: 'colonies & arkships',
-	fleets: 'fleets',
-	civilian: 'civilian ships'
+export const MAP_FLEET_GROUPS = [
+	'military',
+	'construction',
+	'science',
+	'otherOwned',
+	'enemy',
+	'vassals',
+	'federation',
+	'neutral',
+	'other'
+] as const;
+export type { MapFleetGroup } from './types.ts';
+/** Fleet positions are present in every parsed save; remove them from page data unless intel permits them. */
+export const fleetIntelSnapshots = (snaps: Snapshot[], enabled: boolean): Snapshot[] =>
+	enabled ? snaps : snaps.map((s) => ({ ...s, mapFleets: null }));
+
+/** Fleet ownership groups; subject and federation status take precedence over empire type. */
+export function mapFleetGroup(
+	fleet: Pick<MapFleet, 'ownerId' | 'ownerType' | 'kind'>,
+	playerId: number | null,
+	vassals: number[],
+	federationMembers: number[]
+): MapFleetGroup {
+	if (fleet.ownerId === playerId && playerId !== null) {
+		if (fleet.kind.startsWith('military')) return 'military';
+		if (/science/.test(fleet.kind)) return 'science';
+		if (/construct|logistic/.test(fleet.kind)) return 'construction';
+		return 'otherOwned';
+	}
+	if (fleet.ownerId === null) return 'neutral';
+	if (vassals.includes(fleet.ownerId)) return 'vassals';
+	if (federationMembers.includes(fleet.ownerId)) return 'federation';
+	if (fleet.ownerType === null) return 'other';
+	return ['default', 'fallen_empire', 'awakened_fallen_empire'].includes(fleet.ownerType)
+		? 'enemy'
+		: 'neutral';
+}
+export type MapOwn = {
+	colonies: boolean;
+	military: boolean;
+	construction: boolean;
+	science: boolean;
+	otherOwned: boolean;
+	enemy: boolean;
+	vassals: boolean;
+	federation: boolean;
+	neutral: boolean;
+	other: boolean;
+	paths: Record<MapFleetGroup, boolean>;
+	battles: boolean;
+};
+const OFF_PATHS: Record<MapFleetGroup, boolean> = {
+	military: false,
+	construction: false,
+	science: false,
+	otherOwned: false,
+	enemy: false,
+	vassals: false,
+	federation: false,
+	neutral: false,
+	other: false
+};
+export const DEFAULT_MAP_OWN: MapOwn = {
+	colonies: true,
+	military: false,
+	construction: false,
+	science: false,
+	otherOwned: false,
+	enemy: false,
+	vassals: false,
+	federation: false,
+	neutral: false,
+	other: false,
+	paths: OFF_PATHS,
+	battles: false
+};
+export const MAP_OWN_INFO: Record<MapFleetGroup, string> = {
+	military: 'military',
+	construction: 'construction / logistic',
+	science: 'science',
+	otherOwned: 'other owned',
+	enemy: 'enemy',
+	vassals: 'vassals',
+	federation: 'federation',
+	neutral: 'neutral',
+	other: 'other'
 };
 
 export function parseMapOwn(v: unknown): MapOwn {
-	const o = (v && typeof v === 'object' ? v : {}) as Partial<Record<keyof MapOwn, unknown>>;
-	const flag = (k: keyof MapOwn) => (typeof o[k] === 'boolean' ? o[k] : DEFAULT_MAP_OWN[k]);
-	return { colonies: flag('colonies'), fleets: flag('fleets'), civilian: flag('civilian') };
+	const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
+	const flag = (k: keyof Omit<MapOwn, 'paths'>) =>
+		typeof o[k] === 'boolean' ? (o[k] as boolean) : DEFAULT_MAP_OWN[k];
+	const oldFleets = o.fleets === true;
+	const oldCivilian = o.civilian === true;
+	const paths = (o.paths && typeof o.paths === 'object' ? o.paths : {}) as Record<string, unknown>;
+	return {
+		colonies: flag('colonies'),
+		military: typeof o.military === 'boolean' ? o.military : oldFleets,
+		construction: typeof o.construction === 'boolean' ? o.construction : oldCivilian,
+		science: typeof o.science === 'boolean' ? o.science : oldCivilian,
+		otherOwned: typeof o.otherOwned === 'boolean' ? o.otherOwned : oldCivilian,
+		enemy: flag('enemy'),
+		vassals: flag('vassals'),
+		federation: flag('federation'),
+		neutral: flag('neutral'),
+		other: flag('other'),
+		paths: Object.fromEntries(MAP_FLEET_GROUPS.map((k) => [k, paths[k] === true])) as Record<
+			MapFleetGroup,
+			boolean
+		>,
+		battles: o.battles === true
+	};
 }
 
 /** The old ship picker's choice (`mapFilter.ships`) as the switches, for a profile without them. */
 export function mapOwnFromShips(ships: unknown): MapOwn {
+	const civilian = ships === 'all' || ships === 'civilian';
 	return {
 		...DEFAULT_MAP_OWN,
-		fleets: ships === 'all' || ships === 'fleets',
-		civilian: ships === 'all' || ships === 'civilian'
+		military: ships === 'all' || ships === 'fleets',
+		construction: civilian,
+		science: civilian,
+		otherOwned: civilian
 	};
 }
 

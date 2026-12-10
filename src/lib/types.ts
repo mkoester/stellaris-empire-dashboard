@@ -150,6 +150,31 @@ export type CivilianShip = {
 	} | null;
 };
 
+export type MapFleetGroup =
+	| 'military'
+	| 'construction'
+	| 'science'
+	| 'otherOwned'
+	| 'enemy'
+	| 'vassals'
+	| 'federation'
+	| 'neutral'
+	| 'other';
+
+/** A fleet in the save, including non-player fleets; exposed on maps only with fleet intel enabled. */
+export type MapFleet = {
+	fleetId: number;
+	ownerId: number | null;
+	ownerType: string | null;
+	name: string;
+	kind: string;
+	systemId: number | null;
+	path: number[];
+};
+export type MapFleetMark = MapFleet & {
+	group: MapFleetGroup;
+};
+
 export type SpeciesInfo = { id: string; name: string; cls: string; traits: string[]; pops: number };
 
 /** An empire's pops by species (ours and our migration-treaty partners'); `founder` its main one. */
@@ -458,6 +483,7 @@ export type Snapshot = {
 	traderEnclaves: TraderEnclave[] | null; // since READER 11
 	score: Score | null;
 	fleets: Fleet[] | null; // military fleets
+	mapFleets?: MapFleet[] | null; // every mobile fleet and its route; READER 96, map intel only
 	logistics?: LogisticShip[] | null; // a nomad's logistic ships; READER 89
 	designs: ShipDesign[] | null; // our saved designs and those our ships use (READER 53)
 	idleLeaders: { id: number; class: string; name: string }[] | null; // hired, without a post

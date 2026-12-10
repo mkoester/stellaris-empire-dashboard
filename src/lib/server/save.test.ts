@@ -37,6 +37,7 @@ import {
 	habitatSites,
 	hops,
 	logisticShips,
+	mapFleets,
 	militaryFleets,
 	shipDesigns,
 	sectorBySystem,
@@ -1606,6 +1607,71 @@ describe('empire overview', () => {
 					stops: [{ system: 'Sirius', jumps: 1, unexplored: true }]
 				},
 				designs: [] // its ships are not in the fixture (READER 53)
+			}
+		]);
+	});
+
+	it('reads map locations and routes for every mobile fleet (READER 96)', () => {
+		expect(
+			mapFleets({
+				fleetOwner: { '1': 0, '2': 4, '3': 8 },
+				countries: Object.fromEntries(
+					[
+						['0', 'default'],
+						['4', 'fallen_empire'],
+						['8', 'enclave']
+					].map(([id, type]) => [
+						id,
+						{
+							name: id,
+							type,
+							shipset: null,
+							ethics: [],
+							authority: null,
+							civics: [],
+							governmentType: null,
+							origin: null
+						}
+					])
+				),
+				fleets: {
+					'1': {
+						ship_class: 'shipclass_military',
+						name: { key: 'Own fleet' },
+						movement_manager: { coordinate: { origin: 380 } },
+						current_order: { orbit_planet_order: { orbitable: { planet: 2669 } } }
+					},
+					'2': {
+						ship_class: 'shipclass_science_ship',
+						name: 'Research',
+						movement_manager: { coordinate: { origin: 135 } }
+					},
+					'3': {
+						ship_class: 'shipclass_starbase',
+						movement_manager: { coordinate: { origin: 135 } }
+					}
+				},
+				planets: { '2669': { coordinate: { origin: 7 } } },
+				systems
+			})
+		).toEqual([
+			{
+				fleetId: 1,
+				ownerId: 0,
+				ownerType: 'default',
+				name: 'Own fleet',
+				kind: 'military',
+				systemId: 380,
+				path: [135, 7]
+			},
+			{
+				fleetId: 2,
+				ownerId: 4,
+				ownerType: 'fallen_empire',
+				name: 'Research',
+				kind: 'science_ship',
+				systemId: 135,
+				path: []
 			}
 		]);
 	});

@@ -100,6 +100,14 @@ source tab renders the same pieces. **A new map mode goes into `MAPS_MODES`**, i
 maps route's loader. Still to come (phase 2, in this order): migration, diplomacy, contracts,
 highway, waylines, ethics, systems, megastructures, frontier.
 
+**Fleet map filters** (`GalaxyMap`, shared by every map): the toolbar filters our military,
+construction/logistic, science and other mobile fleets, plus enemy, vassal, federation, neutral and
+other fleets. Paths are optional per group; potential battles mark systems shared by opposing
+military routes. Foreign locations and destinations require the Maps spoiler setting “Show other
+empires’ fleet locations and destinations”; multiplayer and Ironman suppress that intel regardless
+of the stored setting. Filter and path choices are profile-wide. The save reader stores each fleet's
+owner, class, current system and hyperlane paths to its ordered destinations (READER 96).
+
 **Map rings and quadrants** (`#lib/quadrants.ts` pure, `server/quadrants.ts`; the user's ask
 2026-11-01, after the mod Quadrant Fixed): every `GalaxyMap` draws them from the layout's
 `quadrants` (`page.data`, so no page passes them) — the profile's `quadrants` setting (⚙: on by

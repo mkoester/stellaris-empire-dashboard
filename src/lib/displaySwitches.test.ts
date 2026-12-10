@@ -54,6 +54,7 @@ describe('effectiveDisplay', () => {
 		expect(e.showCheats).toBe(false);
 		expect(e.wormholePairs).toBe(false);
 		expect(e.wholeGalaxy).toBe(false);
+		expect(e.mapFleetIntel).toBe(false);
 		expect(e.anomalySpoilers).toBe(true);
 		expect(e.unknownStars).toBe(true);
 	});
@@ -76,6 +77,7 @@ describe('effectiveDisplay', () => {
 			'historyMet',
 			'ideologiesAll',
 			'lgates',
+			'mapFleetIntel',
 			'pactAdvice',
 			'pactIntel',
 			'precursorsAll',
