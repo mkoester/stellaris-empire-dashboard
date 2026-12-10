@@ -1,8 +1,16 @@
-# Storage: how the game computes it (4.5.2)
+# Storage: how the game computes it (4.5.2, surplus policy 4.6.2)
 
 Read from the game files on 2026-10-24. The save does not store the result — companion mod 0.5.0
 exports it (`sdash_m_<res>`, `docs/companion-mod.md`); without the mod the dashboard shows ≈
 the base. **Never measure with `instant_build` on**: it sets every country's storage to 1,000,000.
+
+## Surplus policy (4.6.2)
+
+`surplus_policy_sell` sets the `auto_sell_surplus` policy flag. Its game description says monthly
+income for a resource at its stockpile cap is sold while the Trade stockpile has room; regular sales
+lower that resource's market price. `surplus_policy_discard` discards that income instead. This
+changes what reaching the cap means, not the storage capacity itself. The dashboard reads policy
+flags, but its storage forecast does not yet account for automatic sales (`docs/open-points.md`).
 
 Confirmed by the mod in a throwaway game, one change per monthly autosave:
 

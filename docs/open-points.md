@@ -4,6 +4,12 @@ What is open, assumed, or confirmed in game, with dates and screenshots. Read be
 
 ## To discuss
 
+- **Surplus policy and the storage forecast (4.6.2, game files):** `surplus_policy_sell` sets
+  `auto_sell_surplus`. Its description says full-stockpile income is sold monthly while the Trade
+  stockpile has room, and that regular sales lower market prices. The dashboard reads policy flags,
+  but its storage forecast still treats net income as stockpile growth and does not account for
+  these sales. Decide whether to adjust the forecast or explain the policy beside it.
+
 - **A mod disabled in the playset stays in a campaign's data until the next save** (2026-11-29,
   the user: "we might need to discuss this"). The data DB is extracted with the mods of the
   campaign's latest save (`setup-and-data.md`, "Mods in the game data"), the playset only gives the
@@ -58,9 +64,10 @@ What is open, assumed, or confirmed in game, with dates and screenshots. Read be
   `player_event.date` means (27 months after the window opened: a deadline?); (4) whether replaying
   from the month before rolls the five-year pulse differently (`docs/vanilla-behaviour.md`).
 
-- **Specimens (2026-11-21, the archive tab and the trade tab's specimens)**: (1) where the save
-  keeps stored specimens — move one to storage (or fill an exhibition past 9) and grep `exhibits`
-  and the country's `standard_grand_archive_module`; (2) which specimens the trade screen lists —
+- **Specimens (2026-11-21, the archive tab and the trade tab's specimens)**: (1) storage location
+  answered from the 4.6.2 save 2289.06.12: `standard_grand_archive_module.storage_slots` lists
+  stored exhibit IDs, and the five IDs match owned exhibits absent from exhibition lists (see
+  `docs/save-format.md`); (2) which specimens the trade screen lists —
   all the AI holds, or not its active exhibits; (3) who gets `has_already_traded_specimens`, and
   what `MIN_RELATION_TO_TRADE_SPECIMENS` 750 gates if not a deal we propose (AI-made offers?); (4) the specimen deal's ≈: gifts to six empires matched
   `tradeEnergy()` within 0–6 % without the defines' empty-exhibition × 1.5 (2026-11-21,
@@ -69,8 +76,8 @@ What is open, assumed, or confirmed in game, with dates and screenshots. Read be
   (5) whether `activated` is the bonus switch (the exhibit's own click) and `unlocked` the paid
   exhibit — Roaming Cybergang's 11–13 specimens were all `locked`, none `activated`, through
   2231.04.29; after its Grand Archive was finished (timeline 2234.08.16) all 14 are `unlocked` and
-  `activated=yes` at once (autosave 2234.09.01), so the two still flip together; storage unseen
-  (no exhibition past 6); (6) the exhibitions' multiplier from companion mod 0.15.0 (`sdash_sp*`) against the
+  `activated=yes` at once (autosave 2234.09.01), so the two still flip together; (6) the exhibitions'
+  multiplier from companion mod 0.15.0 (`sdash_sp*`) against the
   Collection view's numbers, and `error.log` clean of `sdash_`.
 
 - **Waylines, our own (2026-11-16)**: the roaming tab was checked on the AI nomads' waystations
@@ -290,7 +297,10 @@ screen, trade calibration, stored research, releases).
   traditions, perks and policy; civics, origins, councilors and Shroud cycles are not read yet.
   **Starbase upgrades**: outpost → starport cost 225 alloys of 250, starhold 1000 of 1000 — the
   outpost's modifier covers its starport upgrade only (`starbaseGain`). Modules and buildings
-  50 alloys as in the files.
+  50 alloys as in the files. **Other outpost modifiers, not included in `outpostMults()`** (4.6.2
+  game files): `origin_star_slingshot` reduces influence distance cost by 75% and alloy cost by 15%;
+  `councilor_private_prospectors` reduces both by 2%; Shroud cycles also modify both. Their actual
+  contribution in a game remains unchecked.
 - **Market price, confirmed** (2026-10-22, internal market, screenshots `2026_10_22_6`, `7`,
   `16`–`18`): buy = base × (1 + fluctuation %) × (1 + fee), in trade — alloys 5.20, energy 1.24,
   food 1.30 as `price()`; minerals and consumer goods off by 0.01 in the direction of that month's
